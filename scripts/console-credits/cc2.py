@@ -114,6 +114,29 @@ def one(email):
         o["mint"].append(ev(A,MINT))
         L=lay() or R
         if not L.get("c"): break
+        # ⛔ THE POST-TYPE PROBE ABOVE RACES THE TYPING AND CANNOT ANSWER THIS.
+        #   Measured 2026-10-25: it read val "agents2@sac" — 11 of 15 chars — because it
+        #   fires the instant typ() returns, while the mint below then takes ~14s. A
+        #   partial value proves the EMAIL click landed and says nothing about the field
+        #   at submit time, so re-read it HERE, and hit-test the button while at it: that
+        #   run clicked once and came back to a plain login card with NO "Couldn't verify
+        #   your browser" — the signature of a click that fired nothing, which neither
+        #   branch of the old two-way tree covers.
+        # ⇒ val=="<the email>" and hit=="button"  ⇒ the submit really was refused.
+        #   hit==null or another tag               ⇒ the SUBMIT click missed or was covered.
+        #   ⚠️ A disabled button has pointer-events:none and never returns itself either,
+        #   so dis is what separates covered from disabled.
+        try:
+            o.setdefault("at_click",[]).append(ev(A,
+                "(()=>{const e=document.querySelector('input[type=email]');"
+                "const c=[...document.querySelectorAll('button')]"
+                ".find(x=>/continue with email/i.test(x.innerText||''));"
+                "const r=c?c.getBoundingClientRect():null;"
+                "const h=r?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;"
+                "return JSON.stringify({val:e?e.value:null,dis:c?!!c.disabled:null,"
+                "hit:h?((h===c||c.contains(h))?'button':h.tagName+'.'+String(h.className||'').slice(0,24)):null})})()"))
+        except Exception as _e:
+            o.setdefault("at_click",[]).append("probe failed: "+str(_e)[:80])
         click(A,L["c"]); time.sleep(6)
         bt=ev(A,"document.body.innerText.replace(/\\s+/g,' ')").lower()
         if "link sent to" in bt: sent=True; break
