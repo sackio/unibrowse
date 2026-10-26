@@ -5,15 +5,22 @@
 # Keeps last 30 days of backups
 
 set -e
+set -o pipefail   # so a mongodump failure upstream of the gzip is not masked
 
 # Configuration
 BACKUP_DIR="/mnt/backup/unibrowse-mongodb"
 CONTAINER_NAME="unibrowse-mongodb"
 DATABASE_NAME="unibrowse"
 DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_PATH="${BACKUP_DIR}/${DATE}"
+ARCHIVE="${BACKUP_DIR}/${DATE}.archive.gz"
 RETENTION_DAYS=30
 LOG_FILE="${BACKUP_DIR}/backup.log"
+
+# RESTORE (the format changed 2026-10-26, see the block below):
+#   gunzip -c <file>.archive.gz | docker exec -i unibrowse-mongodb \
+#     mongorestore --archive --nsInclude 'unibrowse.*' [--drop]
+# Old *.tar.gz backups restore the previous way: tar xzf, then
+#   mongorestore <dir>/unibrowse.  Both coexist until the tar.gz ones age out.
 
 # Create backup directory if it doesn't exist
 mkdir -p "${BACKUP_DIR}"
@@ -32,62 +39,57 @@ fi
 # Log backup start
 log "Starting MongoDB backup for database: ${DATABASE_NAME}"
 
-# Perform backup using mongodump inside container
-docker exec "${CONTAINER_NAME}" mongodump \
-  --db "${DATABASE_NAME}" \
-  --out "/tmp/backup_${DATE}" \
-  2>&1 | tee -a "${LOG_FILE}"
+# Stream the dump straight to ONE compressed archive on the backup volume.
+#
+# ⛔ WHY STREAMING, NOT dump->cp->tar (rewritten 2026-10-26). This job moved
+# office -> server4 on 2026-10-16 when Mongo did, and the old three-step shape
+# (mongodump to the container's LOCAL /tmp, docker cp ~3 GB to NFS, then tar
+# RE-READ ~3 GB from NFS and write it again) became the leading cause of a
+# ~7-min nightly server4 impairment. MEASURED by the system/network/nginx seats
+# 2026-10-26 03:00-03:10: io PSI full avg300 28%, the container NVMe at 102%
+# (that was the /tmp dump), NFS negative lookups at 10s on volume2/backup, and
+# 12 public nginx vhosts timing out from the relay. Both /mnt/nas and
+# /mnt/backup are NFS from 192.168.1.207 (different volumes), so cp+tar pushed
+# ~6 GB of NFS traffic at ~294 MB/s through .207 and starved every other NFS
+# client. Streaming writes the compressed archive ONCE (~0.5 GB) and never lands
+# the 3 GB dump on disk at all -- no local /tmp spike, ~6-7x less NFS traffic.
+#
+# ⚠️ gzip stays HOST-SIDE, niced, at -1 -- do NOT move it into the container
+# (mongodump --gzip) and do NOT raise the level. MEASURED 2026-10-11: a
+# single-threaded gzip several minutes long on a 0%-idle box starved mongod's
+# WiredTiger checkpoint (60s -> 96s) and timed out the reaper's prune. Host-side
+# `nice -n 19` keeps it off mongod's cores; -1 also CUTS the work (3.04s user
+# CPU for 38.6 MB vs 8.03s for 31.5 MB at -6 -- 2.6x less CPU for 22% larger
+# output, ~6 GB more across 30 days on a 10 TB-free volume). ⚠️ `ionice -c3`
+# added 2026-10-26 per the system seat's ask; it schedules the LOCAL block
+# queue, which the NFS write does NOT use, so it is cheap insurance, not the fix
+# -- the fix is writing 0.5 GB once instead of moving 6 GB.
+# ⭐ Safe to slow this step only because it has no deadline: the unit is
+# Type=oneshot, timeout infinity, cron is once-daily under flock so it cannot
+# overlap itself (memo c9b09d3c: a backup starved past its timeout is NO backup).
+docker exec "${CONTAINER_NAME}" mongodump --db "${DATABASE_NAME}" --archive \
+  2>>"${LOG_FILE}" | ionice -c3 nice -n 19 gzip -1 > "${ARCHIVE}"
 
-# Copy backup from container to host
-docker cp "${CONTAINER_NAME}:/tmp/backup_${DATE}" "${BACKUP_PATH}" 2>&1 | tee -a "${LOG_FILE}"
-
-# Cleanup temporary backup in container
-docker exec "${CONTAINER_NAME}" rm -rf "/tmp/backup_${DATE}"
-
-# Compress backup
-# ⛔ `nice` is not cosmetic here. MEASURED 2026-10-11: this step is a
-# single-threaded gzip running several minutes, and on a 6-core office already at
-# 0% idle it starved mongod itself — its WiredTiger checkpoint cadence slipped
-# 60s -> 96s, and the recording reaper's prune query (1.5s when timed by hand)
-# timed out at 60s inside this window and alerted. The archive has no deadline;
-# mongod and everything talking to it do. ⚠️ No `ionice`: BACKUP_DIR and the
-# source are BOTH on the NAS over NFS, so the local block-device queue that
-# ionice schedules is not the contended resource — CPU is. ⚠️ And `nice` cannot
-# reach `mongodump` above: that runs inside the container, where the host-side
-# docker client's priority does not apply.
-# ⭐ AND cut the work, do not merely yield it. MEASURED 2026-10-11 on 200 MB of
-# real dump bytes from this job's own archive: gzip -1 costs 3.04s user CPU for
-# 38.6 MB where the default -6 costs 8.03s for 31.5 MB — 2.6x less CPU for 22%
-# larger output. At the live dump size (~3.0 GB, matching mongo dataSize of
-# 3,196 MB) that is ~120s -> ~46s of core time per run. The archive grows ~472
-# -> ~577 MB, so ~6 GB more across the 30-day retention on a volume with 10 TB
-# free. ⇒ On a 6-core box at 0% idle that trade is lopsided in favour of -1.
-# ⚠️ Safe to slow this step down at all ONLY because there is no deadline to
-# bust: `systemctl show unibrowse-backup.service` reports Type=oneshot with
-# TimeoutStartUSec=infinity and RuntimeMaxUSec=infinity, and the timer fires
-# twice a day, so a niced run cannot overlap itself. ⛔ Re-check that before
-# lowering the priority further — `mind` deliberately avoided ionice IDLE class
-# on server4 for exactly this reason (memo c9b09d3c): a backup starved past its
-# own timeout is NO backup, which is worse than a slow one. Nice inherits, so
-# the gzip child runs at 19 too.
-nice -n 19 tar -I 'gzip -1' -cf "${BACKUP_PATH}.tar.gz" -C "${BACKUP_DIR}" "$(basename ${BACKUP_PATH})" 2>&1 | tee -a "${LOG_FILE}"
-rm -rf "${BACKUP_PATH}"
+# Integrity of the gzip wrapper -- catches a truncated stream, the likely
+# failure. (set -o pipefail already aborts if mongodump died mid-stream.)
+gzip -t "${ARCHIVE}"
 
 # Get backup size
-BACKUP_SIZE=$(du -h "${BACKUP_PATH}.tar.gz" | cut -f1)
-log "Backup completed: ${BACKUP_PATH}.tar.gz (${BACKUP_SIZE})"
+BACKUP_SIZE=$(du -h "${ARCHIVE}" | cut -f1)
+log "Backup completed: ${ARCHIVE} (${BACKUP_SIZE})"
 
-# Remove backups older than retention period
+# Remove backups older than retention period -- both the new *.archive.gz and
+# the legacy *.tar.gz, so the old-format files still age out.
 log "Cleaning up backups older than ${RETENTION_DAYS} days..."
-REMOVED=$(find "${BACKUP_DIR}" -name "*.tar.gz" -type f -mtime +${RETENTION_DAYS} -delete -print | wc -l)
+REMOVED=$(find "${BACKUP_DIR}" \( -name "*.tar.gz" -o -name "*.archive.gz" \) -type f -mtime +${RETENTION_DAYS} -delete -print | wc -l)
 log "Removed ${REMOVED} old backup(s)"
 
 # Count remaining backups
-BACKUP_COUNT=$(find "${BACKUP_DIR}" -name "*.tar.gz" -type f | wc -l)
+BACKUP_COUNT=$(find "${BACKUP_DIR}" \( -name "*.tar.gz" -o -name "*.archive.gz" \) -type f | wc -l)
 log "Total backups retained: ${BACKUP_COUNT}"
 
 # Verify latest backup exists and has content
-if [ -f "${BACKUP_PATH}.tar.gz" ] && [ -s "${BACKUP_PATH}.tar.gz" ]; then
+if [ -f "${ARCHIVE}" ] && [ -s "${ARCHIVE}" ]; then
     log "✓ Backup verification successful"
 
     # Get document count for verification
