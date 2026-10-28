@@ -49,12 +49,18 @@ services:
       # ordering is load-bearing: prepending would silently move every existing
       # unnamed caller onto the cluster. Pinned by a unit test.
       #
-      # ⛔ THE LITERAL ClusterIP, not a DNS name. The pod is on server3's barn
-      # cluster and container DNS on server4 cannot resolve cluster-internal
-      # names; `cluster` created this Service by hand and the address is pinned
-      # in k8s/chromium-sidecar.yaml for exactly this reason.
-      # ⚠️ VERIFIED REACHABLE from inside this container 2026-10-24 07:07 EDT:
-      #   wget -qO- http://10.152.183.194:9020/health -> {"ok":true,"running":1}
+      # ⛔ THE SERVER4 BRIDGE ADDRESS 10.77.0.1:9020, not the ClusterIP. The pod
+      # is on server3's barn cluster; its ClusterIP 10.152.183.194:9020 is
+      # reachable from the server4 HOST but ENETUNREACH from inside THIS
+      # container (unibrowse mcp-server) -- container routing cannot reach
+      # cluster-internal addresses. `cluster` fixed this 2026-10-28 with a
+      # host-network socat `unibrowse-k8s-sidecar-bridge` that listens on the
+      # unibrowse_unibrowse-network gateway 10.77.0.1:9020 and forwards to the
+      # ClusterIP (UFW: 10.77.0.0/24 -> 10.77.0.1:9020). ⚠️ It depends on this
+      # network's subnet staying 10.77.0.0/24 (below); recreating the network on
+      # another subnet breaks the bridge.
+      # ⚠️ VERIFIED REACHABLE from inside this container 2026-10-28 16:24 EDT:
+      #   wget -qO- http://10.77.0.1:9020/health -> {"ok":true,"running":1}
       # ⚠️ It is Chrome for Testing 155, NOT the alpine Chromium 150, and it is
       # capped `cpu: "1"`. Do not move a profile here expecting more CPU than
       # office gives it -- it has less. Its value is an INDEPENDENT browser host,
@@ -69,10 +75,12 @@ services:
       # below, a pod browser starts, loads the extension, finds no config,
       # falls back to ws://localhost:9010/ws inside the pod, and never
       # registers: alive, healthy-looking, undriveable.
-      # ⚠️ THE LAN ADDRESS, not .168: this is office's :9010, which
-      # `unibrowse-fwd` forwards here. `cluster` measured a WebSocket upgrade
-      # from inside the pod to it returning 101 on 2026-10-24.
-      UNIBROWSE_SIDECARS: '[{"name":"k8s","url":"http://10.152.183.194:9020","serverHint":"ws://192.168.1.199:9010/ws"}]'
+      # ⚠️ .168 (server4 direct), NOT .199 (office fwd): the pod must reconnect
+      # when office is ASLEEP -- the whole point of moving off office. `unibrowse`
+      # measured the pod reaching BOTH .168:9010 and .199:9010 (HTTP 404 from
+      # Express) on 2026-10-28, so .168 is reachable and office-independent; .199
+      # only works while office's unibrowse-fwd is up.
+      UNIBROWSE_SIDECARS: '[{"name":"k8s","url":"http://10.77.0.1:9020","serverHint":"ws://192.168.1.168:9010/ws"}]'
     ports: !override
       - "127.0.0.1:9010:9010"
       - "192.168.1.168:9010:9010"  # s4 LAN IP, replaces office's 192.168.1.199
