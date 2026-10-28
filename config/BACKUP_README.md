@@ -4,10 +4,11 @@
 Automated daily backups of the unibrowse MongoDB database to `/mnt/backup/unibrowse-mongodb/`.
 
 ## Backup Schedule
-- **Frequency**: Daily at 3:00 AM
+- **Frequency**: Daily at 03:02
+- **Runner**: server4 cron (`flock -n … timeout 1800 …`), since the job moved to server4 with Mongo on 2026-10-16. The systemd service/timer units below are an alternative install, not the live runner; note cron does **not** catch up a missed run the way the timer's `Persistent=true` did.
 - **Retention**: 30 days
 - **Location**: `/mnt/backup/unibrowse-mongodb/`
-- **Format**: Compressed tar.gz files containing mongodump output
+- **Format**: `.archive.gz` — a gzipped `mongodump --archive` stream (since 2026-10-26). Legacy `.tar.gz` files (a tar of a mongodump directory) still exist until they age out of the 30-day retention; the restore script handles both.
 
 ## Files
 
@@ -49,7 +50,7 @@ sudo systemctl start unibrowse-backup.service
 
 ### List Backups
 ```bash
-ls -lth /mnt/backup/unibrowse-mongodb/*.tar.gz
+ls -lth /mnt/backup/unibrowse-mongodb/*.archive.gz /mnt/backup/unibrowse-mongodb/*.tar.gz
 ```
 
 ### Restore from Backup
@@ -57,8 +58,8 @@ ls -lth /mnt/backup/unibrowse-mongodb/*.tar.gz
 # List available backups
 ./scripts/restore-mongodb-from-backup.sh
 
-# Restore specific backup
-./scripts/restore-mongodb-from-backup.sh /mnt/backup/unibrowse-mongodb/20251229_170026.tar.gz
+# Restore specific backup (current format)
+./scripts/restore-mongodb-from-backup.sh /mnt/backup/unibrowse-mongodb/20261028_030200.archive.gz
 ```
 
 ### View Backup Logs
@@ -74,8 +75,8 @@ journalctl -u unibrowse-backup.service -f
 - **Database**: `unibrowse`
 - **Container**: `unibrowse-mongodb`
 - **Collections**: `macros` (and any other collections)
-- **Compression**: gzip (tar.gz)
-- **Retention**: Automatic cleanup of backups older than 30 days
+- **Compression**: gzip (`mongodump --archive | gzip -1`, host-side)
+- **Retention**: Automatic cleanup of backups older than 30 days (both formats)
 
 ## Troubleshooting
 
@@ -102,6 +103,7 @@ docker ps | grep unibrowse-mongodb
 # Ensure MongoDB container is running
 docker compose up -d mongodb
 
-# Check backup file integrity
-tar -tzf /mnt/backup/unibrowse-mongodb/BACKUP_FILE.tar.gz
+# Check backup file integrity (current format is a gzip stream, not a tar)
+gzip -t /mnt/backup/unibrowse-mongodb/BACKUP_FILE.archive.gz    # current
+tar -tzf /mnt/backup/unibrowse-mongodb/BACKUP_FILE.tar.gz       # legacy
 ```

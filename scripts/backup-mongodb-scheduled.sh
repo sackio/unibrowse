@@ -64,9 +64,12 @@ log "Starting MongoDB backup for database: ${DATABASE_NAME}"
 # added 2026-10-26 per the system seat's ask; it schedules the LOCAL block
 # queue, which the NFS write does NOT use, so it is cheap insurance, not the fix
 # -- the fix is writing 0.5 GB once instead of moving 6 GB.
-# ⭐ Safe to slow this step only because it has no deadline: the unit is
-# Type=oneshot, timeout infinity, cron is once-daily under flock so it cannot
-# overlap itself (memo c9b09d3c: a backup starved past its timeout is NO backup).
+# ⭐ There IS a deadline now, with headroom: this runs from server4 cron under
+# `flock -n … timeout 1800` (crontab 2 3 * * *), NOT the Type=oneshot/timeout
+# -infinity systemd unit the repo still ships. Streaming cut the run to ~5-10 min,
+# well inside 1800s, and flock -n means it cannot overlap itself. So slowing the
+# gzip step is safe for now — but it is bounded, so do not let this step grow
+# unbounded (memo c9b09d3c: a backup starved past its timeout is NO backup).
 docker exec "${CONTAINER_NAME}" mongodump --db "${DATABASE_NAME}" --archive \
   2>>"${LOG_FILE}" | ionice -c3 nice -n 19 gzip -1 > "${ARCHIVE}"
 
