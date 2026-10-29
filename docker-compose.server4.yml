@@ -29,6 +29,18 @@ services:
     image: mongo:8.0.15
     ports: !override
       - "127.0.0.1:27019:27017"  # 27018 is phony-mongodb on s4 (verified listening 2026-10-16)
+    # ⛔ UNCAPPED until 2026-10-29. WiredTiger sizes its cache from HOST RAM
+    # (~125 GiB on s4), so uncapped mongod grew to 10.4 GiB against a ~1.2 GB
+    # store and helped push s4 to 0 free swap / NotReady x2 (cluster, 2026-10-29).
+    # ⛔ THE COMMAND FLAG AND mem_limit ARE COUPLED — do NOT set mem_limit 4g
+    # WITHOUT --wiredTigerCacheSizeGB. On a recreate mongod must come up with the
+    # 1.5 GB cache so RSS settles ~2 GB, and ONLY THEN is 4g safe. Applying a 4g
+    # cap to a live 10.4 GiB mongod with s4 swap exhausted OOM-kills it on apply.
+    # Live stopgap 2026-10-29 00:2x EDT: `docker update --memory 14g` (above the
+    # 10.4 RSS, no restart); this 4g + the flag take effect at the next recreate.
+    command: ["mongod", "--wiredTigerCacheSizeGB", "1.5"]
+    mem_limit: 4g
+    memswap_limit: 4g   # EQUAL to mem_limit = no swap allowance
   mcp-server:
     environment:
       # ⛔ THE URL WE HAND TO OTHER PEOPLE. docker-compose.yml defaults this to
@@ -105,6 +117,12 @@ services:
       # ⇒ A path under /home/<user> is not evidence of host-local, in EITHER
       # direction. Resolve it per host.
       - /mnt/nas/data/files/unibrowse-fetched:/app/fetched
+    # mem cap added 2026-10-29 (was uncapped; live RSS ~133 MiB, so 1g is ample).
+    # Applied live with `docker update --memory 1g` — no restart. ⛔ cpus left
+    # UNCAPPED deliberately: this is the shared LAN-wide :9010 service and CPU
+    # throttling it would degrade every seat's browser work under load.
+    mem_limit: 1g
+    memswap_limit: 1g   # EQUAL to mem_limit = no swap allowance
   chromium-host:
     build: !reset null
     image: unibrowse-chromium-host:latest
