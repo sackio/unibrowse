@@ -1,0 +1,8 @@
+# webfetch-escalation denylist — domains known to wall plain WebFetch (bot/Cloudflare/captcha).
+# A PreToolUse-on-WebFetch hook cancels a fetch to any domain here and redirects the seat to
+# the `drover` skill / unibrowse. One domain per line; a bare domain also matches its subdomains
+# (foo.com matches www.foo.com, shop.foo.com). Lines starting with # are comments.
+#
+# Keep this SHORT and evidence-based: only add a domain after a real fetch was actually walled.
+# Shared fleet-wide on the NAS — editing it needs no redeploy; every host reads this same file.
+liquorandwineoutlets.com
