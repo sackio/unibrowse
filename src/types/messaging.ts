@@ -39,6 +39,15 @@ export interface SocketMessageMap {
   browser_go_forward: { tabTarget?: number | string };
   browser_wait: { time: number };
   browser_press_key: { key: string; tabTarget?: number | string };
+  // Full-session capture (Slipway peer): cookies for the tab's domain + any in
+  // `urls`, plus the tab's localStorage/sessionStorage. Permissive shape — the
+  // handler forwards a validated params object straight through.
+  browser_capture_session: {
+    tabTarget?: number | string;
+    urls?: string[];
+    extensionId?: string;
+    [key: string]: unknown;
+  };
   // ⚠️ THESE THREE WERE MISSING FROM THIS MAP WHILE THEIR TOOLS SHIPPED AND
   // WORKED. tools/common.ts and tools/recordings.ts have been sending them for
   // a long time; the only effect of the omission was a `tsc` error at every

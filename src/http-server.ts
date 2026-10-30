@@ -262,6 +262,7 @@ const interactionTools: Tool[] = [
 
 const cookieTools: Tool[] = [
   cookies.getCookies,
+  cookies.captureSession,
   cookies.setCookie,
   cookies.deleteCookie,
   cookies.clearCookies,

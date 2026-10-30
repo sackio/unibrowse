@@ -295,6 +295,20 @@ export const CreateTabTool = z.object({
   }).merge(ExtensionIdSchema).merge(MaxTokensSchema),
 });
 
+// Full-session capture for server-to-server login transplant. Unlike get_cookies
+// (one domain's cookies), this also returns the tab's localStorage/sessionStorage —
+// where a modern SPA/OAuth/MSAL login keeps its real tokens, which no cookie carries.
+export const CaptureSessionTool = z.object({
+  name: z.literal("browser_capture_session"),
+  description: z.literal(
+    "Capture a full login session from a connected browser for a server-to-server transplant into a kept profile. Returns ALL cookies for the target tab's domain plus any extra domains named in `urls` (including HttpOnly, from the native cookie store) AND the tab's localStorage + sessionStorage — the token store a modern SPA/OAuth/MSAL login (e.g. the Azure portal) keeps auth in and which cookies cannot carry. Shape: {tabId, currentUrl, cookies, cookieCount, storage:{origin, local, session}}. ⛔ Returns credential VALUES for the transplant path only — never log or forward them."
+  ),
+  arguments: z.object({
+    tabTarget: z.union([z.string(), z.number()]).optional().describe("Tab to capture (label or id). Defaults to the browser's selected tab."),
+    urls: z.array(z.string()).optional().describe("Extra URLs/origins to also capture cookies for — a login often spans several (e.g. login.microsoftonline.com AND portal.azure.com). The target tab's own URL is always included."),
+  }).merge(ExtensionIdSchema).merge(MaxTokensSchema),
+});
+
 export const CloseTabTool = z.object({
   name: z.literal("browser_close_tab"),
   description: z.literal("Close a specific browser tab. Accepts either a numeric tabId (from browser_list_tabs / browser_create_tab) or a tabTarget label (from browser_list_attached_tabs). Prefer tabTarget when you have a label."),

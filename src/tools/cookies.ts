@@ -2,6 +2,7 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 
 import {
   GetCookiesTool,
+  CaptureSessionTool,
   SetCookieTool,
   DeleteCookieTool,
   ClearCookiesTool,
@@ -76,6 +77,30 @@ export const getCookies: Tool = {
     } catch (error) {
       const { max_tokens } = params || {};
       return errorResponse(`Failed to get cookies: ${error.message}`, false, error, max_tokens);
+    }
+  },
+};
+
+/**
+ * Capture a full login session (cookies + localStorage/sessionStorage) for a
+ * server-to-server transplant. Browser-scoped like the rest of this file; the
+ * peer reads it without an attach pre-flight.
+ */
+export const captureSession: Tool = {
+  schema: {
+    name: CaptureSessionTool.shape.name.value,
+    description: CaptureSessionTool.shape.description.value,
+    inputSchema: zodToJsonSchema(CaptureSessionTool.shape.arguments),
+  },
+  handle: async (context, params) => {
+    const { max_tokens } = params || {};
+    try {
+      const validatedParams = CaptureSessionTool.shape.arguments.parse(params);
+      const result = await context.sendSocketMessage("browser_capture_session", validatedParams);
+      return jsonResponse(result, true, max_tokens);
+    } catch (error) {
+      const { max_tokens } = params || {};
+      return errorResponse(`Failed to capture session: ${error.message}`, false, error, max_tokens);
     }
   },
 };
