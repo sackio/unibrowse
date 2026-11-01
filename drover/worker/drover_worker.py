@@ -444,9 +444,31 @@ class Browser:
             ts = self.cdp.call("Target.getTargets")["targetInfos"]
             pages = [t for t in ts if t["type"] == "page"]
             if pages:
+                self.target_id = pages[0]["targetId"]
                 return self.cdp.call("Target.attachToTarget", {"targetId": pages[0]["targetId"], "flatten": True})["sessionId"]
             time.sleep(0.1)
         raise RuntimeError("no page target")
+
+    def front(self):
+        """Make OUR tab the visible one, and close any tab a page opened.
+
+        ⛔ XTEST input goes to whatever tab Chrome is SHOWING, while every read
+        goes to the tab we are attached to. A target=_blank link opens a new
+        tab in front, and from then on every click lands in it and the page we
+        read never changes. Measured 2026-11-01, FlexOffers "Apply": seven
+        fields in a row read focusIn false, mutations 0, no blocker. Returns
+        the urls of the tabs it closed, so a caller can follow one on purpose."""
+        opened = []
+        try:
+            for t in self.cdp.call("Target.getTargets")["targetInfos"]:
+                if t["type"] == "page" and t["targetId"] != getattr(self, "target_id", None):
+                    opened.append(t.get("url", ""))
+                    self.cdp.call("Target.closeTarget", {"targetId": t["targetId"]})
+            if getattr(self, "target_id", None):
+                self.cdp.call("Target.activateTarget", {"targetId": self.target_id})
+        except (RuntimeError, KeyError):
+            pass
+        return opened
 
     def raise_window(self):
         """On a real desktop (a window manager, other windows) a new Chrome can
@@ -2257,6 +2279,10 @@ def job_serve(b, port, outdir):
     state = {"cal": False, "shot": os.path.join(outdir, "shot.png")}
 
     def ready():
+        closed = b.front()
+        if closed:
+            state.setdefault("closedTabs", []).extend(closed)
+            state["cal"] = False
         if not state["cal"]:
             hands.calibrate()
             state["cal"] = True
@@ -2351,7 +2377,7 @@ def job_serve(b, port, outdir):
             ok = verify(c.get("expect"), eff, loc, how, c)
             tries.append({"attempt": attempt, "effect": eff, "ok": ok})
             if ok:
-                return {"ok": True, "tries": tries, "url": b.eval("location.href")}
+                return {"ok": True, "tries": tries, "url": b.eval("location.href"), **({"closedTabs": state.pop("closedTabs")} if state.get("closedTabs") else {})}
         return {"ok": False, "tries": tries, "sense": b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(loc)))}
 
     def verify(expect, eff, loc, how, c):
