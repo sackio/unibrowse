@@ -2165,6 +2165,18 @@ SENSE_JS = r"""(loc => {
   const bt = (document.body && document.body.innerText || '').slice(0, 3000);
   if (/just a moment|checking your browser|verify you are human|press (&|and) hold|access denied|unusual traffic|robot check/i.test(bt) && bt.length < 2500)
     blockers.push({what: 'interstitial', text: bt.slice(0, 120)});
+  // Product tours (react-joyride, Shepherd, intro.js, driver.js, Pendo, Appcues):
+  // an ABSOLUTE overlay over the whole page with its buttons in a separate
+  // floater, so the fixed-layer test below misses both. Measured 2026-11-01 on
+  // the Rakuten publisher dashboard: every click read "pointer would not land"
+  // under .react-joyride__overlay. Close is the tour's own dismiss ("I'll look
+  // later"), never its primary action, which navigates somewhere.
+  const tour = [...document.querySelectorAll('.react-joyride__overlay,.react-joyride__spotlight,.shepherd-modal-overlay-container,.introjs-overlay,.driver-overlay,#driver-page-overlay,._pendo-backdrop,.appcues-overlay')].find(vis);
+  if (tour) {
+    const c = [...document.querySelectorAll('[data-action=close],[data-action=skip],.shepherd-cancel-icon,.introjs-skipbutton,.driver-popover-close-btn,._pendo-close-guide,button[aria-label=Close],button[aria-label=close]')]
+      .filter(vis).sort((a, b) => (a.dataset.action === 'close' ? 0 : 1) - (b.dataset.action === 'close' ? 0 : 1))[0];
+    blockers.push({what: 'tour', sel: css(tour).slice(-120), close: c ? css(c) : null});
+  }
   // fixed/sticky layers covering the middle of the viewport (modals, cookie walls)
   const cx = innerWidth / 2, cy = innerHeight / 2;
   for (const e of document.elementsFromPoint(cx, cy).slice(0, 6)) {
