@@ -2123,6 +2123,71 @@ def job_session(b, url, steps, out, shot):
     return r
 
 
+SENSE_JS = r"""(loc => {
+  // Programmatic SENSE: page state, blockers, and one target's state. Read-only.
+  const FIND = %s;
+  const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const css = e => { if (!e || e === document.body) return 'body'; if (e.id) return '#' + CSS.escape(e.id);
+    const p = e.parentElement; const i = p ? [...p.children].filter(x => x.tagName === e.tagName).indexOf(e) + 1 : 1;
+    return css(p) + ' > ' + e.tagName.toLowerCase() + ':nth-of-type(' + i + ')'; };
+  const blockers = [];
+  // captcha / interstitial walls
+  for (const f of document.querySelectorAll('iframe')) {
+    const s = f.src || ''; if (!vis(f)) continue;
+    if (/recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha|geo\.captcha-delivery/.test(s))
+      blockers.push({what: 'captcha', src: s.slice(0, 80)});
+  }
+  const bt = (document.body && document.body.innerText || '').slice(0, 3000);
+  if (/just a moment|checking your browser|verify you are human|press (&|and) hold|access denied|unusual traffic|robot check/i.test(bt) && bt.length < 2500)
+    blockers.push({what: 'interstitial', text: bt.slice(0, 120)});
+  // fixed/sticky layers covering the middle of the viewport (modals, cookie walls)
+  const cx = innerWidth / 2, cy = innerHeight / 2;
+  for (const e of document.elementsFromPoint(cx, cy).slice(0, 6)) {
+    const st = getComputedStyle(e);
+    if ((st.position === 'fixed' || st.position === 'sticky') && e !== document.body && e !== document.documentElement) {
+      const r = e.getBoundingClientRect();
+      if (r.width > innerWidth * 0.3 && r.height > innerHeight * 0.2) {
+        const c = [...e.querySelectorAll('button,[role=button],a')].find(x => vis(x) &&
+          /^(close|dismiss|no thanks|not now|reject( all)?|decline|got it|x|×|✕|continue without|only necessary|necessary only)$/i.test(
+            ((x.getAttribute('aria-label') || x.innerText || x.textContent || '') + '').trim()));
+        blockers.push({what: 'overlay', sel: css(e).slice(-120), close: c ? css(c) : null});
+        break;
+      }
+    }
+  }
+  const out = {url: location.href, title: document.title, ready: document.readyState, blockers};
+  if (loc) {
+    const t = FIND(typeof loc === 'string' ? {sel: loc} : loc);
+    if (!t) { out.target = {exists: false}; return out; }
+    const r = t.getBoundingClientRect();
+    const tgt = {exists: true, tag: t.tagName, visible: vis(t), zeroSize: r.width < 2 || r.height < 2,
+      disabled: !!(t.disabled || t.getAttribute('aria-disabled') === 'true'),
+      checked: 'checked' in t ? !!t.checked : undefined, value: 'value' in t ? (t.type === 'password' ? '***' : t.value) : undefined,
+      expanded: t.getAttribute('aria-expanded'), selected: t.options && t.options[t.selectedIndex] ? t.options[t.selectedIndex].text : undefined,
+      text: ((t.innerText || t.textContent || '') + '').replace(/\s+/g, ' ').trim().slice(0, 80),
+      focused: document.activeElement === t, rect: [r.left, r.top, r.width, r.height].map(Math.round)};
+    if (tgt.visible && !tgt.zeroSize) {
+      const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      const own = e && (e === t || t.contains(e) || e.control === t ||
+        ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))));
+      if (e && !own) tgt.coveredBy = (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 80);
+    }
+    if (tgt.zeroSize) {
+      const lab = t.closest('label') || (t.id && document.querySelector('label[for="' + CSS.escape(t.id) + '"]'));
+      if (lab && vis(lab)) tgt.label = css(lab);
+      if (t.tagName === 'SELECT') {
+        const box = t.closest('.a-dropdown-container, .a-native-dropdown') || t.parentElement;
+        const pr = box && [...box.querySelectorAll('.a-button-dropdown, [data-action=a-dropdown-button], [role=button], button')].find(vis);
+        if (pr) tgt.dropdownPrompt = css(pr);
+      }
+    }
+    out.target = tgt;
+  }
+  return out;
+})""" % FIND_JS
+
+
 def job_serve(b, port, outdir):
     """A held session for multi-step work (signups, forms): one browser, the
     same human hands, driven a step at a time over HTTP on 127.0.0.1. POST a
@@ -2143,6 +2208,132 @@ def job_serve(b, port, outdir):
         if not state["cal"]:
             hands.calibrate()
             state["cal"] = True
+
+    def effect_arm():
+        # A MutationObserver counts what the page does after the action; the
+        # url, focus and the target's own state are compared before/after.
+        b.eval("(() => { window.__dvMut = 0; if (window.__dvObs) window.__dvObs.disconnect();"
+               " window.__dvObs = new MutationObserver(m => { window.__dvMut += m.length; });"
+               " window.__dvObs.observe(document.documentElement, {subtree: true, childList: true,"
+               " attributes: true, characterData: true}); return 1; })()")
+
+    def effect_read(before, sel, settle):
+        time.sleep(settle)
+        try:
+            now = b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(sel)))
+            mut = b.eval("window.__dvMut || 0")
+        except RuntimeError:          # the document went away: a navigation is an effect
+            return {"navigated": True}
+        t0, t1 = (before or {}).get("target") or {}, (now or {}).get("target") or {}
+        return {"navigated": now.get("url") != before.get("url"), "mutations": mut,
+                "targetChanged": {k: [t0.get(k), t1.get(k)] for k in ("checked", "value", "expanded", "selected", "text", "exists")
+                                  if t0.get(k) != t1.get(k)},
+                "focusIn": t1.get("focused"), "blockers": now.get("blockers")}
+
+    def act(c):
+        """One action, sensed before, verified after, routed around a block.
+
+        do: click | check | type | select | key.  sel/text: the locator.
+        expect (optional): {"url": regex} | {"sel": css} | {"gone": css} | {"checked": bool}
+        -- what must be true after; without it any page effect counts.
+        Ladder when the first try shows NO effect: dismiss a blocker if one
+        covers the target, then retry the same hand; then the keyboard path
+        (focus by Tab-free click + Enter/Space), which is still trusted input.
+        """
+        ready()
+        loc = {"sel": c["sel"], "text": c["text"]} if c.get("text") and c.get("sel") else c.get("sel")
+        how = c.get("do", "click")
+        tries = []
+        for attempt in range(3):
+            before = b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(loc)))
+            t = (before or {}).get("target") or {}
+            if not t.get("exists"):
+                tries.append({"attempt": attempt, "skip": "no such element"})
+                time.sleep(0.8); continue
+            if t.get("coveredBy") or (attempt and (before or {}).get("blockers")):
+                tries.append({"attempt": attempt, "dismissed": dismiss()})
+            effect_arm()
+            try:
+                if how in ("click", "check"):
+                    target_loc = loc
+                    if how == "check" and t.get("zeroSize") and t.get("label"):
+                        target_loc = t["label"]          # a 0x0 hidden checkbox: its label is what a hand clicks
+                    if attempt < 2:
+                        hands.click(target_loc)
+                    else:                                 # keyboard path: focus, then Space/Enter
+                        b.eval("(e => e && e.focus())(%s)" % el(target_loc))
+                        xdo("key", "--clearmodifiers", "space" if how == "check" else "Return")
+                elif how == "type":
+                    hands.click(loc)
+                    if c.get("clear"):
+                        xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
+                    hands.type(c["value"], sensitive=c.get("sensitive", False))
+                elif how == "select":
+                    pick_option(loc, c["value"], t)
+                elif how == "key":
+                    xdo("key", "--clearmodifiers", c["key"])
+            except RuntimeError as e:
+                tries.append({"attempt": attempt, "error": str(e)[:200]})
+                continue
+            eff = effect_read(before, loc, c.get("settle", 0.9))
+            ok = verify(c.get("expect"), eff, loc, how, c)
+            tries.append({"attempt": attempt, "effect": eff, "ok": ok})
+            if ok:
+                return {"ok": True, "tries": tries, "url": b.eval("location.href")}
+        return {"ok": False, "tries": tries, "sense": b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(loc)))}
+
+    def verify(expect, eff, loc, how, c):
+        if eff.get("navigated") and not expect:
+            return True
+        if expect:
+            if expect.get("url") and not re.search(expect["url"], b.eval("location.href") or ""):
+                return False
+            if expect.get("sel") and not b.eval("!!document.querySelector(%s)" % json.dumps(expect["sel"])):
+                return False
+            if expect.get("gone") and b.eval("!!document.querySelector(%s)" % json.dumps(expect["gone"])):
+                return False
+            if "checked" in expect and b.eval("(e => e && !!e.checked)(%s)" % el(loc)) != expect["checked"]:
+                return False
+            return True
+        if how == "type":
+            v = b.eval("(e => e && e.value)(%s)" % el(loc))
+            return c.get("sensitive") or (v is not None and c["value"] in v)
+        if how == "select":
+            got = b.eval("(e => e && e.options && e.options[e.selectedIndex] && e.options[e.selectedIndex].text)(%s)" % el(loc))
+            return bool(got) and re.search(c["value"], got, re.I) is not None
+        if how == "check":
+            return bool(eff.get("targetChanged", {}).get("checked"))
+        return bool(eff.get("mutations")) or bool(eff.get("targetChanged"))
+
+    def pick_option(loc, value, t):
+        """A native <select> by keyboard type-ahead; a styled dropdown that hides
+        its <select> (Amazon a-dropdown, 0x0) by clicking its visible prompt
+        and then the option -- the two ways a person does it."""
+        if not t.get("zeroSize"):
+            hands.click(loc); time.sleep(0.4)
+            hands.type(value, sensitive=True)
+            xdo("key", "--clearmodifiers", "Return"); time.sleep(0.3)
+            return
+        prompt = t.get("dropdownPrompt")
+        if not prompt:
+            raise RuntimeError("hidden <select> with no visible prompt to open")
+        hands.click(prompt); time.sleep(0.6)
+        hands.click({"sel": "[role=option], .a-popover:not([aria-hidden=true]) li a, ul[role=listbox] li",
+                     "text": value})
+
+    def dismiss():
+        """Clear what covers the page: Escape first (modals, popovers, native
+        select popups), then a visible close/decline control on the coverer."""
+        xdo("key", "--clearmodifiers", "Escape"); time.sleep(0.4)
+        s0 = b.eval("(%s)(null)" % SENSE_JS) or {}
+        for bl in s0.get("blockers") or []:
+            if bl.get("close"):
+                try:
+                    hands.click(bl["close"]); time.sleep(0.5)
+                    return {"closed": bl.get("what")}
+                except RuntimeError:
+                    pass
+        return {"escape": True, "remaining": [x.get("what") for x in (s0.get("blockers") or [])]}
 
     def run(c):
         op = c.get("op")
@@ -2193,6 +2384,19 @@ def job_serve(b, port, outdir):
             got = b.eval(f"(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text)"
                          f"(document.querySelector({json.dumps(c['sel'])}))")
             return {"selected": got}
+        # ---- SENSE + VERIFIED ACT (Ben, #unibrowse 2026-11-01: "programmatic to
+        # read things and human mode to do things ... detecting if things are
+        # blocking or clicks or whatever and figuring out ways around that").
+        # Reading is programmatic (isolated-world eval, nothing the page sees);
+        # every action is XTEST input, and each one is VERIFIED by its effect,
+        # because "the hand moved" is not "the page did something" -- the
+        # landing-check bug (bcac64e) was a verify that misread a good click.
+        if op == "sense":
+            return b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(c.get("sel"))))
+        if op == "act":
+            return act(c)
+        if op == "dismiss":
+            return dismiss()
         if op == "key":
             xdo("key", "--clearmodifiers", c["key"]); time.sleep(c.get("after", 0.5))
             return {"ok": True}
