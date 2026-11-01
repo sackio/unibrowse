@@ -2503,6 +2503,11 @@ def job_serve(b, port, outdir):
         if op == "key":
             xdo("key", "--clearmodifiers", c["key"]); time.sleep(c.get("after", 0.5))
             return {"ok": True}
+        if op == "click_at":
+            # A CLIENT point, for a target the top document cannot query: a
+            # cross-origin iframe (an identity/captcha frame). Real XTEST click.
+            ready(); hands.click_point(float(c["x"]), float(c["y"])); time.sleep(c.get("after", 0.8))
+            return {"ok": True, "url": b.eval("location.href")}
         if op == "scroll":
             ready(); hands.scroll(int(c["notches"]))
             return {"ok": True}
