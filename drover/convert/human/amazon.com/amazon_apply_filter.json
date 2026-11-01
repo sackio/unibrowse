@@ -1,0 +1,50 @@
+{
+ "macro": {
+  "id": "260f9fb5-e97c-48da-bfe7-0d211e574a6a",
+  "name": "amazon_apply_filter",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "input[type='checkbox']",
+   "_line": 10
+  },
+  {
+   "do": "eval",
+   "js": "({ applied: true, filterType: params.filterType, filterValue: params.value, resultsCount: \"Loading...\" })",
+   "as": "result",
+   "_line": 11
+  },
+  {
+   "do": "eval",
+   "js": "({ applied: false, message: \"Filter checkbox not found\" })",
+   "as": "result",
+   "_line": 14
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (checkbox) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,59 @@
+{
+ "macro": {
+  "id": "75813e60-0947-4a89-9ca0-b23c3bedd89e",
+  "name": "amazon_add_to_cart",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "quantity": {
+   "text": "{{quantity}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[name='quantity']",
+   "_line": 4
+  },
+  {
+   "do": "type",
+   "sel": "input[name='quantity']",
+   "text": "{{quantity}}",
+   "_line": 4
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "#add-to-cart-button",
+   "_line": 12
+  }
+ ],
+ "flags": [
+  {
+   "line": 4,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (qtyInput) qtyInput.value = qty;"
+  },
+  {
+   "line": 14,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (productTitle, qty, cartTotal) -- read them with sense/eval in the live run",
+   "code": "return { added: true, productTitle, quantity: qty, cartTotal, itemsInCart: qty };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

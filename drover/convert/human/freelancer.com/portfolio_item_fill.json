@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "2f54971a-6e37-4802-8f60-43925194b0a6",
+  "name": "portfolio_item_fill",
+  "site": "freelancer.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  const sel = {title:'input[placeholder^=\"e.g. Geometric\"]', desc:'textarea[placeholder^=\"Tell us\"]', tags:'input[placeholder^=\"e.g. illustration\"]'};\n  const wait = ms => new Promise(r=>setTimeout(r,ms));\n  if (sel[params.field]) {\n    let e; for (let i=0;i<20&&!e;i++){ e=document.querySelector(sel[params.field]); if(!e) await wait(700); }\n    if (!e) return {error:'field not found'};\n    e.scrollIntoView({block:'center'}); e.focus();\n    if (params.text) document.execCommand('insertText', false, params.text);\n    return {focused: document.activeElement===e, len: e.value.length};\n  }\n  const label = params.field==='next' ? 'Next' : 'Publish';\n  for (let i=0;i<20;i++){\n    const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===label&&b.offsetParent);\n    if (b){ b.scrollIntoView({block:'center'}); await wait(400); const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,url:location.href}; }\n    await wait(800);\n  }\n  return {error: label+' not found', url: location.href};\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

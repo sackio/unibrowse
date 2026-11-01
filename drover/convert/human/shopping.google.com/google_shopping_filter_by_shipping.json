@@ -1,0 +1,97 @@
+{
+ "macro": {
+  "id": "4b98c5a0-1c6c-4b88-b6ff-8227163a233c",
+  "name": "google_shopping_filter_by_shipping",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 8
+  },
+  {
+   "do": "click",
+   "sel": "[role='menuitemcheckbox']",
+   "text": "Free shipping",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "[role='menuitemcheckbox']",
+   "text": "today",
+   "_line": 18
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 28
+  },
+  {
+   "do": "click",
+   "sel": "[role='menuitemcheckbox']",
+   "text": "nearby",
+   "_line": 28
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (freeShippingFilter) {"
+  },
+  {
+   "line": 5,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.freeShipping) {"
+  },
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (todayFilter) {"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.getItToday) {"
+  },
+  {
+   "line": 27,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nearbyFilter) {"
+  },
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.nearby) {"
+  },
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (appliedFilters, failedFilters) -- read them with sense/eval in the live run",
+   "code": "return { success: true, action: \"google_shopping_filter_by_shipping\", appliedFilters, failedFilters, message: `Applied ${appliedFilters.length} shipping filters"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

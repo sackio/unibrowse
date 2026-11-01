@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "6b791493-363f-4ebb-b12f-5c738901647f",
+  "name": "govdeals_navigate_page",
+  "site": "govdeals.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "page": {
+   "text": "{{page}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { page } = params;\n\n      const result = {\n        success: false,\n        action: \"page_navigation_prepared\",\n        targetPage: page,\n        pageUrl: null,\n        error: null\n      };\n\n      try {\n        // Find pagination links\n        const paginationSelectors = [\n          '.pagination a',\n          '.pager a',\n          'nav[aria-label*=\"pagination\" i] a',\n          '[role=\"navigation\"] a'\n        ];\n\n        let pageLinks = [];\n        for (const selector of paginationSelectors) {\n          pageLinks = Array.from(document.querySelectorAll(selector));\n          if (pageLinks.length > 0) break;\n        }\n\n        // Find link with matching page number\n        const pageLink = pageLinks.find(link => {\n          const text = link.textContent.trim();\n          return parseInt(text) === page;\n        });\n\n        if (pageLink) {\n          result.pageUrl = pageLink.href;\n          result.success = true;\n        } else {\n          // Try to construct URL from current URL\n          const url = new URL(window.location.href);\n\n          // Common pagination parameter patterns\n          const pageParams = ['page', 'p', 'pageNum', 'pageNumber'];\n\n          for (const param of pageParams) {\n            if (url.searchParams.has(param)) {\n              url.searchParams.set(param, page.toString());\n              result.pageUrl = url.toString();\n              result.success = true;\n              break;\n            }\n          }\n\n          // If no existing param, add 'page'\n          if (!result.success) {\n            url.searchParams.set('page', page.toString());\n            result.pageUrl = url.toString();\n            result.success = true;\n          }\n        }\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

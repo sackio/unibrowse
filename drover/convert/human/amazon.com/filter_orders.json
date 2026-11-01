@@ -1,0 +1,126 @@
+{
+ "macro": {
+  "id": "69735f73-a993-4b5e-8820-d801df5b9673",
+  "name": "filter_orders",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "action": {
+   "text": "{{action}}"
+  },
+  "filterType": {
+   "text": "{{filterType}}"
+  },
+  "filterValue": {
+   "text": "{{filterValue}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "#time-filter, [name=\"timeFilter\"]",
+   "_line": 62
+  },
+  {
+   "do": "type",
+   "sel": "#time-filter, [name=\"timeFilter\"]",
+   "text": "{{value}}",
+   "_line": 62
+  },
+  {
+   "do": "click",
+   "sel": "#order-filter, [name=\"orderFilter\"]",
+   "_line": 76
+  },
+  {
+   "do": "type",
+   "sel": "#order-filter, [name=\"orderFilter\"]",
+   "text": "{{value}}",
+   "_line": 76
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "loop",
+   "note": "forEach over \"option\": converted for ONE element",
+   "code": "timeFilterSelect.querySelectorAll('option').forEach(opt => {"
+  },
+  {
+   "line": 34,
+   "kind": "loop",
+   "note": "forEach over \"option\": converted for ONE element",
+   "code": "orderFilterSelect.querySelectorAll('option').forEach(opt => {"
+  },
+  {
+   "line": 45,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 52,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 62,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "timeFilterSelect.value = opt.value;"
+  },
+  {
+   "line": 61,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (opt.textContent.trim() === filterValue || opt.value === filterValue) {"
+  },
+  {
+   "line": 58,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (timeFilterSelect && (filterType === 'year' || filterType === 'period')) {"
+  },
+  {
+   "line": 76,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "orderFilterSelect.value = opt.value;"
+  },
+  {
+   "line": 75,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (opt.textContent.trim().includes(filterValue) || opt.value === filterValue) {"
+  },
+  {
+   "line": 72,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (orderFilterSelect && filterType === 'account') {"
+  },
+  {
+   "line": 49,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (action === 'apply') {"
+  },
+  {
+   "line": 92,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

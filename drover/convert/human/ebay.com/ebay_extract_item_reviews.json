@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "73a7d487-3c3c-4943-9625-95b3d25eeaf3",
+  "name": "ebay_extract_item_reviews",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { limit = 10 } = params;\n\n      // Check if on product page\n      if (!window.location.href.includes('/itm/')) {\n        return {\n          success: false,\n          error: 'Not on a product page'\n        };\n      }\n\n      const reviews = [];\n\n      // eBay item reviews are less common than Amazon\n      // Look for review sections\n      const reviewSection = document.querySelector('.reviews') ||\n                           document.querySelector('#reviews') ||\n                           document.querySelector('[data-testid=\"reviews\"]');\n\n      if (!reviewSection) {\n        return {\n          success: true,\n          reviews: [],\n          message: 'No item reviews found (this item may not have reviews enabled)',\n          totalReviews: 0\n        };\n      }\n\n      // Extract individual reviews\n      const reviewElements = reviewSection.querySelectorAll('.review') ||\n                            reviewSection.querySelectorAll('.review-item');\n\n      const extractedCount = Math.min(reviewElements.length, limit);\n\n      for (let i = 0; i < extractedCount; i++) {\n        const reviewElem = reviewElements[i];\n\n        // Extract rating\n        const ratingElem = reviewElem.querySelector('[class*=\"star\"]') ||\n                          reviewElem.querySelector('.rating');\n        let rating = null;\n        if (ratingElem) {\n          const ratingText = ratingElem.textContent || ratingElem.getAttribute('aria-label') || '';\n          const ratingMatch = ratingText.match(/(\\d+(\\.\\d+)?)\\s*(out of|stars?)/i);\n          if (ratingMatch) {\n            rating = parseFloat(ratingMatch[1]);\n          }\n        }\n\n        // Extract review text\n        const textElem = reviewElem.querySelector('.review-text') ||\n                        reviewElem.querySelector('.review-content') ||\n                        reviewElem.querySelector('p');\n        const text = textElem ? textElem.textContent.trim() : null;\n\n        // Extract reviewer info\n        const authorElem = reviewElem.querySelector('.review-author') ||\n                          reviewElem.querySelector('.reviewer-name');\n        const author = authorElem ? authorElem.textContent.trim() : null;\n\n        // Check if verified purchase\n        const verifiedElem = reviewElem.querySelector('.verified-purchase') ||\n                            reviewElem.querySelector('[class*=\"verified\"]');\n        const verified = !!verifiedElem;\n\n        // Extract date\n        const dateElem = reviewElem.querySelector('.review-date') ||\n                        reviewElem.querySelector('[class*=\"date\"]');\n        const date = dateElem ? dateElem.textContent.trim() : null;\n\n        if (text) {\n          reviews.push({\n            rating: rating,\n            text: text,\n            author: author,\n            verified: verified,\n            date: date\n          });\n        }\n      }\n\n      // Get overall rating summary\n      const overallRatingElem = reviewSection.querySelector('.rating-overall') ||\n                               reviewSection.querySelector('[class*=\"average-rating\"]');\n      let overallRating = null;\n      if (overallRatingElem) {\n        const ratingText = overallRatingElem.textContent;\n        const match = ratingText.match(/(\\d+(\\.\\d+)?)/);\n        if (match) {\n          overallRating = parseFloat(match[1]);\n        }\n      }\n\n      return {\n        success: true,\n        reviews: reviews,\n        totalReviews: reviews.length,\n        overallRating: overallRating,\n        hasMore: reviewElements.length > extractedCount\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

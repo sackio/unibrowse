@@ -1,0 +1,53 @@
+{
+ "macro": {
+  "id": "c1accd7c-10d3-4e80-9dab-6295eae72cea",
+  "name": "ecobee_login",
+  "site": "ecobee.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "timeout_ms": {
+   "text": "{{timeout_ms}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "a[href*=\"auth.ecobee.com/authorize\"]",
+   "_line": 22
+  },
+  {
+   "do": "click",
+   "sel": "form button[type=\"submit\"]",
+   "_line": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 0.25,
+   "_line": 58
+  },
+  {
+   "do": "eval",
+   "js": "({ ok: false, error: 'timeout waiting for portal', stuckAt: location.href })",
+   "as": "result",
+   "_line": 60
+  }
+ ],
+ "flags": [
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (location.hostname === 'www.ecobee.com' && !location.pathname.startsWith('/consumerportal')) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

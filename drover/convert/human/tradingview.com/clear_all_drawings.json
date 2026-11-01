@@ -1,0 +1,60 @@
+{
+ "macro": {
+  "id": "4d552810-7391-4024-a048-5d0fadef0bb3",
+  "name": "clear_all_drawings",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "confirm": {
+   "text": "{{confirm}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "clear drawing",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "confirm",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirm) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

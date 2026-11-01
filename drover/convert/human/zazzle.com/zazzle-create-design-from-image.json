@@ -1,0 +1,97 @@
+{
+ "macro": {
+  "id": "b6f9a91b-b138-44ac-90ae-1c3e77d725b0",
+  "name": "zazzle-create-design-from-image",
+  "site": "zazzle.com",
+  "version": "1.0.4",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "productUrl": {
+   "text": "{{productUrl}}"
+  },
+  "publishMacroId": {
+   "text": "{{publishMacroId}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{productUrl}}",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 8,
+   "_line": 23
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 32.5,
+   "_line": 93
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 32.5,
+   "_line": 93
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  }
+ ],
+ "flags": [
+  {
+   "line": 96,
+   "kind": "write-file",
+   "note": "file upload has no drover step yet",
+   "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
+  },
+  {
+   "line": 96,
+   "kind": "write-file",
+   "note": "file upload has no drover step yet",
+   "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
+  },
+  {
+   "line": 166,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "const res = await ctx.executeMacro(pubId, P.publish, on);"
+  },
+  {
+   "line": 169,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 4,
+  "unconvertibleWrites": 2
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

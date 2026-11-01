@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "d9241cc7-e330-4c5a-8645-b8953d5cc109",
+  "name": "create_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "symbols": {
+   "text": "{{symbols}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 18,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (nameInput, saveBtn, watchlistItems, created) -- read them with sense/eval in the live run",
+   "code": "setTimeout(() => {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

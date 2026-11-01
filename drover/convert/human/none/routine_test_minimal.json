@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "cc1a3aac-5add-4d8b-a847-30d089f1b021",
+  "name": "routine_test_minimal",
+  "site": "*",
+  "version": "1.0.2",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://example.com/?probe=1",
+   "_line": 4
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "return { matched: m.url, transitionType: m.transitionType };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

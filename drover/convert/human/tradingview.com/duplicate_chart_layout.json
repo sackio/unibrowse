@@ -1,0 +1,73 @@
+{
+ "macro": {
+  "id": "ce92d238-108f-417a-b6e5-cf649c4109a5",
+  "name": "duplicate_chart_layout",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "source_layout": {
+   "text": "{{source_layout}}"
+  },
+  "new_name": {
+   "text": "{{new_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "duplicate",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 18
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{new_name}}",
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 22
+  }
+ ],
+ "flags": [
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

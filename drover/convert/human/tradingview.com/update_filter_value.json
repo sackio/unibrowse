@@ -1,0 +1,44 @@
+{
+ "macro": {
+  "id": "74a9b4dd-b03f-47c1-8aca-3fbb4baa9d0b",
+  "name": "update_filter_value",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "filter_type": {
+   "text": "{{filter_type}}"
+  },
+  "new_value": {
+   "text": "{{new_value}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], input[type=\"number\"]",
+   "_line": 11
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], input[type=\"number\"]",
+   "text": "{{new_value}}",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

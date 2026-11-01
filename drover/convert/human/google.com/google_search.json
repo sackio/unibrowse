@@ -1,0 +1,60 @@
+{
+ "macro": {
+  "id": "214786f9-e91e-432a-80a3-6f6fec07a291",
+  "name": "google_search",
+  "site": "google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "input[name=\"q\"], input[aria-label*=\"Search\"], input[placeholder*=\"Search\"]",
+   "_line": 23
+  },
+  {
+   "do": "type",
+   "sel": "input[name=\"q\"], input[aria-label*=\"Search\"], input[placeholder*=\"Search\"]",
+   "text": "{{query}}",
+   "_line": 23
+  },
+  {
+   "do": "eval",
+   "js": "({\n    success: true,\n    action: \"search_submitted\",\n    query: params.query,\n    method: \"realistic_typing\",\n    message: `Submitted Google search for \"${params.query}\", navigation will occur`,\n    note: \"Returning before navigation completes to avoid context loss\"\n  })",
+   "as": "result",
+   "_line": 64
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (charIndex < params.query.length) {"
+  },
+  {
+   "line": 30,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

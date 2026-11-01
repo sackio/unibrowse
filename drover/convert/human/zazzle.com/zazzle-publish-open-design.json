@@ -1,0 +1,616 @@
+{
+ "macro": {
+  "id": "d7f2bdcd-2f72-4148-9192-92b953637ebb",
+  "name": "zazzle-publish-open-design",
+  "site": "zazzle.com",
+  "version": "1.0.5",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 67
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 68
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 67
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 68
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 67
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 68
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 51
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 52
+  },
+  {
+   "do": "waiturl",
+   "match": "\\/pub\\/product",
+   "_line": 115
+  },
+  {
+   "do": "wait",
+   "seconds": 2.5,
+   "_line": 116
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 85
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 86
+  },
+  {
+   "do": "type",
+   "text": "{{value}}",
+   "_line": 131
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 183
+  },
+  {
+   "do": "wait",
+   "seconds": 1.5,
+   "_line": 184
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 218
+  },
+  {
+   "do": "wait",
+   "seconds": 0.9,
+   "_line": 219
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 221
+  },
+  {
+   "do": "wait",
+   "seconds": 0.9,
+   "_line": 221
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 253
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 254
+  },
+  {
+   "do": "type",
+   "text": "{{value}}",
+   "_line": 256
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 268
+  },
+  {
+   "do": "wait",
+   "seconds": 1.2,
+   "_line": 269
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 286
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 287
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 304
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 304
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 29
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 323
+  },
+  {
+   "do": "wait",
+   "seconds": 2,
+   "_line": 323
+  },
+  {
+   "do": "waiturl",
+   "match": "\\/pub\\/done",
+   "_line": 324
+  },
+  {
+   "do": "wait",
+   "seconds": 2,
+   "_line": 325
+  },
+  {
+   "do": "eval",
+   "js": "(typeof v === \"string\" ? JSON.parse(v) : v)",
+   "as": "result",
+   "_line": 6
+  }
+ ],
+ "flags": [
+  {
+   "line": 67,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 67,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 63,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < 3; i++) {"
+  },
+  {
+   "line": 67,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 67,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 63,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < 3; i++) {"
+  },
+  {
+   "line": 67,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 67,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+  },
+  {
+   "line": 63,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < 3; i++) {"
+  },
+  {
+   "line": 51,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(r.x, r.y);"
+  },
+  {
+   "line": 53,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (note, r) -- read them with sense/eval in the live run",
+   "code": "return note(\"clicked \" + r.label + \" (\" + what + \")\");"
+  },
+  {
+   "line": 109,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (/\\/customizer/.test(startUrl)) {"
+  },
+  {
+   "line": 85,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(r.x, r.y);"
+  },
+  {
+   "line": 87,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 183,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(hit.x, hit.y);"
+  },
+  {
+   "line": 168,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < 3 && !deptDone(dstate); i++) {"
+  },
+  {
+   "line": 218,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(rm.x, rm.y);"
+  },
+  {
+   "line": 221,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
+  },
+  {
+   "line": 221,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
+  },
+  {
+   "line": 217,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (rm && rm.ok) {"
+  },
+  {
+   "line": 215,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (had && had.n > 0) {"
+  },
+  {
+   "line": 253,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(tagBox.ix, tagBox.iy);"
+  },
+  {
+   "line": 268,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(tagBox.bx, tagBox.by);"
+  },
+  {
+   "line": 286,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(aud.x, aud.y);"
+  },
+  {
+   "line": 304,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
+  },
+  {
+   "line": 304,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
+  },
+  {
+   "line": 28,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(r.x, r.y);"
+  },
+  {
+   "line": 30,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (note) -- read them with sense/eval in the live run",
+   "code": "return note(\"clicked \" + text);"
+  },
+  {
+   "line": 323,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
+  },
+  {
+   "line": 323,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
+  },
+  {
+   "line": 333,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (done, ready, wantDept, titleTruncated) -- read them with sense/eval in the live run",
+   "code": "return { posted: true, productUrl: done.url, productId: done.id, title: ready.title,"
+  }
+ ],
+ "stats": {
+  "humanWrites": 16,
+  "programmaticReads": 35,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

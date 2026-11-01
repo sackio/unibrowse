@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "63e02c9b-23f5-4c6c-9bfe-d168d639895c",
+  "name": "ecobee_get_jwt",
+  "site": "ecobee.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "timeout_ms": {
+   "text": "{{timeout_ms}}"
+  },
+  "min_seconds_remaining": {
+   "text": "{{min_seconds_remaining}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.05,
+   "_line": 79
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

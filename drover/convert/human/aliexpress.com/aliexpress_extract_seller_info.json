@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "f0763285-b887-427c-b1e3-5f39607306fa",
+  "name": "aliexpress_extract_seller_info",
+  "site": "aliexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const result = {\n    success: false,\n    seller: {},\n    error: null\n  };\n  \n  try {\n    const seller = {\n      id: null,\n      name: null,\n      url: null,\n      rating: {},\n      stats: {},\n      performance: {},\n      location: null\n    };\n    \n    // Find seller section\n    const sellerSelectors = [\n      '[class*=\"seller-info\"]',\n      '[class*=\"store-info\"]',\n      '[class*=\"seller-name\"]'\n    ];\n    \n    let sellerSection = null;\n    for (const selector of sellerSelectors) {\n      sellerSection = document.querySelector(selector);\n      if (sellerSection) break;\n    }\n    \n    if (!sellerSection) {\n      result.error = 'Seller section not found';\n      return result;\n    }\n    \n    // Extract seller name\n    const nameEl = sellerSection.querySelector('[class*=\"name\"], a[href*=\"store\"]');\n    if (nameEl) {\n      seller.name = nameEl.textContent.trim();\n      if (nameEl.href) seller.url = nameEl.href;\n    }\n    \n    // Extract rating percentage\n    const ratingText = sellerSection.textContent;\n    const ratingMatch = ratingText.match(/([\\d.]+)%/);\n    if (ratingMatch) {\n      seller.rating.overall = ratingMatch[1];\n      seller.rating.positive = parseFloat(ratingMatch[1]);\n    }\n    \n    // Extract followers/orders if visible\n    const statsMatch = ratingText.match(/([\\d,]+)\\s*followers/i);\n    if (statsMatch) {\n      seller.stats.followers = parseInt(statsMatch[1].replace(/,/g, ''), 10);\n    }\n    \n    result.success = true;\n    result.seller = seller;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

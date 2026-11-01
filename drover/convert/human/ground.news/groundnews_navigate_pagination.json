@@ -1,0 +1,37 @@
+{
+ "macro": {
+  "id": "de3145a6-bd53-4077-a3c5-da946757f45d",
+  "name": "groundnews_navigate_pagination",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "direction": {
+   "text": "{{direction}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        direction: direction,\n        message: 'Navigation initiated'\n      })",
+   "as": "result",
+   "_line": 33
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,109 @@
+{
+ "macro": {
+  "id": "3aa858c0-2593-4132-a170-e4e459fa779a",
+  "name": "organize_saved_items",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "item_type": {
+   "text": "{{item_type}}"
+  },
+  "prefix": {
+   "text": "{{prefix}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "bulk",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"checkbox\"]",
+   "text": "all",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "prefix",
+   "_line": 29
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{prefix}}",
+   "_line": 29
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 33
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "apply",
+   "_line": 36
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 38
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (selectAll) selectAll.click();"
+  },
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (prefixInput) {"
+  },
+  {
+   "line": 36,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (applyBtn) applyBtn.click();"
+  },
+  {
+   "line": 18,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (prefix) {"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (bulkEditBtn) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

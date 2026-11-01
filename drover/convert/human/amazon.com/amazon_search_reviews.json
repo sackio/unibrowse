@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "4404aa2f-81e4-434d-858b-fac93b0a2926",
+  "name": "amazon_search_reviews",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const query = (params && params.query || '').trim();\n  if (!query) return { query: '', matchingReviews: [], totalMatches: 0, error: 'No query provided' };\n\n  const qLower = query.toLowerCase();\n  const reviews = [];\n  const allReviews = document.querySelectorAll(\"[data-hook='review']\");\n\n  allReviews.forEach(review => {\n    if (!review.innerText.toLowerCase().includes(qLower)) return;\n    const title = (review.querySelector(\"[data-hook='review-title'] span:not([class])\")?.innerText\n                || review.querySelector(\"[data-hook='review-title']\")?.innerText\n                || \"\").trim();\n    const text = (review.querySelector(\"[data-hook='review-body']\")?.innerText || \"\").trim();\n    const ratingStr = review.querySelector(\"[data-hook='review-star-rating'], [data-hook='cmps-review-star-rating']\")?.innerText || \"\";\n    const rating = parseFloat(ratingStr.match(/[\\d.]+/)?.[0]) || 0;\n    const verified = !!review.querySelector(\"[data-hook='avp-badge']\");\n    const helpfulStr = review.querySelector(\"[data-hook='helpful-vote-statement']\")?.innerText || \"\";\n    const helpful = parseInt(helpfulStr.match(/\\d+/)?.[0]) || 0;\n    const date = (review.querySelector(\"[data-hook='review-date']\")?.innerText || \"\").trim();\n    reviews.push({\n      rating,\n      title: title.slice(0, 200),\n      text: text.slice(0, 800),\n      verified,\n      helpful,\n      date\n    });\n  });\n\n  const result = {\n    query,\n    matchingReviews: reviews,\n    totalMatches: reviews.length,\n    reviewsScanned: allReviews.length,\n  };\n  if (reviews.length === 0) {\n    result.note = `Searched ${allReviews.length} reviews visible on this page. For broader coverage, navigate to /product-reviews/<ASIN> first to load all reviews.`;\n  }\n  return result;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

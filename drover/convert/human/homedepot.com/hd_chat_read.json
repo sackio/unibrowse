@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "8164d57a-0b40-45bc-a423-505429a666ac",
+  "name": "hd_chat_read",
+  "site": "homedepot.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const tail = (params && params.tailChars !== undefined) ? params.tailChars : 1500;\n  // The chat lives in an iframe named spr-chat__box-frame whose src is about:blank \u2014\n  // the parent injects the document, so it IS same-origin and contentDocument works.\n  // A frameId from browser_list_frames was NOT resolvable via frameTarget here (measured\n  // 2026-09-13); reaching it through the parent's iframe list is what actually works.\n  const f = [...document.querySelectorAll('iframe')].find(x => x.name === 'spr-chat__box-frame');\n  if (!f || !f.contentDocument) {\n    return { chatPresent: false, text: '', textLen: 0, inputDisabled: null,\n             composerFound: false, liveAssociate: false, botTransferring: false,\n             quickReplies: [], lastTimestamp: null,\n             note: 'spr-chat__box-frame absent or unreachable \u2014 an empty text here is NOT an empty chat' };\n  }\n  const d = f.contentDocument;\n  const full = (d.body && d.body.innerText) || '';\n  const ta = d.getElementById('COMPOSER_ID');\n  const CONTROL = ['More actions','Close chat','Like','Dislike','Attachment','Send'];\n  const quickReplies = [...d.querySelectorAll('button,[role=button]')]\n    .map(b => (b.innerText || '').trim())\n    .filter(t => t && !CONTROL.includes(t));\n  const stamps = full.match(/\\d{1,2}:\\d{2}\\s?[AP]M/g) || [];\n  return {\n    chatPresent: true,\n    text: tail > 0 ? full.slice(-tail) : full,\n    textLen: full.length,\n    composerFound: !!ta,\n    inputDisabled: ta ? !!ta.disabled : null,\n    liveAssociate: /connected to a live Associate/i.test(full),\n    botTransferring: /transferring you to a live associate/i.test(full),\n    quickReplies: [...new Set(quickReplies)],\n    lastTimestamp: stamps.length ? stamps[stamps.length - 1] : null\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

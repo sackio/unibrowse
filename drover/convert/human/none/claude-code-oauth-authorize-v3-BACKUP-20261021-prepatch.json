@@ -1,0 +1,207 @@
+{
+ "macro": {
+  "id": "82316549-8668-4ba1-b235-939335f3ac55",
+  "name": "claude-code-oauth-authorize-v3-BACKUP-20261021-prepatch",
+  "site": "*",
+  "version": "1.0.0",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 25
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      const btn = [...document.querySelectorAll('button')].find(b => {\n        const t = b.textContent || '';\n        return /authorize/i.test(t) && !/decline/i.test(t);\n      });\n      if (!btn) return null;\n      btn.scrollIntoView({ block: 'center', behavior: 'auto' });\n      const r = btn.getBoundingClientRect();\n      const cs = getComputedStyle(btn);\n      const disabled = !!btn.disabled\n                    || btn.getAttribute('aria-disabled') === 'true'\n                    || cs.pointerEvents === 'none';\n      const loading = /loading/i.test(btn.textContent || '');\n      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };\n    })()",
+   "as": "result",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.2,
+   "_line": 102
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      const btn = [...document.querySelectorAll('button')].find(b => {\n        const t = b.textContent || '';\n        return /authorize/i.test(t) && !/decline/i.test(t);\n      });\n      if (!btn) return null;\n      btn.scrollIntoView({ block: 'center', behavior: 'auto' });\n      const r = btn.getBoundingClientRect();\n      const cs = getComputedStyle(btn);\n      const disabled = !!btn.disabled\n                    || btn.getAttribute('aria-disabled') === 'true'\n                    || cs.pointerEvents === 'none';\n      const loading = /loading/i.test(btn.textContent || '');\n      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };\n    })()",
+   "as": "result",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.7,
+   "_line": 131
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 166
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      const btn = [...document.querySelectorAll('button')].find(b => {\n        const t = b.textContent || '';\n        return /authorize/i.test(t) && !/decline/i.test(t);\n      });\n      if (!btn) return null;\n      btn.scrollIntoView({ block: 'center', behavior: 'auto' });\n      const r = btn.getBoundingClientRect();\n      const cs = getComputedStyle(btn);\n      const disabled = !!btn.disabled\n                    || btn.getAttribute('aria-disabled') === 'true'\n                    || cs.pointerEvents === 'none';\n      const loading = /loading/i.test(btn.textContent || '');\n      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };\n    })()",
+   "as": "result",
+   "_line": 38
+  },
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 111
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      const btn = [...document.querySelectorAll('button')].find(b => {\n        const t = b.textContent || '';\n        return /authorize/i.test(t) && !/decline/i.test(t);\n      });\n      if (!btn) return null;\n      btn.scrollIntoView({ block: 'center', behavior: 'auto' });\n      const r = btn.getBoundingClientRect();\n      const cs = getComputedStyle(btn);\n      const disabled = !!btn.disabled\n                    || btn.getAttribute('aria-disabled') === 'true'\n                    || cs.pointerEvents === 'none';\n      const loading = /loading/i.test(btn.textContent || '');\n      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };\n    })()",
+   "as": "result",
+   "_line": 38
+  },
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 111
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 223
+  },
+  {
+   "do": "wait",
+   "seconds": 2.5,
+   "_line": 229
+  },
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 111
+  }
+ ],
+ "flags": [
+  {
+   "line": 33,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (here, code, oauthState) -- read them with sense/eval in the live run",
+   "code": "return { state: 'callback', url: here, code, oauthState, via: 'callback-direct', captured: 'direct' };"
+  },
+  {
+   "line": 51,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+  },
+  {
+   "line": 51,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+  },
+  {
+   "line": 148,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (here, expected, ab0, enableTries) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 166,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(fresh.x, fresh.y, {"
+  },
+  {
+   "line": 123,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (Date.now() < enableDeadline) {"
+  },
+  {
+   "line": 51,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+  },
+  {
+   "line": 179,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (state, cur, ab, observedAccount) -- read them with sense/eval in the live run",
+   "code": "return { state, url: cur, error: state, via: 'consent-click', antiBot: ab, observedAccount, message: `Authorize never became clickable (still ${bn ? (bn.loading"
+  },
+  {
+   "line": 198,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (cb, enableTries, waitedMs, observedAccount) -- read them with sense/eval in the live run",
+   "code": "return { state: 'unexpected', url: cb, error: 'callback-but-no-code', via: 'consent-click', enableTries, waitedMs, observedAccount, message: 'Callback found but"
+  },
+  {
+   "line": 51,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+  },
+  {
+   "line": 223,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(b2.x, b2.y, {"
+  },
+  {
+   "line": 221,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (b2 && !b2.disabled) {"
+  },
+  {
+   "line": 220,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (reclicks < 1 && (Date.now() - clickedAt) > 12000) {"
+  },
+  {
+   "line": 190,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (Date.now() < capDeadline) {"
+  },
+  {
+   "line": 252,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (cur, enableTries, reclicks, waitedMs) -- read them with sense/eval in the live run",
+   "code": "return { state: 'grant-status-unknown', url: cur, via: 'consent-click', enableTries, reclicks, waitedMs, observedAccount, antiBot: abEvidence || undefined, mess"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (/\\/oauth\\/authorize/.test(here)) {"
+  },
+  {
+   "line": 258,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (here, returnTo) -- read them with sense/eval in the live run",
+   "code": "return { state: 'login-required', url: here, returnTo, message: 'On login page; caller should run magic-link flow, fetch link, navigate, re-poll' };"
+  },
+  {
+   "line": 266,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (here) -- read them with sense/eval in the live run",
+   "code": "return { state: 'unexpected', url: here, message: 'Tab is not on a recognized OAuth flow page' };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 8,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

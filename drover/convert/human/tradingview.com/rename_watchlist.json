@@ -1,0 +1,79 @@
+{
+ "macro": {
+  "id": "6f020288-57fd-476a-8068-514a4da1601c",
+  "name": "rename_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "current_name": {
+   "text": "{{current_name}}"
+  },
+  "new_name": {
+   "text": "{{new_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "[class*=\"menu\"], [role=\"menuitem\"]",
+   "text": "rename",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "[class*=\"input\"], input[type=\"text\"]",
+   "_line": 18
+  },
+  {
+   "do": "type",
+   "sel": "[class*=\"input\"], input[type=\"text\"]",
+   "text": "{{new_name}}",
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 23
+  }
+ ],
+ "flags": [
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 22,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

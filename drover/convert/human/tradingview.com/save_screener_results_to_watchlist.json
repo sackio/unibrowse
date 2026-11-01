@@ -1,0 +1,79 @@
+{
+ "macro": {
+  "id": "eedd82c8-b1b1-4868-b49d-e16eb5c09a5d",
+  "name": "save_screener_results_to_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "create_if_missing": {
+   "text": "{{create_if_missing}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "watchlist",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "_line": 19
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "{{watchlist_name}}",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "add",
+   "_line": 26
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 28
+  }
+ ],
+ "flags": [
+  {
+   "line": 18,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (watchlistSelect) {"
+  },
+  {
+   "line": 26,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

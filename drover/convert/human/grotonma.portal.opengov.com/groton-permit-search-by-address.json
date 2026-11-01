@@ -1,0 +1,88 @@
+{
+ "macro": {
+  "id": "feaf34c3-b440-4439-861b-7aa3b63acf55",
+  "name": "groton-permit-search-by-address",
+  "site": "grotonma.portal.opengov.com",
+  "version": "1.0.4",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}/search",
+   "_line": 20
+  },
+  {
+   "do": "type",
+   "text": "{{value}}",
+   "_line": 11
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}{{expr}}",
+   "_line": 34
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}/search",
+   "_line": 51
+  },
+  {
+   "do": "type",
+   "text": "{{value}}",
+   "_line": 11
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}{{expr}}",
+   "_line": 64
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "unknown-ctx",
+   "note": "ctx.switchTab has no drover mapping",
+   "code": "if (ctx.switchTab) { try { await ctx.switchTab({}); } catch (e) {} }"
+  },
+  {
+   "line": 4,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+  },
+  {
+   "line": 4,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+  },
+  {
+   "line": 4,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+  },
+  {
+   "line": 50,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (const p of out.permits.filter(x => !/^complete$/i.test(x.status))) {"
+  },
+  {
+   "line": 74,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 6,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

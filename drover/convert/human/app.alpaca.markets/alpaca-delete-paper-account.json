@@ -1,0 +1,46 @@
+{
+ "macro": {
+  "id": "0ab00ffb-025f-4d3e-940b-9301f345052a",
+  "name": "alpaca-delete-paper-account",
+  "site": "app.alpaca.markets",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "id": {
+   "text": "{{id}}"
+  },
+  "name": {
+   "text": "{{name}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (headers) -- read them with sense/eval in the live run",
+   "code": "return headers;"
+  },
+  {
+   "line": 28,
+   "kind": "write-network",
+   "note": "fetch DELETE -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const resp = await fetch(`https://app.alpaca.markets/internal/paper_accounts/${accountId}`, {"
+  },
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (accountId, text) -- read them with sense/eval in the live run",
+   "code": "return { success: true, id: accountId, response: text ? JSON.parse(text) : null };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

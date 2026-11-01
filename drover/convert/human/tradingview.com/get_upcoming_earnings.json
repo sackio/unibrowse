@@ -1,0 +1,69 @@
+{
+ "macro": {
+  "id": "1b58c93d-5974-4d8e-b5b3-1fba4c892caa",
+  "name": "get_upcoming_earnings",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "days_ahead": {
+   "text": "{{days_ahead}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"], a",
+   "text": "earnings",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"number\"]",
+   "text": "days",
+   "_line": 15
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"number\"]",
+   "text": "{{days_ahead}}",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 19
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (earningsBtn) earningsBtn.click();"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (daysInput) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

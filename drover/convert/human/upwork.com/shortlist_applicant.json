@@ -1,0 +1,98 @@
+{
+ "macro": {
+  "id": "6aed3565-2940-47a0-984c-7160c9c6b8f9",
+  "name": "shortlist_applicant",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "notes": {
+   "text": "{{notes}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Shortlist\"], [aria-label*=\"Save\"]",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 42
+  },
+  {
+   "do": "click",
+   "sel": "textarea[placeholder*=\"notes\"], textarea[aria-label*=\"notes\"], input[placeholder*=\"notes\"]",
+   "_line": 45
+  },
+  {
+   "do": "type",
+   "sel": "textarea[placeholder*=\"notes\"], textarea[aria-label*=\"notes\"], input[placeholder*=\"notes\"]",
+   "text": "{{notes}}",
+   "_line": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 49
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Save\"], button:contains(\"Save\")",
+   "_line": 51
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "loop",
+   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+  },
+  {
+   "line": 51,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (saveBtn) saveBtn.click();"
+  },
+  {
+   "line": 44,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (notesField) {"
+  },
+  {
+   "line": 41,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.notes) {"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (shortlistBtn) {"
+  },
+  {
+   "line": 59,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

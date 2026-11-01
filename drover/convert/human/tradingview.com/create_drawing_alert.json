@@ -1,0 +1,145 @@
+{
+ "macro": {
+  "id": "5a68b98e-8d40-4b5b-bf01-3719245a7bda",
+  "name": "create_drawing_alert",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "symbol": {
+   "text": "{{symbol}}"
+  },
+  "drawing_name": {
+   "text": "{{drawing_name}}"
+  },
+  "name": {
+   "text": "{{name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "alert",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "symbol",
+   "_line": 17
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{symbol}}",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "text": "drawing",
+   "_line": 25
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 31
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 33
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "name",
+   "_line": 38
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{name}}",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 43
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "create",
+   "_line": 46
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 48
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (symbolInput) {"
+  },
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (drawingAlert) drawingAlert.click();"
+  },
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (drawingSelect) drawingSelect.click();"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nameInput) {"
+  },
+  {
+   "line": 34,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (name) {"
+  },
+  {
+   "line": 46,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (createBtn) createBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 6,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,89 @@
+{
+ "macro": {
+  "id": "03d76f84-2954-4448-9bcc-1563d461dab1",
+  "name": "find_unused_items",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "days_unused": {
+   "text": "{{days_unused}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "cleanup",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "unused",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"number\"]",
+   "text": "days",
+   "_line": 23
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"number\"]",
+   "text": "{{days_unused}}",
+   "_line": 23
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (cleanupBtn) cleanupBtn.click();"
+  },
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (daysInput) {"
+  },
+  {
+   "line": 29,
+   "kind": "loop",
+   "note": "map over \"[role=\"row\"], li, div[class*=\"item\"]\": converted for ONE element",
+   "code": "const unusedItems = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (unusedOption) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

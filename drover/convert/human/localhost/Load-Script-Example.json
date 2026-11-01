@@ -1,0 +1,49 @@
+{
+ "macro": {
+  "id": "1ac09edc-9a3b-419e-bad8-154a2d07c230",
+  "name": "Load Script Example",
+  "site": "localhost",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "exampleName": {
+   "text": "{{exampleName}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "select",
+   "_line": 21
+  },
+  {
+   "do": "type",
+   "sel": "select",
+   "text": "{{value}}",
+   "_line": 21
+  }
+ ],
+ "flags": [
+  {
+   "line": 21,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "dropdown.value = option.value;"
+  },
+  {
+   "line": 27,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (option) -- read them with sense/eval in the live run",
+   "code": "return { success: true, message: `Loaded example: ${option.text}` };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

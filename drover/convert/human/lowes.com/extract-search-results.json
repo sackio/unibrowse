@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "ff6f63bf-8548-4da8-ae62-27c2a141b69a",
+  "name": "extract-search-results",
+  "site": "lowes.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const limit = params.limit || 20;\n  const results = [];\n\n  // Try data layer / window state\n  const dataLayer = window.dataLayer || [];\n  const impressions = dataLayer.flatMap(e => e.ecommerce?.impressions || e.ecommerce?.items || []);\n  if (impressions.length > 0) {\n    return impressions.slice(0, limit).map(p => ({\n      brand: p.brand || '',\n      name: p.name || '',\n      model: p.id || p.item_id || '',\n      price: p.price || null,\n      rating: null,\n      reviews: null,\n      url: null\n    }));\n  }\n\n  // DOM scraping\n  const items = document.querySelectorAll('[data-product-id], [class*=\"ProductCard\"], article[class*=\"product\"]');\n  if (items.length > 0) {\n    items.forEach((item, i) => {\n      if (i >= limit) return;\n      const name = item.querySelector('[class*=\"title\"], h3, h2')?.innerText?.trim() || '';\n      const price = item.querySelector('[class*=\"price\"], [data-testid*=\"price\"]')?.innerText?.trim() || '';\n      const ratingEl = item.querySelector('[aria-label*=\"stars\"], [aria-label*=\"out of\"]');\n      const rating = ratingEl?.getAttribute('aria-label') || item.querySelector('[class*=\"rating\"]')?.innerText?.trim() || '';\n      const link = item.querySelector('a')?.href || '';\n      const reviews = item.querySelector('[class*=\"review-count\"], [class*=\"reviewCount\"]')?.innerText?.trim() || '';\n      if (name) results.push({ name, price, rating, reviews, url: link });\n    });\n    if (results.length > 0) return results;\n  }\n\n  // Fallback: visible text parsing\n  const body = document.body.innerText;\n  const lines = body.split('\\n').map(l => l.trim()).filter(Boolean);\n  const priceRe = /^\\$[\\d,]+/;\n  lines.forEach((line, i) => {\n    if (results.length >= limit) return;\n    if (priceRe.test(line) && i > 0 && lines[i-1].length > 10) {\n      results.push({ name: lines[i-1], price: line });\n    }\n  });\n  return results;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

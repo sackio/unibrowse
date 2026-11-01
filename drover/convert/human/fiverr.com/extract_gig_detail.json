@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "57d3cd53-11e9-459a-95b2-c4a38c038052",
+  "name": "extract_gig_detail",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  try { document.querySelectorAll('appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor').forEach(el => el.remove()); document.body.style.overflow=''; } catch(e){}\n  const bt = document.body.innerText;\n  const between = (a, ends) => {\n    const i = bt.indexOf(a); if (i < 0) return null;\n    let j = bt.length;\n    for (const e of (Array.isArray(ends)?ends:[ends])) { const k = bt.indexOf(e, i + a.length); if (k >= 0) { j = Math.min(j, k); } }\n    return bt.slice(i, j).trim();\n  };\n  const cap = (s, n) => s ? s.slice(0, n) : null;\n  const out = { url: location.href };\n  out.startingPrice = (bt.match(/\\$[\\d.,]+/) || [])[0] || null;\n  out.about = cap(between('About this gig', ['Get to know', 'Compare packages', 'FAQ']), 1800);\n  out.seller = cap(between('Get to know', ['Compare packages', 'What people', 'FAQ']), 1000);\n  out.packages = cap(between('Compare packages', ['Recommended for you', 'Other ', 'FAQ', 'Related tags']), 2000);\n  out.faq = cap(between('FAQ', ['Related tags', 'Get the right freelancer', 'reviews for this Gig', 'More from']), 1400);\n  const rev = bt.match(/([\\d,]+)\\s+reviews for this Gig\\s*([\\d.]+)?/);\n  out.reviewsLine = rev ? rev[0].replace(/\\n/g,' ') : null;\n  const media = Array.from(document.querySelectorAll('img,source')).map(i => i.currentSrc || i.src || i.getAttribute('srcset') || '').filter(s => /\\/gigs\\/\\d+\\/original\\//.test(s) && !/t_gig_cards/.test(s));\n  out.gigMedia = Array.from(new Set(media)).slice(0, 10);\n  return out;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "e03e0b37-a7c3-4976-9574-31c4604f788d",
+  "name": "temu_extract_search_results_v2",
+  "site": "temu.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "includeImages": {
+   "text": "{{includeImages}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const { limit = 60, includeImages = true } = params;\n  \n  const result = {\n    success: false,\n    results: [],\n    totalExtracted: 0,\n    hasMore: false,\n    url: window.location.href,\n    error: null\n  };\n  \n  try {\n    // Try multiple product container selectors (Temu uses React with dynamic classes)\n    const containerSelectors = [\n      '[class*=\"goods-card\"]',\n      '[class*=\"product-card\"]', \n      '[class*=\"item-card\"]',\n      '[class*=\"CardCon\"]',\n      'article',\n      '[data-testid*=\"product\"]',\n      'a[href*=\"/goods.html\"]',\n      'div[class*=\"autoFitGoodsList\"] > div > div',\n      'div[class*=\"GoodsList\"] > div'\n    ];\n    \n    let products = [];\n    \n    // Try each selector until we find products\n    for (const selector of containerSelectors) {\n      products = Array.from(document.querySelectorAll(selector));\n      if (products.length > 0) {\n        console.log(`Found ${products.length} products with selector: ${selector}`);\n        break;\n      }\n    }\n    \n    if (products.length === 0) {\n      result.error = `No products found. Tried ${containerSelectors.length} selectors. Page might still be loading or structure changed.`;\n      return result;\n    }\n    \n    // Extract data from each product\n    const extracted = [];\n    for (let i = 0; i < Math.min(products.length, limit); i++) {\n      const product = products[i];\n      \n      try {\n        // Extract title\n        let title = '';\n        const titleSelectors = ['[class*=\"title\"]', '[class*=\"Title\"]', 'h1', 'h2', 'h3', '[class*=\"name\"]'];\n        for (const sel of titleSelectors) {\n          const elem = product.querySelector(sel);\n          if (elem && elem.textContent.trim()) {\n            title = elem.textContent.trim();\n            break;\n          }\n        }\n        \n        // If no title found via selectors, use text content\n        if (!title) {\n          const text = product.textContent;\n          const lines = text.split('\\n').map(l => l.trim()).filter(l => l && l.length > 10 && l.length < 200);\n          if (lines.length > 0) {\n            title = lines[0];\n          }\n        }\n        \n        // Extract price\n        let price = null;\n        const pricePattern = /\\$\\s*([\\d,]+\\.?\\d*)/;\n        const priceSelectors = ['[class*=\"price\"]', '[class*=\"Price\"]', '[class*=\"amount\"]'];\n        for (const sel of priceSelectors) {\n          const elem = product.querySelector(sel);\n          if (elem) {\n            const match = elem.textContent.match(pricePattern);\n            if (match) {\n              price = {\n                amount: parseFloat(match[1].replace(/,/g, '')),\n                currency: 'USD',\n                formatted: `$${match[1]}`\n              };\n              break;\n            }\n          }\n        }\n        \n        // If no price found via selectors, search in text content\n        if (!price) {\n          const match = product.textContent.match(pricePattern);\n          if (match) {\n            price = {\n              amount: parseFloat(match[1].replace(/,/g, '')),\n              currency: 'USD',\n              formatted: `$${match[1]}`\n            };\n          }\n        }\n        \n        // Extract sold count\n        let sold = 0;\n        const soldPattern = /([\\d,]+)\\s*sold/i;\n        const soldMatch = product.textContent.match(soldPattern);\n        if (soldMatch) {\n          sold = parseInt(soldMatch[1].replace(/,/g, ''), 10);\n        }\n        \n        // Extract product URL\n        let productUrl = null;\n        const link = product.querySelector('a[href*=\"/goods\"], a[href*=\"item\"]') || \n                     (product.tagName === 'A' ? product : null);\n        if (link) {\n          const href = link.getAttribute('href');\n          if (href) {\n            productUrl = href.startsWith('http') ? href : `https://www.temu.com${href}`;\n          }\n        }\n        \n        // Extract image\n        let imageUrl = null;\n        if (includeImages) {\n          const img = product.querySelector('img');\n          if (img) {\n            imageUrl = img.getAttribute('src') || img.getAttribute('data-src');\n          }\n        }\n        \n        // Extract rating\n        let rating = null;\n        const ratingPattern = /([\\d.]+)\\s*out of\\s*five/i;\n        const ratingMatch = product.textContent.match(ratingPattern);\n        if (ratingMatch) {\n          rating = {\n            stars: parseFloat(ratingMatch[1]),\n            count: null\n          };\n        }\n        \n        // Only add if we have at least a title\n        if (title) {\n          extracted.push({\n            id: null,\n            title: title,\n            price: price,\n            rating: rating,\n            sold: sold,\n            imageUrl: imageUrl,\n            productUrl: productUrl,\n            badges: [],\n            flashSale: null\n          });\n        }\n      } catch (err) {\n        console.error(`Error extracting product ${i}:`, err);\n      }\n    }\n    \n    result.success = true;\n    result.results = extracted;\n    result.totalExtracted = extracted.length;\n    result.hasMore = products.length > limit;\n    \n    return result;\n    \n  } catch (error) {\n    result.error = error.message;\n    return result;\n  }\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

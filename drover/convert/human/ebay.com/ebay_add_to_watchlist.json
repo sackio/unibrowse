@@ -1,0 +1,56 @@
+{
+ "macro": {
+  "id": "73b1494a-d61f-4c5a-bc70-022079be2f8f",
+  "name": "ebay_add_to_watchlist",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.1,
+   "_line": 71
+  }
+ ],
+ "flags": [
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (text, ariaLabel) -- read them with sense/eval in the live run",
+   "code": "return text.includes('add to watchlist') ||"
+  },
+  {
+   "line": 50,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 64,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 79,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "367292c1-830e-4a9d-a41a-c1a3422784f0",
+  "name": "ebay-auction-state",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (p) => {\n  let id = String(p.itemId || '').trim();\n  const m = id.match(/\\/itm\\/(?:[^/]*\\/)?(\\d{9,15})/) || id.match(/^(\\d{9,15})$/);\n  if (!m) throw new Error('itemId must be a numeric eBay item id or an /itm/ URL');\n  id = m[1];\n\n  const modUrl = '/itemmodules/' + id +\n    '?module_groups=AUTO_REFRESH&viewer_item_relation=0&isSemiPersistentBin=false' +\n    '&upiState=notEligible&upiDelayTime=0&upiDelayReason=NotApplicable&includeFGQL=false';\n\n  const res = await fetch(modUrl, {\n    credentials: 'include', headers: { 'Accept': 'application/json' }\n  });\n  if (!res.ok) throw new Error('itemmodules returned HTTP ' + res.status);\n  const j = await res.json();\n  const states = Array.isArray(j.states) ? j.states : [];\n  const model = (frag) => {\n    const s = states.find(x => (x.eventName || '').includes(frag));\n    return s && s.state ? s.state.model : null;\n  };\n\n  const auto = model('x-auto-refresh');\n  const bid = model('x-bid-price-section');\n\n  if (!bid) {\n    return {\n      itemId: id, fetchedAt: new Date().toISOString(), isAuction: false, ended: null,\n      note: 'no bid-price section - not a live auction, or the listing has ended'\n    };\n  }\n\n  const priceUSD = bid.bidPrice && bid.bidPrice.value ? bid.bidPrice.value.value : null;\n  const currency = bid.bidPrice && bid.bidPrice.value ? bid.bidPrice.value.currency : null;\n  const bidCount = bid.bidInfo && bid.bidInfo.bidCount ? bid.bidInfo.bidCount.value : null;\n\n  // endTime appears on the refresh payload only intermittently. Order of trust:\n  // this poll -> caller's cached value -> the item page HTML (always has it).\n  let endTimeUTC = null, endTimeSource = null, displayedEndLocal = null;\n  const t = bid.endTime || null;\n  if (t && t.endTime && t.endTime.value) {\n    endTimeUTC = t.endTime.value;\n    endTimeSource = 'auto-refresh payload';\n    displayedEndLocal = t.appendText ? t.appendText.text : null;\n  } else if (p.knownEndTimeUTC) {\n    endTimeUTC = p.knownEndTimeUTC;\n    endTimeSource = 'caller-supplied cache';\n  } else {\n    const pr = await fetch('https://www.ebay.com/itm/' + id, { credentials: 'include' });\n    if (pr.ok) {\n      const html = await pr.text();\n      const em = html.match(/\"endDate\"\\s*:\\s*\\{\\s*\"value\"\\s*:\\s*\"([^\"]+)\"/);\n      if (em) { endTimeUTC = em[1]; endTimeSource = 'item page endDate'; }\n      const fm = html.match(/\"endDate\"\\s*:\\s*\\{[^}]*\"formattedValue\"\\s*:\\s*\"([^\"]+)\"/);\n      if (fm) displayedEndLocal = fm[1];\n    }\n  }\n\n  const secondsRemaining = endTimeUTC\n    ? Math.round((new Date(endTimeUTC).getTime() - Date.now()) / 1000) : null;\n\n  return {\n    itemId: id,\n    fetchedAt: new Date().toISOString(),\n    isAuction: true,\n    priceUSD,\n    currency,\n    bidCount,\n    endTimeUTC,\n    endTimeSource,\n    secondsRemaining,\n    ended: secondsRemaining != null ? secondsRemaining <= 0 : null,\n    refreshInSeconds: auto ? auto.refreshInSeconds : null,\n    // Informational only - eBay renders this in a non-Eastern zone and is not\n    // even self-consistent between surfaces. Never compute from it.\n    displayedEndLocal\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "id": "a3f48be5-2509-47ad-8bee-2bbe7a50fe97",
+  "name": "govdeals_location_search",
+  "site": "govdeals.com",
+  "version": "1.0.4",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "zipCode": {
+   "env": "P_ZIPCODE"
+  },
+  "distance": {
+   "text": "{{distance}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 45,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label, placeholder) -- read them with sense/eval in the live run",
+   "code": "return /zip.*code/i.test(label + ' ' + placeholder);"
+  },
+  {
+   "line": 128,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

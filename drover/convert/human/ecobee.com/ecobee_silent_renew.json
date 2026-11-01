@@ -1,0 +1,44 @@
+{
+ "macro": {
+  "id": "eaf7a8de-7149-4ec4-9d5e-77231c3fa829",
+  "name": "ecobee_silent_renew",
+  "site": "ecobee.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "scope": {
+   "text": "{{scope}}"
+  },
+  "timeout_ms": {
+   "text": "{{timeout_ms}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.15,
+   "_line": 34
+  },
+  {
+   "do": "eval",
+   "js": "({ ok: false, reason: 'timeout', at: location.href })",
+   "as": "result",
+   "_line": 36
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

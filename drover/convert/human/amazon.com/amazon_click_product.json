@@ -1,0 +1,38 @@
+{
+ "macro": {
+  "id": "925be1b4-5587-456a-b362-735ad000267a",
+  "name": "amazon_click_product",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "h2 a",
+   "_line": 12
+  }
+ ],
+ "flags": [
+  {
+   "line": 14,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (url, title) -- read them with sense/eval in the live run",
+   "code": "return { clicked: true, productUrl: url, productTitle: title };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,79 @@
+{
+ "macro": {
+  "id": "d4f57da7-0ee9-49c3-acd8-111df52400f4",
+  "name": "save_indicator_template",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "template_name": {
+   "text": "{{template_name}}"
+  },
+  "indicator_name": {
+   "text": "{{indicator_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "save template",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 18
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{template_name}}",
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 23
+  }
+ ],
+ "flags": [
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

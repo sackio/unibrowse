@@ -1,0 +1,64 @@
+{
+ "macro": {
+  "id": "64832962-e8f9-469d-9783-a36fdb130513",
+  "name": "navigate_order_pages",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "action": {
+   "text": "{{action}}"
+  },
+  "pageNumber": {
+   "text": "{{pageNumber}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": ".a-pagination .a-last a, a[aria-label*=\"Next\"]",
+   "_line": 47
+  }
+ ],
+ "flags": [
+  {
+   "line": 41,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 46,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nextBtn) {"
+  },
+  {
+   "line": 44,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (action === 'next') {"
+  },
+  {
+   "line": 53,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else if (action === 'previous') {"
+  },
+  {
+   "line": 81,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,54 @@
+{
+ "macro": {
+  "id": "26e0cb91-cfc1-41e9-af0d-07fca9bb025a",
+  "name": "claude-request-magic-link",
+  "site": "claude.ai",
+  "version": "1.0.10",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "email": {
+   "text": "{{email}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 1.15,
+   "_line": 46
+  }
+ ],
+ "flags": [
+  {
+   "line": 23,
+   "kind": "loop",
+   "note": "map over \"[data-hcaptcha-widget-id]\": converted for ONE element",
+   "code": "const widgetIds = () => [...document.querySelectorAll('[data-hcaptcha-widget-id]')].map(e => e.getAttribute('data-hcaptcha-widget-id'));"
+  },
+  {
+   "line": 142,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (base, verifiedState, post, attestationReadyMs) -- read them with sense/eval in the live run",
+   "code": "return { ...base, emailSent: true, verified: true, verifiedState, message: `Magic link request confirmed \u2014 HTTP ${post.status}, ${verifiedState}, attestation mo"
+  },
+  {
+   "line": 151,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (base, clickAttempts, tokenLens, staleNodeSeen) -- read them with sense/eval in the live run",
+   "code": "return { ...base, emailSent: false, verified: false, error: 'no-post', message: `No send_magic_link after ${clickAttempts} click(s) WITH a token present (lens $"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

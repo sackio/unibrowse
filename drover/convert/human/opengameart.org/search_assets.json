@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "36a22047-acc9-4793-a24d-e4c51b121fc4",
+  "name": "search_assets",
+  "site": "opengameart.org",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "tagOperator": {
+   "text": "{{tagOperator}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const baseUrl = 'https://opengameart.org/';\n  const searchParams = new URLSearchParams();\n  \n  // Build search parameters\n  if (params.tags) {\n    searchParams.set('tags', params.tags);\n    const tagOp = params.tagOperator || 'one_of';\n    if (tagOp === 'all_of') {\n      searchParams.set('tag_op', 'and');\n    } else if (tagOp === 'none_of') {\n      searchParams.set('tag_op', 'not');\n    } else {\n      searchParams.set('tag_op', 'or');\n    }\n  }\n  \n  // Add art type filters\n  if (params.artTypes && params.artTypes.length > 0) {\n    params.artTypes.forEach((type, idx) => {\n      searchParams.set(`type[${idx}]`, type);\n    });\n  }\n  \n  // Add license filters\n  if (params.licenses && params.licenses.length > 0) {\n    params.licenses.forEach((license, idx) => {\n      searchParams.set(`license[${idx}]`, license);\n    });\n  }\n  \n  // Add sort option\n  const sortMap = { 'relevance': 'active', 'date': 'newest', 'favorites': 'favorites' };\n  const sortValue = sortMap[params.sortBy] || 'active';\n  searchParams.set('sort_by', sortValue);\n  \n  // Add items per page\n  const itemsPerPage = Math.min(Math.max(params.itemsPerPage || 24, 24), 144);\n  searchParams.set('page', '1');\n  \n  const searchUrl = `${baseUrl}art-search?${searchParams.toString()}`;\n  \n  // Build results object\n  return {\n    success: true,\n    searchUrl: searchUrl,\n    params: {\n      tags: params.tags || '',\n      tagOperator: params.tagOperator || 'one_of',\n      artTypes: params.artTypes || [],\n      licenses: params.licenses || [],\n      sortBy: params.sortBy || 'relevance',\n      itemsPerPage: itemsPerPage\n    },\n    message: `Built search URL with ${params.artTypes ? params.artTypes.length : 0} art types and ${params.licenses ? params.licenses.length : 0} licenses`\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

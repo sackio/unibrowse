@@ -1,0 +1,40 @@
+{
+ "macro": {
+  "id": "146d28a0-e5e9-4fe6-ae2a-3183018d481a",
+  "name": "groundnews_navigate_to_story",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "position": {
+   "text": "{{position}}"
+  },
+  "titleMatch": {
+   "text": "{{titleMatch}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 59
+  }
+ ],
+ "flags": [
+  {
+   "line": 61,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (targetHeadline, url, targetPosition) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

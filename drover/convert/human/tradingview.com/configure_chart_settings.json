@@ -1,0 +1,77 @@
+{
+ "macro": {
+  "id": "bfbea9b1-f2f1-4690-b827-65a23a5d7d6a",
+  "name": "configure_chart_settings",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "settings": {
+   "text": "{{settings}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "settings",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "input, select",
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "input, select",
+   "text": "{{value}}",
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "ok",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 20
+  }
+ ],
+ "flags": [
+  {
+   "line": 12,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "input.value = value;"
+  },
+  {
+   "line": 11,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

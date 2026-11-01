@@ -1,0 +1,65 @@
+{
+ "macro": {
+  "id": "0e560dd5-860e-430e-8c61-887730a34ea5",
+  "name": "set_chart_symbol",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "symbol": {
+   "text": "{{symbol}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "symbol",
+   "_line": 8
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{symbol}}",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"]",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 14
+  }
+ ],
+ "flags": [
+  {
+   "line": 12,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (option) {"
+  },
+  {
+   "line": 15,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "9aaaa089-aa0a-463e-84f3-22eb1680a5d0",
+  "name": "compare_screener_results",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "screener1": {
+   "text": "{{screener1}}"
+  },
+  "screener2": {
+   "text": "{{screener2}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 1.5,
+   "_line": 9
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

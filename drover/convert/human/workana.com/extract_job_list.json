@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "c29c8b9f-c5c5-4041-9937-69d93dc040fd",
+  "name": "extract_job_list",
+  "site": "workana.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "failed",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 1,
+   "kind": "not-a-function",
+   "note": "macro code is not a function expression"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

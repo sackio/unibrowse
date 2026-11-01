@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "b72e5297-dc8d-4131-92c3-dc03166386ab",
+  "name": "dd_order_history",
+  "site": "doordash.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 3,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const r = await fetch('/graphql/getConsumerOrdersWithDetails?operation=getConsumerOrdersWithDetails', {method:'POST', credentials:'include', headers:{'content-t"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (orders) -- read them with sense/eval in the live run",
+   "code": "return {ok:true, count:orders.length, orders};"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

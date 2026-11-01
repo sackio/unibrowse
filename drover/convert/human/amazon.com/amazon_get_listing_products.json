@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "cc1c731c-d3aa-48fe-a434-9e29bf90bff5",
+  "name": "amazon_get_listing_products",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='s-search-result']\");\n      \n      productElements.forEach((el, idx) => {\n        const title = el.querySelector(\"h2 a span\")?.innerText || \"\";\n        const priceEl = el.querySelector(\".a-price-whole\");\n        const price = priceEl?.innerText || \"\";\n        const ratingText = el.querySelector(\"[aria-label*='out of 5']\")?.getAttribute('aria-label') || \"0\";\n        const rating = parseFloat(ratingText.match(/[\\d.]+/)?.[0]) || 0;\n        const reviews = parseInt(el.querySelector(\".a-star-small span\")?.innerText.match(/\\d+/)?.[0]) || 0;\n        const link = el.querySelector(\"h2 a\")?.href || \"\";\n        const image = el.querySelector(\"img\")?.src || \"\";\n        const sponsored = el.querySelector(\"[aria-label*='Sponsored']\") !== null;\n        const prime = el.querySelector(\"i.a-icon-prime\") !== null;\n        const bestSeller = el.querySelector(\"[aria-label*='Best Seller']\") !== null;\n        \n        products.push({ title, price, rating, reviews, link, image, sponsored, prime, bestSeller });\n      });\n      \n      return { products, totalProducts: products.length };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

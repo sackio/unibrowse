@@ -1,0 +1,75 @@
+{
+ "macro": {
+  "id": "0a21325a-d216-4298-bc8d-8b3ec2e01040",
+  "name": "alexa-chat-click-pill",
+  "site": "amazon.com",
+  "version": "1.0.1",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.9,
+   "_line": 49
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 70
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 74
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  }
+ ],
+ "flags": [
+  {
+   "line": 70,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(box.x, box.y);"
+  },
+  {
+   "line": 88,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (after, before, found, reply) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 4,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

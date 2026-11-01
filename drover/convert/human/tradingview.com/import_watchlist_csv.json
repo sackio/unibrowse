@@ -1,0 +1,111 @@
+{
+ "macro": {
+  "id": "a582ce3f-b7d1-4516-98ce-91d2541ab5ec",
+  "name": "import_watchlist_csv",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "csv_content": {
+   "text": "{{csv_content}}"
+  },
+  "create_if_missing": {
+   "text": "{{create_if_missing}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "new",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "add",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.15,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 24
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{value}}",
+   "_line": 24
+  },
+  {
+   "do": "wait",
+   "seconds": 0.1,
+   "_line": 26
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [class*=\"option\"]",
+   "nth": 0,
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.2,
+   "_line": 30
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!watchlistItem && create_if_missing) {"
+  },
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (addNext) -- read them with sense/eval in the live run",
+   "code": "if (!addBtn) { failed.push(symbol); return addNext(index + 1); }"
+  },
+  {
+   "line": 24,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "input.value = symbol;"
+  },
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (optionBtn) { optionBtn.click(); added.push(symbol); }"
+  },
+  {
+   "line": 23,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

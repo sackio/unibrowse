@@ -1,0 +1,37 @@
+{
+ "macro": {
+  "id": "e918e2be-289b-4a11-8abc-ac6856615614",
+  "name": "groundnews_toggle_theme",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "theme": {
+   "text": "{{theme}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        theme: theme,\n        message: 'Theme set to ' + theme\n      })",
+   "as": "result",
+   "_line": 40
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

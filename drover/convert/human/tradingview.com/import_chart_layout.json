@@ -1,0 +1,79 @@
+{
+ "macro": {
+  "id": "00b7343d-3c8f-495f-8e37-3a09cd76bf25",
+  "name": "import_chart_layout",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "layout_name": {
+   "text": "{{layout_name}}"
+  },
+  "config_json": {
+   "text": "{{config_json}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "import",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "textarea, input[type=\"text\"]",
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "textarea, input[type=\"text\"]",
+   "text": "{{config_json}}",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "import",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  }
+ ],
+ "flags": [
+  {
+   "line": 11,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

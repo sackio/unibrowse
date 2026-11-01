@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "4fe81c85-7822-414b-9e6f-0321bbf5cfa9",
+  "name": "compare_applicants",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "applicants": {
+   "text": "{{applicants}}"
+  },
+  "compareBy": {
+   "text": "{{compareBy}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\n(params = {}) => {\n  const { applicants = [], compareBy = [\"rate\", \"experience\", \"rating\", \"skills\", \"badges\"] } = params;\n  \n  if (!applicants || applicants.length < 2 || applicants.length > 5) {\n    return { success: false, message: \"Please provide 2-5 applicant names\" };\n  }\n  \n  const applicantRows = document.querySelectorAll('[data-test*=\"ProposalRow\"], [class*=\"ProposalRow\"]');\n  const comparison = {};\n  const foundApplicants = [];\n  \n  for (const applicantName of applicants) {\n    for (const row of applicantRows) {\n      const nameEl = row.querySelector('[data-test*=\"name\"], a[href*=\"/freelancers/\"]');\n      if (nameEl?.textContent?.includes(applicantName)) {\n        foundApplicants.push(applicantName);\n        \n        const data = {};\n        \n        if (compareBy.includes(\"rate\")) {\n          const rateEl = row.querySelector('[data-test*=\"rate\"], [class*=\"rate\"]');\n          data.rate = rateEl?.textContent?.trim() || 'Not specified';\n        }\n        \n        if (compareBy.includes(\"experience\")) {\n          const jobsEl = row.querySelector('[class*=\"completed\"], [data-test*=\"completed\"]');\n          const hoursEl = row.querySelector('[class*=\"hours\"], [data-test*=\"hours\"]');\n          const jobs = jobsEl?.textContent?.match(/\\d+/)?.[0] || '0';\n          const hours = hoursEl?.textContent?.match(/\\d+/)?.[0] || '0';\n          data.experience = `${jobs} completed jobs, ${hours} hours`;\n        }\n        \n        if (compareBy.includes(\"rating\")) {\n          const successEl = row.querySelector('[data-test*=\"success\"], [class*=\"JobSuccess\"]');\n          data.rating = successEl?.textContent?.trim() || 'N/A';\n        }\n        \n        if (compareBy.includes(\"skills\")) {\n          const skillElements = row.querySelectorAll('[data-test*=\"skill\"], [class*=\"skill-tag\"]');\n          data.skills = Array.from(skillElements).slice(0, 5).map(el => el.textContent?.trim()).filter(Boolean);\n        }\n        \n        if (compareBy.includes(\"badges\")) {\n          const badgeText = row.textContent || '';\n          data.badges = [];\n          if (badgeText.includes('Top Rated Plus')) data.badges.push('Top Rated Plus');\n          else if (badgeText.includes('Top Rated')) data.badges.push('Top Rated');\n          if (badgeText.includes('Rising Talent')) data.badges.push('Rising Talent');\n        }\n        \n        comparison[applicantName] = data;\n        break;\n      }\n    }\n  }\n  \n  // Simple recommendation logic\n  let recommendation = '';\n  if (compareBy.includes(\"rating\") && Object.keys(comparison).length > 0) {\n    const topByRating = Object.entries(comparison).sort((a, b) => {\n      const aRating = parseInt(a[1].rating || \"0\");\n      const bRating = parseInt(b[1].rating || \"0\");\n      return bRating - aRating;\n    })[0]?.[0];\n    recommendation = topByRating ? `${topByRating} has the highest job success rating` : '';\n  }\n  \n  return {\n    success: foundApplicants.length > 0,\n    action: \"compare_applicants\",\n    applicantsCompared: foundApplicants,\n    comparisonMetrics: compareBy,\n    comparison: comparison,\n    recommendation: recommendation\n  };\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

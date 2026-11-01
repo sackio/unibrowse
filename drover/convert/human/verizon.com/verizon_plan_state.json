@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "e772118a-c9b0-45fb-9a2e-89c899e5e002",
+  "name": "verizon_plan_state",
+  "site": "verizon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const raw = sessionStorage.getItem('persist:root');\n  if (!raw) return { ok: false, error: 'no persist:root \u2014 open My Verizon \u2192 Plan \u2192 Change plan first' };\n  const r = JSON.parse(raw);\n  const lr = JSON.parse(r.LineReview || '{}');\n  const lines = (lr.lineDetails || []).map(l => ({\n    mtn: l.displayMtn, nick: l.nickName, device: l.modelName, plan: l.currentPlanName, cost: l.currentPlanCost,\n    autopay: l.autopayDiscountPrice, activeLoan: !!l.hasActiveLoan,\n    options: (l.availablePlans || []).map(p => ({ plan: p.planName, cost: p.finalCost, promoLoss: p.hasPromoDisqualification }))\n  }));\n  const s = raw.replace(/\\\\+\"/g, '\"');\n  const fc = [];\n  const re = /\"featureChanges\":\\{\"planName\":\"([^\"]+)\",\"currentPlanCharges\":\"([^\"]+)\",\"newPlanCharges\":\"([^\"]+)\",\"totalDevicePromoCreditLoss\":\"([^\"]*)\"/g;\n  let m; while ((m = re.exec(s)) && fc.length < 10) fc.push({ plan: m[1], current: m[2], new: m[3], promoCreditLoss: m[4] });\n  return { ok: true, lines, quotes: fc };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

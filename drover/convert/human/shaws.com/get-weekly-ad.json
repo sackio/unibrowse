@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "95375ac0-3cf8-42c8-8641-2edd008ba95f",
+  "name": "get-weekly-ad",
+  "site": "shaws.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "flyer_id": {
+   "text": "{{flyer_id}}"
+  },
+  "postal_code": {
+   "env": "P_POSTAL_CODE"
+  },
+  "in_store_only": {
+   "text": "{{in_store_only}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  const flyerId = params?.flyer_id;\n  const postalCode = params?.postal_code || '01450';\n  const search = params?.search ? String(params.search).toLowerCase() : null;\n  const category = params?.category ? String(params.category).toLowerCase() : null;\n  const inStoreOnly = params?.in_store_only;\n  const page = Math.max(1, parseInt(params?.page ?? 1));\n  const perPage = Math.min(250, Math.max(1, parseInt(params?.per_page ?? 80)));\n  const compact = params?.compact === false ? false : true;\n  const raw = params?.raw === true;\n\n  const ACCESS_TOKEN = 'e5c7e037fc2983ebfa23c279bbe2c981';\n\n  // 1. Resolve flyer_id if not provided\n  let resolvedFlyerId = flyerId;\n  let flyerName = null;\n  let flyerValidFrom = null;\n  let flyerValidTo = null;\n  if (!resolvedFlyerId) {\n    const flyersUrl = `https://backflipp.wishabi.com/flipp/flyers?postal_code=${encodeURIComponent(postalCode)}&locale=en-us`;\n    const flyersResp = await fetch(flyersUrl).then(r => r.json());\n    const shaws = (flyersResp.flyers || []).find(f => f.merchant_id === 2454 && (f.name || '').toLowerCase().includes('weekly'));\n    if (!shaws) throw new Error('No Shaws Weekly Ad flyer found for postal_code ' + postalCode);\n    resolvedFlyerId = shaws.id;\n    flyerName = shaws.name;\n    flyerValidFrom = shaws.valid_from;\n    flyerValidTo = shaws.valid_to;\n  }\n\n  // 2. Fetch products\n  const productsUrl = `https://dam.flippenterprise.net/flyerkit/v4.0/publication/${resolvedFlyerId}/products?access_token=${ACCESS_TOKEN}&locale=en-us&display_type=all`;\n  const allItems = await fetch(productsUrl).then(r => r.json());\n\n  if (raw) {\n    return { flyer_id: resolvedFlyerId, flyer_name: flyerName, raw: allItems };\n  }\n\n  // 3. Apply server-side filters\n  let filtered = (Array.isArray(allItems) ? allItems : (allItems.items || []));\n  if (search) {\n    filtered = filtered.filter(it => {\n      const blob = ((it.name || '') + ' ' + (it.description || '') + ' ' + (it.sale_story || '') + ' ' + (it.brand || '')).toLowerCase();\n      return blob.includes(search);\n    });\n  }\n  if (category) {\n    filtered = filtered.filter(it => (it.categories || []).some(c => (c || '').toLowerCase().includes(category)));\n  }\n  if (typeof inStoreOnly === 'boolean') {\n    filtered = filtered.filter(it => Boolean(it.in_store_only) === inStoreOnly);\n  }\n\n  const total = filtered.length;\n  const pages = Math.max(1, Math.ceil(total / perPage));\n\n  // Pull flyer-level dates from items if not set\n  if (!flyerValidFrom && filtered[0]) flyerValidFrom = filtered[0].valid_from;\n  if (!flyerValidTo && filtered[0]) flyerValidTo = filtered[0].valid_to;\n\n  // 4. Paginate\n  const start = (page - 1) * perPage;\n  const slice = filtered.slice(start, start + perPage);\n\n  // 5. Compact transform\n  const items = compact ? slice.map(it => {\n    const o = {\n      name: it.name,\n      price: it.current_price,\n      cat: (it.categories || ['?'])[0]\n    };\n    if (it.brand) o.brand = it.brand;\n    if (it.pre_price_text) o.pre = it.pre_price_text;\n    if (it.post_price_text) o.post = it.post_price_text;\n    if (it.sale_story) o.sale = it.sale_story;\n    if (it.description) o.desc = it.description;\n    if (it.original_price) o.orig = it.original_price;\n    if (it.dollars_off) o.off = it.dollars_off;\n    if (it.percent_off) o.pct = it.percent_off;\n    if (it.in_store_only) o.in_store = true;\n    return o;\n  }) : slice;\n\n  return {\n    flyer_id: resolvedFlyerId,\n    flyer_name: flyerName || 'Weekly Ad',\n    valid_from: flyerValidFrom,\n    valid_to: flyerValidTo,\n    total,\n    page,\n    per_page: perPage,\n    pages,\n    count: items.length,\n    items\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

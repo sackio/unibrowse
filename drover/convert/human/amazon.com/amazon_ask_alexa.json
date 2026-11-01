@@ -1,0 +1,85 @@
+{
+ "macro": {
+  "id": "02bfdedd-d70e-426b-b247-0b4cfa61555b",
+  "name": "amazon_ask_alexa",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 23
+  },
+  {
+   "do": "click",
+   "sel": "#dpx-rex-nile-search-text-input",
+   "_line": 57
+  },
+  {
+   "do": "type",
+   "sel": "#dpx-rex-nile-search-text-input",
+   "text": "{{value}}",
+   "_line": 57
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 76
+  }
+ ],
+ "flags": [
+  {
+   "line": 41,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+   "code": "return e ? (e.innerText || '').trim() : '';"
+  },
+  {
+   "line": 57,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "desc.set.call(input, question);"
+  },
+  {
+   "line": 56,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (desc && desc.set) {"
+  },
+  {
+   "line": 58,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 41,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+   "code": "return e ? (e.innerText || '').trim() : '';"
+  },
+  {
+   "line": 41,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+   "code": "return e ? (e.innerText || '').trim() : '';"
+  },
+  {
+   "line": 105,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (isFresh, question, response, maxMs) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

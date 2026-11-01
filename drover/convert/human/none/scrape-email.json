@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "c83d9855-eb2c-490c-a94a-2574783e8254",
+  "name": "scrape-email",
+  "site": "*",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const text = document.body.innerText || '';\n  const emailRegex = /[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}/g;\n  const allEmails = text.match(emailRegex) || [];\n  // deduplicate\n  const unique = [...new Set(allEmails)];\n  // filter out noreply, webmaster, etc\n  const preferred = unique.filter(e => !/(noreply|no-reply|webmaster|donotreply|bounce|mailer-daemon)/i.test(e));\n  return { emails: preferred, allEmails: unique };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

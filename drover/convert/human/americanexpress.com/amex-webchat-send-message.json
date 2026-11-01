@@ -1,0 +1,42 @@
+{
+ "macro": {
+  "id": "57b0375a-a924-49a5-a089-75fd4d6f29c4",
+  "name": "amex-webchat-send-message",
+  "site": "americanexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "focus",
+   "sel": "#webChatInputTextField",
+   "_line": 1
+  },
+  {
+   "do": "wait",
+   "seconds": 0.25,
+   "_line": 1
+  },
+  {
+   "do": "click",
+   "sel": "#webChatSendDataButton",
+   "_line": 1
+  },
+  {
+   "do": "eval",
+   "js": "({ok:true, sentLen: (params.message||'').length})",
+   "as": "result",
+   "_line": 1
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "3e3e7673-fae7-4440-85f9-4acac4932f79",
+  "name": "list_saved_screeners",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  return new Promise((resolve) => {\n    const screenerItems = Array.from(document.querySelectorAll('[class*=\"screener\"], [data-testid*=\"screener\"]'));\n    const screeners = screenerItems.map(el => {\n      const name = el.textContent.trim();\n      return { name: name };\n    }).filter(s => s.name && s.name.length > 0);\n    resolve({ success: true, count: screeners.length, screeners: screeners });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

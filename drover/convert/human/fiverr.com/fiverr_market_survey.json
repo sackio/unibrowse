@@ -1,0 +1,88 @@
+{
+ "macro": {
+  "id": "19503a7d-c337-459a-af35-90c6d4c46395",
+  "name": "fiverr_market_survey",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 12
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelectorAll('[data-gig-id]').length)",
+   "as": "result",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 18
+  },
+  {
+   "do": "eval",
+   "js": "(!!document.querySelector('#px-captcha') || /human touch|PXCR|press\\s*&\\s*hold/i.test((document.body && document.body.innerText) || ''))",
+   "as": "result",
+   "_line": 21
+  },
+  {
+   "do": "scroll",
+   "notches": -9,
+   "_line": 26
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 26
+  },
+  {
+   "do": "scroll",
+   "notches": -3,
+   "_line": 27
+  },
+  {
+   "do": "wait",
+   "seconds": 1.3,
+   "_line": 27
+  }
+ ],
+ "flags": [
+  {
+   "line": 29,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "await ctx.executeMacro(RESET, {});"
+  },
+  {
+   "line": 30,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "const intel = await ctx.executeMacro(ANALYZE, {});"
+  },
+  {
+   "line": 8,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < queries.length; i++) {"
+  },
+  {
+   "line": 38,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
+   "code": "return results;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,96 @@
+{
+ "macro": {
+  "id": "55791de0-5bf4-450d-8f21-6c4a45c703f0",
+  "name": "filter_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "filter_type": {
+   "text": "{{filter_type}}"
+  },
+  "filter_value": {
+   "text": "{{filter_value}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "filter",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "filter",
+   "_line": 23
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{filter_value}}",
+   "_line": 23
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "apply",
+   "_line": 30
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 34
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) typeSelect.click();"
+  },
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 30,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (applyBtn) applyBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

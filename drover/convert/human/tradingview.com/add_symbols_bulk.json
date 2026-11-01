@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "id": "820f6076-efe0-4ac5-b7a2-5c6a0046df08",
+  "name": "add_symbols_bulk",
+  "site": "tradingview.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "symbols": {
+   "text": "{{symbols}}"
+  },
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.95,
+   "_line": 83
+  }
+ ],
+ "flags": [
+  {
+   "line": 51,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (tickers) -- read them with sense/eval in the live run",
+   "code": "return tickers;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

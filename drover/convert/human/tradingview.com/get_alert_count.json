@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "f4dd8fd0-c8fd-43a9-8192-6537edbd7b20",
+  "name": "get_alert_count",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  return new Promise((resolve) => {\n    // Find alerts counter or count badge\n    const countBadge = Array.from(document.querySelectorAll('[class*=\"badge\"], [class*=\"count\"], span'))\n      .find(el => /^\\d+$/.test(el.textContent.trim()) && el.closest('[class*=\"alert\"]'));\n    \n    if (countBadge) {\n      const count = parseInt(countBadge.textContent);\n      return resolve({ success: true, count, source: 'badge' });\n    }\n    \n    // Count alert rows manually\n    const alertElements = document.querySelectorAll('[role=\"row\"][class*=\"alert\"], [class*=\"alert-item\"], li[class*=\"alert\"]');\n    resolve({ success: true, count: alertElements.length, source: 'manual_count' });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,54 @@
+{
+ "macro": {
+  "id": "c87649a2-1054-4b38-8db1-b7cb7da5b08f",
+  "name": "list-whole-foods-orders",
+  "site": "amazon.com",
+  "version": "1.0.4",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "mode": {
+   "text": "{{mode}}"
+  },
+  "max_orders": {
+   "text": "{{max_orders}}"
+  },
+  "max_pages": {
+   "text": "{{max_pages}}"
+  },
+  "time_filter": {
+   "text": "{{time_filter}}"
+  },
+  "legal_entity": {
+   "text": "{{legal_entity}}"
+  },
+  "channel": {
+   "text": "{{channel}}"
+  },
+  "search_keyword": {
+   "env": "P_SEARCH_KEYWORD"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 199,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (orders, pagesWalked, totalOrders, ordersScanned) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

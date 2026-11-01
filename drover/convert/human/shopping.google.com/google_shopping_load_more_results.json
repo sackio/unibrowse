@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "6150437a-3cf9-41d8-893c-34b58e659462",
+  "name": "google_shopping_load_more_results",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const scrollTarget = document.querySelector(\"div[role='main']\") || document.body;\n      const initialCount = document.querySelectorAll(\"div[data-component-type='shopping-result']\").length;\n      \n      scrollTarget.scrollTop = scrollTarget.scrollHeight;\n      \n      return new Promise(resolve => {\n        setTimeout(() => {\n          const newCount = document.querySelectorAll(\"div[data-component-type='shopping-result']\").length;\n          resolve({ success: true, currentProductCount: newCount, message: `Loaded more results, now showing ${newCount} products` });\n        }, 2000);\n      });\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

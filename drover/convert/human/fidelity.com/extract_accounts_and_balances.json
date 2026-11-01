@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "f2ca5b27-d777-434d-84a8-3da306954720",
+  "name": "extract_accounts_and_balances",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const accounts = [];\n  const accountElements = document.querySelectorAll(\"[class*='account'], [class*='Account'], li[role='option'], div[data-account-id]\");\n  \n  accountElements.forEach((el) => {\n    const name = el.querySelector(\"[class*='name'], [class*='label']\")?.innerText || el.innerText?.split('\\n')[0] || \"\";\n    const type = el.getAttribute('data-type') || el.innerText?.match(/(TAXABLE|ROTH|IRA|401k|TRAD)/)?.[1] || \"Unknown\";\n    const accountNumber = el.getAttribute('data-account-number') || el.innerText?.match(/\\*?(\\d{8,})/)?.[1] || null;\n    const balance = el.querySelector(\"[class*='balance']\")?.innerText || el.innerText?.match(/\\$[\\d,]+\\.\\d{2}/)?.[0] || \"$0.00\";\n    const gainsLosses = el.querySelector(\"[class*='gain'], [class*='gains']\")?.innerText || \"+$0.00\";\n    const gainsLossesPercent = el.querySelector(\"[class*='percent']\")?.innerText || \"0.00%\";\n    \n    if (name && (balance !== \"$0.00\" || type !== \"Unknown\")) {\n      accounts.push({ type, name, accountNumber, balance, gainsLosses, gainsLossesPercent });\n    }\n  });\n  \n  return { success: true, timestamp: new Date().toISOString(), totalAccounts: accounts.length, accounts };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

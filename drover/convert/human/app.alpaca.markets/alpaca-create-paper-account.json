@@ -1,0 +1,40 @@
+{
+ "macro": {
+  "id": "0a5cc5be-cdee-4b81-8ef3-c6656239d722",
+  "name": "alpaca-create-paper-account",
+  "site": "app.alpaca.markets",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "name": {
+   "text": "{{name}}"
+  },
+  "cash": {
+   "text": "{{cash}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 13,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const resp = await fetch('https://app.alpaca.markets/internal/paper_accounts', {"
+  },
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (resp) -- read them with sense/eval in the live run",
+   "code": "return await resp.json();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "745611ac-39d2-4576-bb49-8c7e4334e77e",
+  "name": "hd_chat_send",
+  "site": "homedepot.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "focus",
+   "sel": "#COMPOSER_ID",
+   "_line": 32
+  }
+ ],
+ "flags": [
+  {
+   "line": 34,
+   "kind": "write-event",
+   "note": "dispatches synthetic '' () -- no human equivalent",
+   "code": "ta.dispatchEvent(new w.KeyboardEvent(t, { key: 'Enter', code: 'Enter',"
+  },
+  {
+   "line": 37,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (ta) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, staged: true, dryRun: false, valueVerified: true,"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

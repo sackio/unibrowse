@@ -1,0 +1,43 @@
+{
+ "macro": {
+  "id": "061f575d-ac0f-47cc-a885-26d490f113d6",
+  "name": "ebay_switch_item_tabs",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "tab": {
+   "text": "{{tab}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        tab: tab,\n        message: `Switched to ${tab} tab`\n      })",
+   "as": "result",
+   "_line": 63
+  }
+ ],
+ "flags": [
+  {
+   "line": 41,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (availableTabs) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

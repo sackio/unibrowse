@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "677a55e7-6e9b-4b94-b3ad-4af802b89d4d",
+  "name": "list_all_watchlists",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  // Find all watchlist containers\n  const watchlistItems = document.querySelectorAll('[class*=\"watchlist-item\"]') ||\n                        document.querySelectorAll('[class*=\"watchlist\"]');\n  \n  if (!watchlistItems.length) {\n    return { \n      success: false, \n      watchlists: [],\n      message: 'No watchlists found' \n    };\n  }\n  \n  const watchlists = Array.from(watchlistItems).map(item => {\n    const nameElement = item.querySelector('[class*=\"name\"]') || item;\n    const name = nameElement.textContent.trim();\n    const symbolCount = item.querySelector('[class*=\"count\"]')?.textContent || '0';\n    \n    return {\n      name: name,\n      symbol_count: parseInt(symbolCount) || 0,\n      element: item\n    };\n  });\n  \n  return {\n    success: true,\n    total: watchlists.length,\n    watchlists: watchlists.map(w => ({\n      name: w.name,\n      symbol_count: w.symbol_count\n    }))\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

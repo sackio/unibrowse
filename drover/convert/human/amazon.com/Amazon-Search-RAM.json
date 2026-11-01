@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "500562df-7831-46b3-a7f7-41918aeb3c43",
+  "name": "Amazon Search RAM",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.amazon.com/s?k={{expr}}&s=price-asc-rank&rh=n%3A172282",
+   "_line": 3
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

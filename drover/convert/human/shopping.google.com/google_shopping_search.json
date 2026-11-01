@@ -1,0 +1,49 @@
+{
+ "macro": {
+  "id": "db0b1dd9-5a46-4d6a-82f1-4dada5f78d3f",
+  "name": "google_shopping_search",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[aria-label*='Search'], input[placeholder*='Search']",
+   "_line": 11
+  },
+  {
+   "do": "type",
+   "sel": "input[aria-label*='Search'], input[placeholder*='Search']",
+   "text": "{{query}}",
+   "_line": 11
+  },
+  {
+   "do": "eval",
+   "js": "({ success: true, action: \"google_shopping_search\", query: params.query, method: \"realistic_typing\", message: `Searching for '${params.query}' on Google Shopping` })",
+   "as": "result",
+   "_line": 20
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeIndex < params.query.length) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

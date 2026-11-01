@@ -1,0 +1,63 @@
+{
+ "macro": {
+  "id": "c6e8a917-8598-4824-969c-148c35d2fd1b",
+  "name": "reset_clean_state",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "#onetrust-accept-btn-handler",
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "button,[role=\"button\"],[aria-label]",
+   "text": "close|dismiss|no thanks|not now|maybe later|skip|got it",
+   "_line": 21
+  }
+ ],
+ "flags": [
+  {
+   "line": 5,
+   "kind": "loop",
+   "note": "forEach over \"appcues-container\": converted for ONE element",
+   "code": "document.querySelectorAll('appcues-container').forEach(el => { el.remove(); actions.push('rm appcues-container'); });"
+  },
+  {
+   "line": 12,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (ot) { try { ot.click(); actions.push('cookie accept'); } catch(e){} }"
+  },
+  {
+   "line": 14,
+   "kind": "loop",
+   "note": "forEach over \"[role=\"dialog\"]\": converted for ONE element",
+   "code": "document.querySelectorAll('[role=\"dialog\"]').forEach(dlg => {"
+  },
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (btn) { try { btn.click(); actions.push('closed dialog'); } catch(e){} }"
+  },
+  {
+   "line": 30,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (actions, overflow) -- read them with sense/eval in the live run",
+   "code": "return { actions, cleared: overflow !== 'hidden', overflow };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

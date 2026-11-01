@@ -1,0 +1,66 @@
+{
+ "macro": {
+  "id": "75104b26-629a-4c2e-ae7d-b5ce135ba565",
+  "name": "amazon_update_cart_item",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "asin": {
+   "text": "{{asin}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button[data-action=a-stepper-increment]",
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "button[data-action=a-stepper-decrement]",
+   "_line": 19
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "const readQty = () => { const i = row.querySelector('.sc-quantity-stepper input, .a-stepper input'); if (i && i.value) return parseInt(i.value, 10); const m = ("
+  },
+  {
+   "line": 15,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (asin, before) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, action: 'delete', asin, before, after: 0, note: 'deletion is async; re-read cart to confirm' };"
+  },
+  {
+   "line": 18,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (cur < target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-increment]'); if (!b) break; b.click(); cur++; clicks++; }"
+  },
+  {
+   "line": 19,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (cur > target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-decrement]'); if (!b) break; b.click(); cur--; clicks++; }"
+  },
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (asin, before, target, clicks) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, action: 'set-quantity', asin, before, target, clicksIssued: clicks, note: 'stepper updates are async; re-read cart to confirm final quantity'"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

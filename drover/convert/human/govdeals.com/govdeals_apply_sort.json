@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "2678e056-8bbd-41d5-93a5-9614bdbbd777",
+  "name": "govdeals_apply_sort",
+  "site": "govdeals.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "sortBy": {
+   "text": "{{sortBy}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 67,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

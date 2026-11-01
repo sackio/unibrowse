@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "520b62c4-50c2-4c5e-b940-9b1df43b6e0a",
+  "name": "cs-chat-send",
+  "site": "amazon.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "focus",
+   "sel": "#csai-app textarea",
+   "_line": 31
+  }
+ ],
+ "flags": [
+  {
+   "line": 54,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label, resolvedBy, box, csai) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, method: 'button', submitLabel: label, resolvedBy, boxAfter: box.value || '', csai };"
+  },
+  {
+   "line": 61,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (resolvedBy, box, csai) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, method: 'enter', resolvedBy, boxAfter: box.value || '', csai };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

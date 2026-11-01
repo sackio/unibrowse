@@ -1,0 +1,42 @@
+{
+ "macro": {
+  "id": "67917ba4-ea38-472b-be9a-dc12423ad1c7",
+  "name": "ebay_get_variant_price",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "capacityKeyword": {
+   "env": "P_CAPACITYKEYWORD"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": ".listbox-button__control",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 1.05,
+   "_line": 22
+  }
+ ],
+ "flags": [
+  {
+   "line": 31,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label, newPrice, newUrl, varId) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

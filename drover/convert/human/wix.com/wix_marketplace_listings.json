@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "d5a906ff-b1c8-4121-b246-406f0e5467bd",
+  "name": "wix_marketplace_listings",
+  "site": "wix.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "failed",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 1,
+   "kind": "not-a-function",
+   "note": "macro code is not a function expression"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

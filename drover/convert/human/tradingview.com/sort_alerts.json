@@ -1,0 +1,55 @@
+{
+ "macro": {
+  "id": "2ba3fef3-640a-47fb-82bd-7aa49efce7c8",
+  "name": "sort_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "sort_by": {
+   "text": "{{sort_by}}"
+  },
+  "ascending": {
+   "text": "{{ascending}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "[role=\"columnheader\"], button[class*=\"sort\"], th",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"columnheader\"], button[class*=\"sort\"], th",
+   "_line": 14
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 17
+  }
+ ],
+ "flags": [
+  {
+   "line": 13,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!ascending) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

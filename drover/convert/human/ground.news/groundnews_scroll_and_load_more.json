@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "960b5a73-693f-4def-8874-d9cdc3e1fd23",
+  "name": "groundnews_scroll_and_load_more",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "scrollCount": {
+   "text": "{{scrollCount}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { scrollCount = 3 } = params;\n\n      let storiesLoaded = 0;\n      const initialCount = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]').length;\n\n      // Scroll function\n      const scrollDown = () => {\n        window.scrollTo(0, document.body.scrollHeight);\n      };\n\n      // Perform scrolls with delays\n      let scrollsCompleted = 0;\n\n      const doScroll = () => {\n        if (scrollsCompleted >= scrollCount) {\n          const finalCount = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]').length;\n          storiesLoaded = finalCount - initialCount;\n          return;\n        }\n\n        scrollDown();\n        scrollsCompleted++;\n\n        setTimeout(doScroll, 1000);\n      };\n\n      doScroll();\n\n      return {\n        success: true,\n        scrollsPerformed: scrollCount,\n        message: 'Scrolling initiated, wait for loading to complete'\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

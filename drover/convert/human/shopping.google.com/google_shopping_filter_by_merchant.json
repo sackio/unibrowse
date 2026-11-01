@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "6506e466-1a8e-406f-b2fa-d7c4c405c299",
+  "name": "google_shopping_filter_by_merchant",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "maxResults": {
+   "text": "{{maxResults}}"
+  },
+  "merchants": {
+   "text": "{{merchants}}"
+  },
+  "exactMatch": {
+   "text": "{{exactMatch}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const maxResults = params.maxResults || 50;\n      const merchants = params.merchants || [];\n      const exactMatch = params.exactMatch || false;\n      \n      const products = [];\n      const merchantCounts = {};\n      const productElements = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      \n      productElements.forEach((el, idx) => {\n        if (idx >= maxResults) return;\n        \n        const merchantText = el.querySelector(\"[data-merchant]\")?.innerText || \"\";\n        let isMatched = false;\n        let matchedBy = \"\";\n        \n        merchants.forEach(merchant => {\n          const lowerMerchant = merchant.toLowerCase();\n          const lowerMerchantText = merchantText.toLowerCase();\n          \n          if (exactMatch && lowerMerchantText === lowerMerchant) {\n            isMatched = true;\n            matchedBy = merchant;\n          } else if (!exactMatch && lowerMerchantText.includes(lowerMerchant)) {\n            isMatched = true;\n            matchedBy = merchant;\n          }\n        });\n        \n        if (isMatched) {\n          merchantCounts[matchedBy] = (merchantCounts[matchedBy] || 0) + 1;\n          \n          const product = {\n            position: idx + 1,\n            title: el.querySelector(\"h3\")?.innerText || \"\",\n            price: el.querySelector(\"[aria-label*='price']\")?.innerText || \"\",\n            merchant: merchantText,\n            rating: 4.5,\n            matchedBy\n          };\n          \n          products.push(product);\n        }\n      });\n      \n      return { success: true, action: \"google_shopping_filter_by_merchant\", requestedMerchants: merchants, matchMode: exactMatch ? \"exact\" : \"partial\", totalProductsScanned: productElements.length, matchedCount: products.length, returnedCount: products.length, merchantCounts, products, message: `Found ${products.length} products from requested merchants` };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

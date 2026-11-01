@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "dc1cfca9-fcad-4445-b927-cc2e9c05750c",
+  "name": "walmart_get_product_details",
+  "site": "walmart.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "maxImages": {
+   "text": "{{maxImages}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const expandDetails = params.expandDetails !== false;\n  const includeImages = params.includeImages !== false;\n  const maxImages = params.maxImages || 8;\n  \n  const title = document.querySelector(\"h1, [class*='title']\")?.innerText || \"\";\n  const priceText = document.querySelector(\"[data-automation-id*='price'], [class*='Price']\")?.innerText || \"\";\n  const priceMatch = priceText.match(/\\$?([\\d.]+)/);\n  const currentPrice = priceMatch ? parseFloat(priceMatch[1]) : null;\n  const wasMatch = priceText.match(/was\\s*\\$?([\\d.]+)/i);\n  const wasPrice = wasMatch ? parseFloat(wasMatch[1]) : null;\n  const onSale = wasPrice && currentPrice && currentPrice < wasPrice;\n  const discount = onSale ? Math.round(((wasPrice - currentPrice) / wasPrice) * 100) : null;\n  \n  const rating = parseFloat(document.querySelector(\"[class*='rating']\")?.innerText?.match(/[\\d.]+/)?.[0]) || 0;\n  const reviewCountText = document.querySelector(\"[class*='review'], [aria-label*='review']\")?.innerText || \"0\";\n  const reviewCount = parseInt(reviewCountText.match(/\\d+/)?.[0]) || 0;\n  \n  const availability = document.querySelector(\"[class*='availability'], [data-automation-id*='stock']\")?.innerText || \"Unknown\";\n  \n  const description = Array.from(document.querySelectorAll(\"ul li, [class*='bullet'], [class*='description'] li\")).slice(0, 10).map(el => el.innerText).filter(text => text.length > 0);\n  \n  const specifications = {};\n  document.querySelectorAll(\"[class*='Specification'], dl dt, [class*='spec-row']\").forEach((el, idx) => {\n    const key = el.innerText || el.textContent;\n    const next = el.nextElementSibling;\n    const value = next?.innerText || next?.textContent || \"\";\n    if (key && value && key.length < 100) specifications[key] = value;\n  });\n  \n  const images = [];\n  if (includeImages) {\n    document.querySelectorAll(\"img[src*='walmart'], img[src*='media'], img[data-src]\").forEach((img, idx) => {\n      if (idx >= maxImages) return;\n      const src = img.src || img.getAttribute('data-src');\n      const thumbnail = img.src || img.getAttribute('data-thumbnail');\n      if (src) {\n        images.push({\n          position: idx + 1,\n          src: src,\n          alt: img.alt || title,\n          thumbnail: thumbnail || src\n        });\n      }\n    });\n  }\n  \n  const url = window.location.href;\n  const itemId = new URLSearchParams(new URL(url).search).get('item') || \"\";\n  const metadata = {\n    sku: document.querySelector(\"[class*='SKU'], [data-sku]\")?.innerText?.match(/[\\d]+/)?.[0] || \"\",\n    category: Array.from(document.querySelectorAll(\"[class*='breadcrumb'] a, nav a\")).map(a => a.innerText).filter(a => a.length > 0).slice(0, 3).join(\" > \") || \"\"\n  };\n  \n  return { success: true, action: \"walmart_get_product_details\", url, itemId, title, price: { current: currentPrice, was: wasPrice, onSale, discount }, rating, reviewCount, availability, description, specifications, images, metadata, message: \"Extracted detailed product information\" };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

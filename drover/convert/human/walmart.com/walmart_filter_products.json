@@ -1,0 +1,42 @@
+{
+ "macro": {
+  "id": "4bd655e8-d83a-41e5-b929-051545f1dd35",
+  "name": "walmart_filter_products",
+  "site": "walmart.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "minPrice": {
+   "text": "{{minPrice}}"
+  },
+  "maxPrice": {
+   "text": "{{maxPrice}}"
+  },
+  "freeShippingOnly": {
+   "env": "P_FREESHIPPINGONLY"
+  },
+  "badges": {
+   "text": "{{badges}}"
+  },
+  "maxResults": {
+   "text": "{{maxResults}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const minPrice = params.minPrice || 0;\n  const maxPrice = params.maxPrice || Infinity;\n  const freeShippingOnly = params.freeShippingOnly || false;\n  const includeShipping = params.includeShipping !== false;\n  const badges = params.badges || [];\n  const maxResults = params.maxResults || 50;\n  \n  const products = [];\n  const productElements = document.querySelectorAll(\"[data-item-id], [data-automation-id*='product'], div[class*='SearchResult']\");\n  \n  let filteredByPrice = 0;\n  let filteredByShipping = 0;\n  let filteredByBadges = 0;\n  \n  productElements.forEach((el, idx) => {\n    if (idx >= maxResults * 2) return;\n    \n    const title = el.querySelector(\"h1, h2, [role='heading']\")?.innerText || el.querySelector(\"span[class*='title']\")?.innerText || \"\";\n    const price = el.querySelector(\"[data-automation-id*='price'], [class*='price']\")?.innerText || \"\";\n    const priceMatch = price.match(/\\$?([\\d.]+)/);\n    const currentPrice = priceMatch ? parseFloat(priceMatch[1]) : null;\n    const rating = parseFloat(el.querySelector(\"[class*='rating']\")?.innerText?.match(/[\\d.]+/)?.[0]) || 0;\n    const productBadges = Array.from(el.querySelectorAll(\"[class*='badge'], span[class*='Badge']\")).map(b => b.innerText).filter(b => b.length > 0);\n    const freeShipping = el.innerText.includes(\"Free shipping\") || el.innerText.includes(\"free shipping\");\n    const shipping = freeShipping ? 0 : 0;\n    const total = currentPrice !== null ? (currentPrice + (includeShipping ? shipping : 0)) : currentPrice;\n    const itemId = el.getAttribute('data-item-id') || el.getAttribute('data-automation-id') || `item_${idx}`;\n    \n    if (!title || currentPrice === null) return;\n    \n    let passPrice = total >= minPrice && total <= maxPrice;\n    let passShipping = !freeShippingOnly || freeShipping;\n    let passBadges = badges.length === 0 || badges.some(b => productBadges.includes(b));\n    \n    if (passPrice) filteredByPrice++;\n    if (passShipping) filteredByShipping++;\n    if (passBadges) filteredByBadges++;\n    \n    if (passPrice && passShipping && passBadges && products.length < maxResults) {\n      products.push({\n        position: idx + 1,\n        itemId,\n        title,\n        price: {\n          current: currentPrice,\n          total: total,\n          display: price\n        },\n        badges: productBadges,\n        rating\n      });\n    }\n  });\n  \n  return { success: true, action: \"walmart_filter_products\", matchedCount: products.length, totalScanned: productElements.length, filtersApplied: { priceRange: `$${minPrice} - $${maxPrice}`, freeShippingOnly, badges }, filteredByPrice, filteredByShipping, filteredByBadges, products, note: \"Client-side filtering based on currently loaded products (load/extract more products for broader filtering)\" };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

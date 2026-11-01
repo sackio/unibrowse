@@ -1,0 +1,139 @@
+{
+ "macro": {
+  "id": "96094ae2-e785-4604-bcfa-2a96345fc1f2",
+  "name": "fill_steps",
+  "site": "*",
+  "version": "1.0.1",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 7
+  },
+  {
+   "do": "eval",
+   "js": "((sel,q,lab)=>{let e=null;\n        if(sel){e=document.querySelector(sel);}\n        if(!e&&lab){const L=lab.toLowerCase();const cands=[...document.querySelectorAll('input:not([type=hidden]),textarea,select,[role=combobox],button[aria-haspopup]')];\n          e=cands.find(x=>{const l=((x.labels&&x.labels[0]&&x.labels[0].innerText)||x.getAttribute('aria-label')||x.placeholder||'').toLowerCase();return l.includes(L)})||\n            cands.find(x=>{let p=x;for(let i=0;i<3&&p;i++){p=p.parentElement;const t=(p&&p.innerText||'').toLowerCase();if(t.includes(L)&&t.length<L.length+120)return true}return false});}\n        if(!e&&q){const all=[...document.querySelectorAll('button,a,label,span,div,li,input[type=submit],[role=button],[role=option],[role=checkbox]')].filter(x=>{const r=x.getBoundingClientRect();return r.width>0&&r.height>0&&(x.innerText||x.value||'').trim().toLowerCase()===q.toLowerCase()});e=all[all.length-1]||[...document.querySelectorAll('button,a,label,[role=button],[role=option],li')].find(x=>(x.innerText||'').toLowerCase().includes(q.toLowerCase()));}\n        if(!e)return null; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];})()",
+   "as": "result",
+   "_line": 8
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 2,
+   "_line": 17
+  },
+  {
+   "do": "press",
+   "key": "{{key}}",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 1.8,
+   "_line": 19
+  },
+  {
+   "do": "eval",
+   "js": "(()=>({u:location.href,text:document.body.innerText.replace(/\\s+/g,' ').slice(0,400),errs:[...document.querySelectorAll('[class*=rror],[role=alert]')].map(e=>e.innerText.trim()).filter(Boolean).slice(0,6)}))()",
+   "as": "result",
+   "_line": 24
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (t) -- read them with sense/eval in the live run",
+   "code": "if(s.selectLab){ const r=await ctx.evaluate((lab,val)=>{const sels=[...document.querySelectorAll('select')];const s=sels.find(x=>{let t='';let p=x;for(let i=0;i"
+  },
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (o) -- read them with sense/eval in the live run",
+   "code": "if(s.selectLab){ const r=await ctx.evaluate((lab,val)=>{const sels=[...document.querySelectorAll('select')];const s=sels.find(x=>{let t='';let p=x;for(let i=0;i"
+  },
+  {
+   "line": 7,
+   "kind": "write-in-read",
+   "note": "the returned expression also writes -- split it before keeping it as a read",
+   "code": "if(s.selectLab){ const r=await ctx.evaluate((lab,val)=>{const sels=[...document.querySelectorAll('select')];const s=sels.find(x=>{let t='';let p=x;for(let i=0;i"
+  },
+  {
+   "line": 14,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if(!e)return null; e.scrollIntoView({block:'center'}); const r=e.getBoundingClientRect(); return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];},[s.sel"
+  },
+  {
+   "line": 17,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(p[0],p[1],T); await ctx.wait(500+Math.random()*700);"
+  },
+  {
+   "line": 18,
+   "kind": "write-in-read",
+   "note": "the returned expression also writes -- split it before keeping it as a read",
+   "code": "if(s.type){ if(s.type.length>120){ await ctx.evaluate((v)=>{const el=document.activeElement;const pr=Object.getPrototypeOf(el);Object.getOwnPropertyDescriptor(p"
+  },
+  {
+   "line": 18,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "if(s.type){ if(s.type.length>120){ await ctx.evaluate((v)=>{const el=document.activeElement;const pr=Object.getPrototypeOf(el);Object.getOwnPropertyDescriptor(p"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if(s.press){await ctx.pressKey(s.press,T); await ctx.wait(800);}"
+  },
+  {
+   "line": 4,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (const s of params.steps){"
+  },
+  {
+   "line": 24,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+   "code": "if(params.inv===false){ const r=await ctx.evaluate(()=>({u:location.href,text:document.body.innerText.replace(/\\s+/g,' ').slice(0,400),errs:[...document.querySe"
+  },
+  {
+   "line": 24,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (log, r) -- read them with sense/eval in the live run",
+   "code": "if(params.inv===false){ const r=await ctx.evaluate(()=>({u:location.href,text:document.body.innerText.replace(/\\s+/g,' ').slice(0,400),errs:[...document.querySe"
+  },
+  {
+   "line": 25,
+   "kind": "nested-macro",
+   "note": "calls macro 5c6b4c17-2399-4c84-9bae-7d8c4681acb9 -- convert it separately and splice its steps here",
+   "code": "let inv=null; try{const r=await ctx.executeMacro('5c6b4c17-2399-4c84-9bae-7d8c4681acb9',{},T); inv=r?.result??r;}catch(e){inv={err:String(e?.message||e).slice(0"
+  },
+  {
+   "line": 26,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (log, inv) -- read them with sense/eval in the live run",
+   "code": "return {log,inv};"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 2
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "cf392021-e925-4209-95d5-552a24332fa9",
+  "name": "extract_category_taxonomy",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const top = params && params.topSlug ? params.topSlug : null;\n  const sel = top ? `a[href*=\"/categories/${top}/\"]` : 'a[href*=\"/categories/\"]';\n  const anchors = Array.from(document.querySelectorAll(sel));\n  const leaves = {};\n  anchors.forEach(a => {\n    const href = (a.getAttribute('href') || '').split('?')[0];\n    if (/^https?:\\/\\//.test(href) && !href.includes('www.fiverr.com')) return; // skip foreign-lang\n    const clean = href.replace(/^https?:\\/\\/[^/]+/, '');\n    const parts = clean.split('/').filter(Boolean); // categories/<top>/<subcat>/<leaf>\n    const t = (a.innerText || '').trim().replace(/NEW$/,'').trim();\n    if (!t || parts.length < 4) return;\n    const key = parts.slice(2).join(' / ');\n    if (!leaves[key]) leaves[key] = t;\n  });\n  const services = Object.entries(leaves).map(([path, label]) => ({ label, path }));\n  const sections = Array.from(document.querySelectorAll('h2,h3')).map(h => (h.innerText||'').trim()).filter(Boolean);\n  return { topSlug: top, count: services.length, services, sections };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

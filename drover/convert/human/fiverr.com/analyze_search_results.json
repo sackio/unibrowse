@@ -1,0 +1,63 @@
+{
+ "macro": {
+  "id": "5f2ccb21-e7eb-4972-9637-03b35d8c8820",
+  "name": "analyze_search_results",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "#onetrust-accept-btn-handler",
+   "_line": 5
+  }
+ ],
+ "flags": [
+  {
+   "line": 4,
+   "kind": "loop",
+   "note": "forEach over \"appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor\": converted for ONE element",
+   "code": "document.querySelectorAll('appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor').forEach(el => el.remove());"
+  },
+  {
+   "line": 5,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "const ot = document.querySelector('#onetrust-accept-btn-handler'); if (ot) { try { ot.click(); } catch(e){} }"
+  },
+  {
+   "line": 29,
+   "kind": "loop",
+   "note": "forEach over \"[data-gig-id]\": converted for ONE element",
+   "code": "document.querySelectorAll('[data-gig-id]').forEach(card => {"
+  },
+  {
+   "line": 12,
+   "kind": "loop",
+   "note": "map over \"a[href^=\"/\"]\": converted for ONE element",
+   "code": "const links = Array.from(card.querySelectorAll('a[href^=\"/\"]')).map(a => a.getAttribute('href'));"
+  },
+  {
+   "line": 26,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (gigId, seller, title, level) -- read them with sense/eval in the live run",
+   "code": "return { gigId, seller, title, level, rating, reviews, price, url: cleanUrl(gigHref), badges };"
+  },
+  {
+   "line": 57,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

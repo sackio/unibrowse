@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "966d9ea3-337d-48b2-a493-985d3e0436f9",
+  "name": "ebay_extract_pagination_info",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      // Check if on search results page\n      if (!window.location.href.includes('/sch/')) {\n        return {\n          success: false,\n          error: 'Not on a search results page'\n        };\n      }\n\n      const pagination = {\n        currentPage: 1,\n        totalPages: null,\n        totalResults: null,\n        resultsPerPage: null,\n        hasNext: false,\n        hasPrev: false\n      };\n\n      // Get results count text (e.g., \"1-60 of 76,234 results for iPhone 15\")\n      const resultsText = document.querySelector('.srp-controls__count-heading') ||\n                         document.querySelector('.listingscnt');\n\n      if (resultsText) {\n        const text = resultsText.textContent;\n\n        // Extract total results (e.g., \"76,234\")\n        const totalMatch = text.match(/of\\s+([\\d,]+)\\s+results/i);\n        if (totalMatch) {\n          pagination.totalResults = parseInt(totalMatch[1].replace(/,/g, ''));\n        }\n\n        // Extract current range (e.g., \"1-60\")\n        const rangeMatch = text.match(/(\\d+)-(\\d+)\\s+of/i);\n        if (rangeMatch) {\n          const end = parseInt(rangeMatch[2]);\n          const start = parseInt(rangeMatch[1]);\n          pagination.resultsPerPage = end - start + 1;\n          pagination.currentPage = Math.floor(start / pagination.resultsPerPage) + 1;\n        }\n      }\n\n      // Get current page from pagination controls\n      const currentPageElem = document.querySelector('.pagination__item--current') ||\n                             document.querySelector('.pagination li.active a') ||\n                             document.querySelector('.pages a.selected');\n\n      if (currentPageElem) {\n        const pageNum = parseInt(currentPageElem.textContent.trim());\n        if (!isNaN(pageNum)) {\n          pagination.currentPage = pageNum;\n        }\n      }\n\n      // Check for next/prev buttons\n      const nextButton = document.querySelector('.pagination__next:not(.disabled)') ||\n                        document.querySelector('.pagination a[rel=\"next\"]');\n      pagination.hasNext = !!nextButton && !nextButton.classList.contains('disabled');\n\n      const prevButton = document.querySelector('.pagination__previous:not(.disabled)') ||\n                        document.querySelector('.pagination a[rel=\"prev\"]');\n      pagination.hasPrev = !!prevButton && !prevButton.classList.contains('disabled');\n\n      // Calculate total pages if we have results count and per-page count\n      if (pagination.totalResults && pagination.resultsPerPage) {\n        pagination.totalPages = Math.ceil(pagination.totalResults / pagination.resultsPerPage);\n      }\n\n      // Alternative: get total pages from last page number\n      const pageNumbers = document.querySelectorAll('.pagination__item:not(.pagination__next):not(.pagination__previous) a');\n      if (pageNumbers.length > 0) {\n        const lastPageText = pageNumbers[pageNumbers.length - 1].textContent.trim();\n        const lastPage = parseInt(lastPageText);\n        if (!isNaN(lastPage)) {\n          pagination.totalPages = lastPage;\n        }\n      }\n\n      return {\n        success: true,\n        pagination: pagination\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

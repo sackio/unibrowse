@@ -1,0 +1,104 @@
+{
+ "macro": {
+  "id": "11628d71-0dcb-4dff-98dc-849e1819e73b",
+  "name": "reject_applicant",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "reason": {
+   "text": "{{reason}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Reject\"], button:contains(\"Reject\")",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 42
+  },
+  {
+   "do": "click",
+   "sel": "textarea[placeholder*=\"reason\"], textarea[aria-label*=\"reason\"]",
+   "_line": 45
+  },
+  {
+   "do": "type",
+   "sel": "textarea[placeholder*=\"reason\"], textarea[aria-label*=\"reason\"]",
+   "text": "{{reason}}",
+   "_line": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 49
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Confirm\"], button:contains(\"Confirm\"), button:contains(\"Reject\")",
+   "_line": 51
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "loop",
+   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+  },
+  {
+   "line": 51,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 44,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (reasonTextarea) {"
+  },
+  {
+   "line": 41,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.reason) {"
+  },
+  {
+   "line": 55,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (rejectBtn) {"
+  },
+  {
+   "line": 65,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

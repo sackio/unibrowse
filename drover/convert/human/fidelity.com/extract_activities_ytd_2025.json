@@ -1,0 +1,59 @@
+{
+ "macro": {
+  "id": "4f62a1d5-9277-4457-9abc-560e6dcba447",
+  "name": "extract_activities_ytd_2025",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "waitDelay": {
+   "text": "{{waitDelay}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button[aria-label*='date'], button:contains('Date'), [class*='date-picker']",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "button:contains('YTD'), option:contains('2025'), span:contains('2025 YTD')",
+   "_line": 10
+  },
+  {
+   "do": "eval",
+   "js": "({ success: true, message: \"YTD 2025 filter applied\", filterApplied: \"2025 YTD\" })",
+   "as": "result",
+   "_line": 32
+  }
+ ],
+ "flags": [
+  {
+   "line": 27,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (activities) -- read them with sense/eval in the live run",
+   "code": "return { success: true, activities, totalActivities: activities.length, timestamp: new Date().toISOString(), filterApplied: \"2025 YTD\" };"
+  },
+  {
+   "line": 7,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (dateFilterButton && ytdOption) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

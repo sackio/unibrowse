@@ -1,0 +1,54 @@
+{
+ "macro": {
+  "id": "e08a0494-765f-4ae5-b310-125186eadb48",
+  "name": "submit_2fa_code",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "waitfor",
+   "sel": "input#dom-totp-security-code-input",
+   "_line": 31
+  },
+  {
+   "do": "waitfor",
+   "sel": "button#dom-totp-code-continue-button",
+   "_line": 32
+  },
+  {
+   "do": "click",
+   "sel": "input#dom-trust-device-checkbox",
+   "_line": 39
+  },
+  {
+   "do": "wait",
+   "seconds": 0.2,
+   "_line": 43
+  }
+ ],
+ "flags": [
+  {
+   "line": 39,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (trustBox && !!trustBox.checked !== trustDevice) trustBox.click();"
+  },
+  {
+   "line": 54,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

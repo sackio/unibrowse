@@ -1,0 +1,38 @@
+{
+ "macro": {
+  "id": "e6a87b3f-77d4-471e-9371-433708564d74",
+  "name": "amazon_view_all_reviews",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 8
+  },
+  {
+   "do": "click",
+   "sel": "a[href*='/product-reviews/']",
+   "_line": 8
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (url, totalReviews) -- read them with sense/eval in the live run",
+   "code": "return { navigated: true, reviewsUrl: url, totalReviews };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

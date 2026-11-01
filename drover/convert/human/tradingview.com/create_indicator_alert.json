@@ -1,0 +1,190 @@
+{
+ "macro": {
+  "id": "c9a2548c-9e28-4e1c-9324-f1033eb538af",
+  "name": "create_indicator_alert",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "symbol": {
+   "text": "{{symbol}}"
+  },
+  "indicator": {
+   "text": "{{indicator}}"
+  },
+  "condition": {
+   "text": "{{condition}}"
+  },
+  "value": {
+   "text": "{{value}}"
+  },
+  "name": {
+   "text": "{{name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "alert",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "symbol",
+   "_line": 17
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{symbol}}",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "text": "indicator",
+   "_line": 25
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 31
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 33
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 37
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 39
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"number\"]",
+   "text": "value",
+   "_line": 44
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"number\"]",
+   "text": "{{value}}",
+   "_line": 44
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 48
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "name",
+   "_line": 53
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{name}}",
+   "_line": 53
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 58
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "create",
+   "_line": 61
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 63
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (symbolInput) {"
+  },
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (indicatorAlert) indicatorAlert.click();"
+  },
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (indicatorSelect) indicatorSelect.click();"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (conditionSelect) conditionSelect.click();"
+  },
+  {
+   "line": 43,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (valueInput) {"
+  },
+  {
+   "line": 52,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nameInput) {"
+  },
+  {
+   "line": 49,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (name) {"
+  },
+  {
+   "line": 61,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (createBtn) createBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 8,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

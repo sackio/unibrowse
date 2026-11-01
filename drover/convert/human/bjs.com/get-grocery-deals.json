@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "id": "880ce5c2-a6ca-46ff-a773-8e6c8b33cc63",
+  "name": "get-grocery-deals",
+  "site": "bjs.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "page": {
+   "text": "{{page}}"
+  },
+  "perPage": {
+   "text": "{{perPage}}"
+  },
+  "filter": {
+   "text": "{{filter}}"
+  },
+  "category": {
+   "text": "{{category}}"
+  },
+  "search": {
+   "text": "{{search}}"
+  },
+  "raw": {
+   "text": "{{raw}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params = {}) => {\n  const { page = 1, perPage = 40, filter = null, category = null, search = null, raw = false } = params;\n  const u = new URL('https://ac.cnstrc.com/browse/collection_id/grocery-deals');\n  u.searchParams.set('c', 'ciojs-client-2.62.6');\n  u.searchParams.set('key', 'key_2i36vP8QTs3Ati4x');\n  u.searchParams.set('i', 'unibrowse-' + Math.random().toString(36).slice(2, 10));\n  u.searchParams.set('s', '1');\n  u.searchParams.set('page', String(page));\n  u.searchParams.set('num_results_per_page', String(perPage));\n  if (filter) u.searchParams.append('filters[special_offers]', filter);\n  if (category) u.searchParams.append('filters[product_type]', category);\n  if (search) u.searchParams.set('q', search);\n  u.searchParams.set('_dt', String(Date.now()));\n  const r = await fetch(u.toString(), { headers: { Accept: 'application/json' }, credentials: 'omit' });\n  if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));\n  const j = await r.json();\n  if (raw) return j;\n  const results = (j.response?.results || []).map(it => {\n    const d = it.data || {};\n    const minPrice = d.facets?.find(f => f.name === 'min_price')?.values?.[0];\n    const maxPrice = d.facets?.find(f => f.name === 'max_price')?.values?.[0];\n    return {\n      id: d.id,\n      name: it.value,\n      description: d.description,\n      price: minPrice,\n      maxPrice: maxPrice !== minPrice ? maxPrice : undefined,\n      coupon: d.coupon || null,\n      imageUrl: d.image_url,\n      productUrl: d.url ? 'https://www.bjs.com' + d.url : null,\n      category: (d.group_ids || [])[0] || null,\n      popularity: parseInt(it.labels?.__cnstrc_times_was_added_to_cart_last_week?.value || '0', 10),\n      ebtEligible: d.facets?.find(f => f.name === 'ebt_eligible')?.values?.[0] === 'Y',\n      organic: d.desc_attr?.organic === 'Yes',\n      availOnline: d.avail_online === 'Y',\n      availInClub: d.avail_in_club === 'Y',\n    };\n  });\n  const facets = (j.response?.facets || []).reduce((acc, f) => {\n    acc[f.name] = (f.options || []).map(o => ({ value: o.value, count: o.count }));\n    return acc;\n  }, {});\n  return {\n    total: j.response?.total_num_results,\n    page,\n    perPage,\n    pages: Math.ceil((j.response?.total_num_results || 0) / perPage),\n    count: results.length,\n    results,\n    filters: { special_offers: facets.special_offers, product_type: facets.product_type },\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

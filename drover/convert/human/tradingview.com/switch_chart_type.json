@@ -1,0 +1,42 @@
+{
+ "macro": {
+  "id": "5004a8a9-9dc9-45fb-a244-fff5d0165209",
+  "name": "switch_chart_type",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "chart_type": {
+   "text": "{{chart_type}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "type",
+   "_line": 6
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "{{chart_type}}",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 8
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

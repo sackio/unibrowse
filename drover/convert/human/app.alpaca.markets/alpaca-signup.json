@@ -1,0 +1,189 @@
+{
+ "macro": {
+  "id": "791d0a16-8fc6-434d-b8f8-a5978fc80523",
+  "name": "alpaca-signup",
+  "site": "app.alpaca.markets",
+  "version": "1.0.6",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "country": {
+   "text": "{{country}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "nav",
+   "url": "https://app.alpaca.markets/signup",
+   "_line": 26
+  },
+  {
+   "do": "wait",
+   "seconds": 2,
+   "_line": 27
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 40
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 159
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 208
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 13
+  }
+ ],
+ "flags": [
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (s.__evalError || !/app\\.alpaca\\.markets\\/signup/.test(s.href || '')) {"
+  },
+  {
+   "line": 48,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s && s.__evalError) { out.error = 'page-unreachable'; out.message = s.__evalError; return out; }"
+  },
+  {
+   "line": 52,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  },
+  {
+   "line": 56,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  },
+  {
+   "line": 146,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (filled.__evalError) { out.error = 'page-unreachable'; out.message = filled.__evalError; return out; }"
+  },
+  {
+   "line": 149,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (filled.error) { out.step = filled.step; out.error = filled.error; if (filled.message) out.message = filled.message; return out; }"
+  },
+  {
+   "line": 170,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (!submit) { out.ok = true; out.step = 'dry-run-complete'; return out; }"
+  },
+  {
+   "line": 171,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (!out.submitButtonFound) { out.error = 'submit-button-not-found'; return out; }"
+  },
+  {
+   "line": 178,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (!out.turnstile.filled) { out.error = 'turnstile-unsolved'; return out; }"
+  },
+  {
+   "line": 179,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (out.submitButtonDisabled) { out.error = 'submit-button-disabled'; return out; }"
+  },
+  {
+   "line": 196,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (!(clicked && clicked.clicked)) { out.error = 'submit-button-not-found'; return out; }"
+  },
+  {
+   "line": 220,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  },
+  {
+   "line": 223,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 10,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

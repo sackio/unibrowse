@@ -1,0 +1,76 @@
+{
+ "macro": {
+  "id": "9ec617d8-78a0-454e-ac74-f6cc885bcf87",
+  "name": "import_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "backup_data": {
+   "text": "{{backup_data}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "import",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "textarea",
+   "_line": 21
+  },
+  {
+   "do": "type",
+   "sel": "textarea",
+   "text": "{{backup_data}}",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "import",
+   "_line": 30
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 32
+  }
+ ],
+ "flags": [
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "} else if (textArea) {"
+  },
+  {
+   "line": 30,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (importConfirm) importConfirm.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

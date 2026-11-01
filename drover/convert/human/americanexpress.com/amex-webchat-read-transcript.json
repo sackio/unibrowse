@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "c70361aa-6d25-4e3f-9b73-cac9bc4db05d",
+  "name": "amex-webchat-read-transcript",
+  "site": "americanexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => { const b = document.body.innerText; const i = b.lastIndexOf('\\nToday\\n'); let chat = i>=0 ? b.slice(i+1) : b.slice(-3000); chat = chat.replace(/\\nSuggestions hidden\\.[\\s\\S]*$/,'').replace(/\\n1Password menu[\\s\\S]*$/,'').trim(); const max = (params && params.maxChars) ? params.maxChars : 4000; return { transcript: chat.slice(-max) }; })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

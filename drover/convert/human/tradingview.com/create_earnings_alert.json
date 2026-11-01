@@ -1,0 +1,67 @@
+{
+ "macro": {
+  "id": "3d637a2a-09bc-415d-b189-ebb3ae131ddd",
+  "name": "create_earnings_alert",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "symbol": {
+   "text": "{{symbol}}"
+  },
+  "notification_type": {
+   "text": "{{notification_type}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "create",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 30
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) typeSelect.click();"
+  },
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (createBtn) createBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

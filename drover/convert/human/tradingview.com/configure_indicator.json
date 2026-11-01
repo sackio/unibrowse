@@ -1,0 +1,85 @@
+{
+ "macro": {
+  "id": "1d61a49f-f71b-40ca-a8db-3bdc9356e54e",
+  "name": "configure_indicator",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "indicator_name": {
+   "text": "{{indicator_name}}"
+  },
+  "parameters": {
+   "text": "{{parameters}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "[class*=\"settings\"], [aria-label*=\"settings\"]",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "_line": 15
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{value}}",
+   "_line": 15
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "ok",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 23
+  }
+ ],
+ "flags": [
+  {
+   "line": 15,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "input.value = value;"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (settingsBtn) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

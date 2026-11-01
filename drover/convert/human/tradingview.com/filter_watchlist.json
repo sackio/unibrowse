@@ -1,0 +1,106 @@
+{
+ "macro": {
+  "id": "79ae9b6a-344a-43ca-a5fe-de787bb46c8f",
+  "name": "filter_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "filter_type": {
+   "text": "{{filter_type}}"
+  },
+  "filter_value": {
+   "text": "{{filter_value}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 8
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "filter",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"], [class*=\"select\"]",
+   "nth": 0,
+   "_line": 14
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"], [class*=\"select\"]",
+   "nth": 0,
+   "text": "{{filter_type}}",
+   "_line": 14
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 17
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{filter_value}}",
+   "_line": 17
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "apply",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 20
+  }
+ ],
+ "flags": [
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterTypeSelect) { filterTypeSelect.value = filter_type; filterTypeSelect.dispatchEvent(new Event('change', { bubbles: true })); }"
+  },
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterInput) { filterInput.value = filter_value; filterInput.dispatchEvent(new Event('input', { bubbles: true })); }"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (applyBtn) applyBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,51 @@
+{
+ "macro": {
+  "id": "6b13f47b-fe96-47d0-963d-ff09780415c6",
+  "name": "aliexpress_search_products",
+  "site": "aliexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  },
+  "sortBy": {
+   "text": "{{sortBy}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 30,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 56,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 79,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

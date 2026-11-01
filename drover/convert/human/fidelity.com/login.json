@@ -1,0 +1,95 @@
+{
+ "macro": {
+  "id": "c40e53ab-19c2-4b7e-9e15-67ca8489eb31",
+  "name": "login",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "username": {
+   "text": "{{username}}"
+  },
+  "password": {
+   "env": "P_PASSWORD"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 18
+  },
+  {
+   "do": "eval",
+   "js": "({ submitted: false, error: 'wrong_page', message: 'not on signin URL', at: location.href })",
+   "as": "result",
+   "_line": 21
+  },
+  {
+   "do": "waitfor",
+   "sel": "input#dom-username-input",
+   "_line": 48
+  },
+  {
+   "do": "waitfor",
+   "sel": "input#dom-pswd-input",
+   "_line": 49
+  },
+  {
+   "do": "waitfor",
+   "sel": "button#dom-login-button",
+   "_line": 50
+  },
+  {
+   "do": "click",
+   "sel": "input#dom-remember-username-checkbox",
+   "_line": 59
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 64
+  }
+ ],
+ "flags": [
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (SIGNIN_URL) -- read them with sense/eval in the live run",
+   "code": "return { submitted: false, error: 'navigating', navigatedTo: SIGNIN_URL, hint: 'wait for /prgw/digital/signin/retail to load, then re-execute' };"
+  },
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (navIfNotOnLogin) {"
+  },
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!location.href.startsWith('https://digital.fidelity.com/prgw/digital/signin')) {"
+  },
+  {
+   "line": 58,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (rememberCheckbox && !!rememberCheckbox.checked !== rememberUsername) {"
+  },
+  {
+   "line": 80,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

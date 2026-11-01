@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "0658863a-b31f-4ee3-b3e8-d49e58fa18a5",
+  "name": "cs-chat-read",
+  "site": "amazon.com",
+  "version": "1.0.3",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(() => {\n  const q = s => [...document.querySelectorAll(s)];\n  const root = document.querySelector('#csai-app');\n\n  const AGENT_SEL = '.fs-chat-message-row';\n  const CUSTOMER_SEL = '.fs-chat-user-input-row-wrapper';\n  const LEGACY_SEL = '[class*=\"fs-chat-row\"]';\n\n  let agentRows = q(AGENT_SEL);\n  const customerRows = q(CUSTOMER_SEL);\n  const used = [];\n  if (agentRows.length) used.push(AGENT_SEL);\n  if (customerRows.length) used.push(CUSTOMER_SEL);\n\n  // Legacy rendering fallback: only if neither current selector matched.\n  if (!agentRows.length && !customerRows.length) {\n    agentRows = q(LEGACY_SEL);\n    if (agentRows.length) used.push(LEGACY_SEL);\n  }\n\n  const tagged = [\n    ...agentRows.map(el => ({ el, who: 'agent' })),\n    ...customerRows.map(el => ({ el, who: 'me' }))\n  ];\n\n  // Merge in true document order so turn sequence is preserved.\n  tagged.sort((a, b) => {\n    const pos = a.el.compareDocumentPosition(b.el);\n    if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;\n    if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;\n    return 0;\n  });\n\n  const messages = tagged.map(({ el, who }) => ({\n    who,\n    text: (el.innerText || '').trim(),\n    cls: (typeof el.className === 'string' ? el.className : '')\n  })).filter(m => m.text);\n\n  const quickReplies = q('.fs-chat-quick-replies-component button, button.fs-button')\n    .map(b => (b.innerText || '').replace(/\\s+/g, ' ').trim())\n    .filter(Boolean);\n\n  const ta = document.querySelector('#landing-page-chat-box')\n    || (root ? root.querySelector('textarea') : null);\n\n  return {\n    csai: !!root,\n    messageCount: messages.length,\n    agentRows: agentRows.length,\n    customerRows: customerRows.length,\n    rowSelectorUsed: used.length ? used.join(' + ') : null,\n    lastMessages: messages.slice(-8),\n    quickReplies,\n    hasInput: !!ta,\n    inputDisabled: ta ? !!ta.disabled : null,\n    inputPlaceholder: ta ? ta.placeholder : null\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

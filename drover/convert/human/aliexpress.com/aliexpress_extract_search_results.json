@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "3302ad13-63ab-4573-8f65-52b079162978",
+  "name": "aliexpress_extract_search_results",
+  "site": "aliexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "includeImages": {
+   "text": "{{includeImages}}"
+  },
+  "includeShipping": {
+   "env": "P_INCLUDESHIPPING"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const { limit = 60, includeImages = true, includeShipping = true } = params;\n  \n  const result = {\n    success: false,\n    results: [],\n    totalExtracted: 0,\n    hasMore: false,\n    url: window.location.href,\n    error: null\n  };\n  \n  try {\n    // Find product cards with multiple selector fallbacks\n    const cardSelectors = [\n      '.search-item-card-wrapper-gallery',\n      '[class*=\"search-card\"]',\n      '[class*=\"product-card\"]',\n      '[data-product-id]'\n    ];\n    \n    let cards = [];\n    for (const selector of cardSelectors) {\n      cards = document.querySelectorAll(selector);\n      if (cards.length > 0) break;\n    }\n    \n    if (cards.length === 0) {\n      result.error = 'No product cards found on page';\n      return result;\n    }\n    \n    const extractedCards = Math.min(cards.length, limit);\n    \n    for (let i = 0; i < extractedCards; i++) {\n      const card = cards[i];\n      \n      const product = {\n        id: null,\n        title: null,\n        price: null,\n        imageUrl: null,\n        productUrl: null,\n        sold: null,\n        rating: null,\n        shipping: null,\n        badges: []\n      };\n      \n      // Extract item ID from link\n      const link = card.querySelector('a[href*=\"item\"]');\n      if (link) {\n        const href = link.href || link.getAttribute('href');\n        const idMatch = href.match(/item\\/(\\d+)/);\n        if (idMatch) {\n          product.id = idMatch[1];\n          product.productUrl = href.startsWith('http') ? href : 'https://www.aliexpress.com' + href;\n        }\n      }\n      \n      // Extract title (multiple fallbacks)\n      const titleSelectors = ['h3', 'h2', '[class*=\"title\"]', 'a[title]'];\n      for (const sel of titleSelectors) {\n        const titleEl = card.querySelector(sel);\n        if (titleEl && titleEl.textContent.trim().length > 10) {\n          product.title = titleEl.textContent.trim();\n          break;\n        }\n      }\n      \n      // Extract price - look for main price (not discounts)\n      const priceElements = Array.from(card.querySelectorAll('*')).filter(el => {\n        const text = el.textContent.trim();\n        return /^\\$\\d+\\.?\\d*$/.test(text) && el.children.length === 0;\n      });\n      \n      if (priceElements.length > 0) {\n        const priceText = priceElements[0].textContent.trim();\n        const priceMatch = priceText.match(/\\$?([\\d,]+\\.?\\d*)/);\n        if (priceMatch) {\n          product.price = {\n            amount: parseFloat(priceMatch[1].replace(/,/g, '')),\n            currency: 'USD',\n            formatted: priceText\n          };\n        }\n      }\n      \n      // Extract image\n      if (includeImages) {\n        const img = card.querySelector('img[src*=\"aliexpress\"], img[alt]');\n        if (img) {\n          product.imageUrl = img.src || img.getAttribute('src');\n        }\n      }\n      \n      // Extract sold count\n      const soldSelectors = ['[class*=\"sold\"]', '*'];\n      for (const sel of soldSelectors) {\n        const elements = card.querySelectorAll(sel);\n        for (const el of elements) {\n          const text = el.textContent;\n          const soldMatch = text.match(/([\\d,]+)\\+?\\s*sold/i);\n          if (soldMatch && el.children.length === 0) {\n            product.sold = parseInt(soldMatch[1].replace(/,/g, ''), 10);\n            break;\n          }\n        }\n        if (product.sold !== null) break;\n      }\n      \n      // Extract rating\n      const ratingElements = card.querySelectorAll('[class*=\"star\"], [class*=\"rating\"], [aria-label*=\"star\"]');\n      for (const el of ratingElements) {\n        const ariaLabel = el.getAttribute('aria-label');\n        if (ariaLabel) {\n          const ratingMatch = ariaLabel.match(/([\\d.]+)/);\n          if (ratingMatch) {\n            product.rating = {\n              stars: parseFloat(ratingMatch[1]),\n              count: null\n            };\n            break;\n          }\n        }\n      }\n      \n      // Extract shipping info\n      if (includeShipping) {\n        const shippingElements = Array.from(card.querySelectorAll('*')).filter(el => \n          /free\\s*shipping|shipping/i.test(el.textContent) && el.children.length === 0\n        );\n        \n        if (shippingElements.length > 0) {\n          const shippingText = shippingElements[0].textContent.trim();\n          product.shipping = {\n            free: /free/i.test(shippingText),\n            text: shippingText\n          };\n        }\n      }\n      \n      // Extract badges\n      const badgeElements = card.querySelectorAll('[class*=\"badge\"], [class*=\"tag\"]');\n      for (const badge of badgeElements) {\n        const text = badge.textContent.trim();\n        if (text.length > 0 && text.length < 50) {\n          product.badges.push(text);\n        }\n      }\n      \n      result.results.push(product);\n    }\n    \n    result.success = true;\n    result.totalExtracted = result.results.length;\n    \n    // Check if there are more pages\n    const nextButton = document.querySelector('[class*=\"next\"]', 'a[aria-label*=\"Next\"]');\n    result.hasMore = nextButton && !nextButton.hasAttribute('disabled');\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

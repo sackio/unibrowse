@@ -1,0 +1,54 @@
+{
+ "macro": {
+  "id": "84586be4-27d9-4b33-9322-2befe8237336",
+  "name": "delete_published_idea",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "idea_title": {
+   "text": "{{idea_title}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 28
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "delete",
+   "_line": 32
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 34
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 32,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

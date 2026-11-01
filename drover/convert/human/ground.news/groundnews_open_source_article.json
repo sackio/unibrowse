@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "f84d800e-417a-48f5-ba3c-947e455440a6",
+  "name": "groundnews_open_source_article",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "sourceOutlet": {
+   "text": "{{sourceOutlet}}"
+  },
+  "position": {
+   "text": "{{position}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { sourceOutlet, position } = params;\n\n      // Find source links (external, not ground.news)\n      const sourceLinks = Array.from(document.querySelectorAll('a[href*=\"http\"]')).filter(el =>\n        !el.href.includes('ground.news') && el.textContent.trim().length > 0\n      );\n\n      if (sourceLinks.length === 0) {\n        return { success: false, error: 'No source articles found on page' };\n      }\n\n      let targetLink = null;\n      let outlet = '';\n\n      if (sourceOutlet) {\n        targetLink = sourceLinks.find(el =>\n          el.textContent.toLowerCase().includes(sourceOutlet.toLowerCase())\n        );\n        if (!targetLink) {\n          return { success: false, error: 'Source outlet not found: ' + sourceOutlet };\n        }\n        outlet = targetLink.textContent.trim();\n      } else if (position) {\n        const index = position - 1;\n        if (index < 0 || index >= sourceLinks.length) {\n          return {\n            success: false,\n            error: 'Position out of range (1-' + sourceLinks.length + ')'\n          };\n        }\n        targetLink = sourceLinks[index];\n        outlet = targetLink.textContent.trim();\n      } else {\n        // Default: open first source\n        targetLink = sourceLinks[0];\n        outlet = targetLink.textContent.trim();\n      }\n\n      const url = targetLink.href;\n      window.open(url, '_blank');\n\n      return {\n        success: true,\n        outlet: outlet,\n        url: url,\n        message: 'Opened source article in new tab'\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

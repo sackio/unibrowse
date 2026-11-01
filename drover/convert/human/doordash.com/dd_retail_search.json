@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "2e950670-7219-4c80-abbd-5cc055bfb579",
+  "name": "dd_retail_search",
+  "site": "doordash.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 4,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const r = await fetch('/graphql/retailSearch?operation=retailSearch', {method:'POST', credentials:'include', headers:{'content-type':'application/json','x-chann"
+  },
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (rs, items) -- read them with sense/eval in the live run",
+   "code": "return {ok:true, storeId:String(params.storeId), query:params.query, total:rs.searchSummary.totalCount, hasNextPage:rs.pageInfo.hasNextPage, cursor:rs.pageInfo."
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

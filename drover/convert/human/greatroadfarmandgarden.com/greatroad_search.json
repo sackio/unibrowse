@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "e7157efe-3dd6-40cc-997b-b0345d8bd5d3",
+  "name": "greatroad_search",
+  "site": "greatroadfarmandgarden.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 3
+  }
+ ],
+ "flags": [
+  {
+   "line": 4,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (url) -- read them with sense/eval in the live run",
+   "code": "return url;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

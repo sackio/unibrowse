@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "3e5949ef-c946-4848-ad5a-4060641c3ef9",
+  "name": "govdeals_extract_pagination_info",
+  "site": "govdeals.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const result = {\n        success: false,\n        pagination: {},\n        error: null\n      };\n\n      try {\n        const pagination = {\n          currentPage: 1,\n          totalPages: null,\n          resultsPerPage: null,\n          totalResults: null,\n          hasNextPage: false,\n          hasPreviousPage: false,\n          nextPageUrl: null,\n          previousPageUrl: null\n        };\n\n        // Extract current page\n        const currentPageSelectors = [\n          '.pagination .active',\n          '.pagination .current',\n          '[aria-current=\"page\"]',\n          '.pager .active'\n        ];\n\n        for (const selector of currentPageSelectors) {\n          const currentEl = document.querySelector(selector);\n          if (currentEl) {\n            const pageNum = parseInt(currentEl.textContent.trim());\n            if (!isNaN(pageNum)) {\n              pagination.currentPage = pageNum;\n              break;\n            }\n          }\n        }\n\n        // Extract from URL if not found\n        if (pagination.currentPage === 1) {\n          const url = new URL(window.location.href);\n          const pageParams = ['page', 'p', 'pageNum', 'pageNumber'];\n\n          for (const param of pageParams) {\n            const pageVal = url.searchParams.get(param);\n            if (pageVal) {\n              pagination.currentPage = parseInt(pageVal);\n              break;\n            }\n          }\n        }\n\n        // Extract total pages\n        const pageText = document.body.textContent;\n\n        const totalPagesPatterns = [\n          /page\\s+\\d+\\s+of\\s+(\\d+)/i,\n          /(\\d+)\\s+pages/i,\n          /total\\s+pages[:\\s]+(\\d+)/i\n        ];\n\n        for (const pattern of totalPagesPatterns) {\n          const match = pageText.match(pattern);\n          if (match) {\n            pagination.totalPages = parseInt(match[1]);\n            break;\n          }\n        }\n\n        // Count pagination links if total not found\n        if (!pagination.totalPages) {\n          const pageLinks = document.querySelectorAll('.pagination a[href*=\"page=\"], .pager a[href*=\"page=\"]');\n          if (pageLinks.length > 0) {\n            let maxPage = pagination.currentPage;\n            pageLinks.forEach(link => {\n              const pageNum = parseInt(link.textContent.trim());\n              if (!isNaN(pageNum) && pageNum > maxPage) {\n                maxPage = pageNum;\n              }\n            });\n            pagination.totalPages = maxPage;\n          }\n        }\n\n        // Extract results per page\n        const resultsPerPageMatch = pageText.match(/(\\d+)\\s+results\\s+per\\s+page/i);\n        if (resultsPerPageMatch) {\n          pagination.resultsPerPage = parseInt(resultsPerPageMatch[1]);\n        } else {\n          // Count items on page as fallback\n          const items = document.querySelectorAll('.auction-item, .listing-card, [data-auction-id]');\n          if (items.length > 0) {\n            pagination.resultsPerPage = items.length;\n          }\n        }\n\n        // Extract total results\n        const totalResultsPatterns = [\n          /(\\d+)\\s+results/i,\n          /showing\\s+\\d+\\s*-\\s*\\d+\\s+of\\s+(\\d+)/i,\n          /(\\d+)\\s+auctions?\\s+found/i\n        ];\n\n        for (const pattern of totalResultsPatterns) {\n          const match = pageText.match(pattern);\n          if (match) {\n            pagination.totalResults = parseInt(match[1]);\n            break;\n          }\n        }\n\n        // Find next page link\n        const nextPageSelectors = [\n          '.pagination .next',\n          'a[rel=\"next\"]',\n          'a[aria-label*=\"next\" i]',\n          '.pager .next'\n        ];\n\n        for (const selector of nextPageSelectors) {\n          const nextLink = document.querySelector(selector);\n          if (nextLink && !nextLink.classList.contains('disabled')) {\n            pagination.hasNextPage = true;\n            pagination.nextPageUrl = nextLink.href;\n            break;\n          }\n        }\n\n        // Find previous page link\n        const prevPageSelectors = [\n          '.pagination .previous',\n          '.pagination .prev',\n          'a[rel=\"prev\"]',\n          'a[aria-label*=\"previous\" i]',\n          '.pager .previous'\n        ];\n\n        for (const selector of prevPageSelectors) {\n          const prevLink = document.querySelector(selector);\n          if (prevLink && !prevLink.classList.contains('disabled')) {\n            pagination.hasPreviousPage = true;\n            pagination.previousPageUrl = prevLink.href;\n            break;\n          }\n        }\n\n        result.pagination = pagination;\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

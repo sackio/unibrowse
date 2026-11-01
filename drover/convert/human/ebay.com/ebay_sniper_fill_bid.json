@@ -1,0 +1,69 @@
+{
+ "macro": {
+  "id": "0fc59b1d-5e3a-4299-b0ed-8380b9ec7fb7",
+  "name": "ebay_sniper_fill_bid",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "bidAmount": {
+   "text": "{{bidAmount}}"
+  },
+  "verifyMinimum": {
+   "text": "{{verifyMinimum}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 28,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 57,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label, placeholder, name) -- read them with sense/eval in the live run",
+   "code": "return /bid|amount|max/i.test(label + placeholder + name);"
+  },
+  {
+   "line": 67,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 92,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 177,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

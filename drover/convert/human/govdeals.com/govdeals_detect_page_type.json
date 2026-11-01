@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "0d556b97-9fea-4b5f-92d4-29a6d5a19ef3",
+  "name": "govdeals_detect_page_type",
+  "site": "govdeals.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const result = {\n        success: false,\n        pageType: \"unknown\",\n        url: window.location.href,\n        metadata: {},\n        error: null\n      };\n\n      try {\n        const url = result.url.toLowerCase();\n\n        // URL-based detection\n        if (url.includes('/search') || url.includes('/index.cfm?fa=main.goSearch')) {\n          result.pageType = \"search_results\";\n\n          // Extract search metadata\n          const urlObj = new URL(result.url);\n          result.metadata.searchParams = {\n            zipCode: urlObj.searchParams.get('zipCode'),\n            category: urlObj.searchParams.get('category'),\n            query: urlObj.searchParams.get('query'),\n            page: urlObj.searchParams.get('page') || '1'\n          };\n        }\n        else if (url.includes('/listing/') || url.includes('/auction/') || url.includes('/index.cfm?fa=main.item')) {\n          result.pageType = \"listing_detail\";\n\n          // Extract listing ID\n          const idMatch = url.match(/(?:listing|auction|itemid=)(\\d+)/);\n          if (idMatch) {\n            result.metadata.listingId = idMatch[1];\n          }\n        }\n        else if (url.includes('/advanced-search') || url.includes('/index.cfm?fa=main.advSearch')) {\n          result.pageType = \"advanced_search\";\n        }\n        else if (url === 'https://www.govdeals.com/' || url === 'https://www.govdeals.com') {\n          result.pageType = \"home\";\n        }\n\n        // Element-based detection (fallback)\n        if (result.pageType === \"unknown\") {\n          // Check for search results indicators\n          const hasSearchResults = document.querySelector('.search-results, .auction-list, [class*=\"search-results\"]');\n          const hasAuctionItems = document.querySelectorAll('.auction-item, .listing-card').length > 0;\n\n          if (hasSearchResults || hasAuctionItems) {\n            result.pageType = \"search_results\";\n          }\n\n          // Check for listing detail indicators\n          const hasItemTitle = document.querySelector('h1.item-title, h1.auction-title');\n          const hasDescription = document.querySelector('.item-description, #description');\n          const hasBidButton = document.querySelector('button.place-bid, button[class*=\"bid\"]');\n\n          if (hasItemTitle && (hasDescription || hasBidButton)) {\n            result.pageType = \"listing_detail\";\n          }\n\n          // Check for advanced search form\n          const hasAdvancedForm = document.querySelector('form[action*=\"advSearch\"], .advanced-search-form');\n          if (hasAdvancedForm) {\n            result.pageType = \"advanced_search\";\n          }\n        }\n\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

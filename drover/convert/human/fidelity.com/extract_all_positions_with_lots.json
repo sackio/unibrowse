@@ -1,0 +1,107 @@
+{
+ "macro": {
+  "id": "ad5be289-4a71-4605-b5be-b697bf29c827",
+  "name": "extract_all_positions_with_lots",
+  "site": "fidelity.com",
+  "version": "1.0.4",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.75,
+   "_line": 146
+  },
+  {
+   "do": "click",
+   "sel": "button.posweb-lots-table-pagination-show-all-button",
+   "_line": 100
+  },
+  {
+   "do": "wait",
+   "seconds": 2.2,
+   "_line": 101
+  },
+  {
+   "do": "click",
+   "sel": "button.posweb-lots-table-pagination-show-all-button",
+   "_line": 100
+  },
+  {
+   "do": "wait",
+   "seconds": 1.4,
+   "_line": 101
+  }
+ ],
+ "flags": [
+  {
+   "line": 102,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
+   "code": "return parseLotRows(lotTable);"
+  },
+  {
+   "line": 99,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (showAllBtn) {"
+  },
+  {
+   "line": 119,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
+   "code": "return allLots;"
+  },
+  {
+   "line": 127,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (const detailRow of detailRows) {"
+  },
+  {
+   "line": 150,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (scrollPos <= totalHeight) {"
+  },
+  {
+   "line": 102,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
+   "code": "return parseLotRows(lotTable);"
+  },
+  {
+   "line": 99,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (showAllBtn) {"
+  },
+  {
+   "line": 119,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
+   "code": "return allLots;"
+  },
+  {
+   "line": 127,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (const detailRow of detailRows) {"
+  },
+  {
+   "line": 174,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, gt) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

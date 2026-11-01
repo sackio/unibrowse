@@ -1,0 +1,68 @@
+{
+ "macro": {
+  "id": "cb9ad0d8-1eb5-456c-928c-44cc7f230614",
+  "name": "delete_screener",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "screener_name": {
+   "text": "{{screener_name}}"
+  },
+  "confirm": {
+   "text": "{{confirm}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "delete",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "confirm",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirm) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

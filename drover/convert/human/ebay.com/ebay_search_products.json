@@ -1,0 +1,65 @@
+{
+ "macro": {
+  "id": "a61b9ab1-4a11-4721-873c-8ff3aa7bdb13",
+  "name": "ebay_search_products",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  },
+  "searchType": {
+   "text": "{{searchType}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n          success: true,\n          query: query,\n          searchType: searchType,\n          message: 'Search submitted successfully'\n        })",
+   "as": "result",
+   "_line": 38
+  },
+  {
+   "do": "press",
+   "key": "Return",
+   "sel": "form",
+   "_line": 49
+  },
+  {
+   "do": "eval",
+   "js": "({\n          success: true,\n          query: query,\n          searchType: searchType,\n          method: 'form-submit'\n        })",
+   "as": "result",
+   "_line": 50
+  },
+  {
+   "do": "eval",
+   "js": "({ success: false, error: 'Search button not found' })",
+   "as": "result",
+   "_line": 58
+  }
+ ],
+ "flags": [
+  {
+   "line": 49,
+   "kind": "submit",
+   "note": "form.submit() mapped to Return in the form -- confirm the page submits on Enter",
+   "code": "form.submit();"
+  },
+  {
+   "line": 48,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (form) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 3,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

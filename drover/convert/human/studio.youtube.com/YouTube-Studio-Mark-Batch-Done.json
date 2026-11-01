@@ -1,0 +1,37 @@
+{
+ "macro": {
+  "id": "da89579c-60fb-496a-837a-d8fd5c01e399",
+  "name": "YouTube Studio Mark Batch Done",
+  "site": "studio.youtube.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "batchSize": {
+   "text": "{{batchSize}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 5,
+   "kind": "write-storage",
+   "note": "storage written by script -- no human equivalent",
+   "code": "localStorage.setItem('ytUploadQueue', JSON.stringify(queue));"
+  },
+  {
+   "line": 6,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (removed, queue) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

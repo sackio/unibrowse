@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "df89f771-4ba9-4c68-8469-3d2f69ce9230",
+  "name": "ebay_extract_available_filters",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      // Check if on search results page\n      if (!window.location.href.includes('/sch/')) {\n        return {\n          success: false,\n          error: 'Not on a search results page'\n        };\n      }\n\n      const filters = {};\n\n      // Find all filter sections\n      const allFilterSections = document.querySelectorAll('.x-refine__main__list');\n\n      allFilterSections.forEach((section) => {\n        // Get the title for this filter section\n        const titleElem = section.querySelector('.x-refine__item__title') ||\n                         section.querySelector('h3') ||\n                         section.querySelector('[role=\"heading\"]');\n\n        if (!titleElem) return;\n\n        const title = titleElem.textContent.trim().toLowerCase();\n\n        // Get all checkboxes in this section\n        const checkboxes = section.querySelectorAll('input[type=\"checkbox\"]');\n        if (checkboxes.length === 0) return;\n\n        const options = Array.from(checkboxes).map(input => {\n          const listItem = input.closest('li') || input.closest('.x-refine__multi-select-item');\n          const labelText = listItem?.textContent.trim() || '';\n          const countMatch = labelText.match(/\\((\\d+)\\)/);\n\n          return {\n            value: input.value || input.name || input.id,\n            label: labelText.replace(/\\(\\d+\\).*$/, '').trim(),\n            count: countMatch ? parseInt(countMatch[1]) : null,\n            checked: input.checked\n          };\n        });\n\n        // Map title to filter category\n        let filterKey = title.replace(/[^a-z]/g, '');\n\n        // Use more friendly keys for common filters\n        if (title.includes('condition')) filterKey = 'condition';\n        else if (title.includes('shipping')) filterKey = 'shipping';\n        else if (title.includes('price')) filterKey = 'price';\n        else if (title.includes('location')) filterKey = 'location';\n        else if (title.includes('format') || title.includes('buying')) filterKey = 'buyingFormat';\n\n        if (options.length > 0) {\n          filters[filterKey] = {\n            title: titleElem.textContent.trim(),\n            options: options\n          };\n        }\n      });\n\n      // Price range inputs\n      const priceMin = document.querySelector('input[placeholder*=\"Min\"]') ||\n                      document.querySelector('input[name*=\"price\"][name*=\"min\"]');\n      const priceMax = document.querySelector('input[placeholder*=\"Max\"]') ||\n                      document.querySelector('input[name*=\"price\"][name*=\"max\"]');\n      if (priceMin || priceMax) {\n        filters.priceRange = {\n          title: 'Price Range',\n          available: true,\n          hasMin: !!priceMin,\n          hasMax: !!priceMax\n        };\n      }\n\n      // Sort options availability\n      const sortButton = document.querySelector('button[aria-label*=\"Sort\"]') ||\n                        document.querySelector('[class*=\"sort\"] button');\n\n      return {\n        success: true,\n        filters: filters,\n        hasSortOptions: !!sortButton,\n        totalFilterCategories: Object.keys(filters).length\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

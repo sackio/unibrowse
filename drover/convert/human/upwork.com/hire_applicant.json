@@ -1,0 +1,127 @@
+{
+ "macro": {
+  "id": "47836cc5-8c45-465d-a71f-98173c9e4fea",
+  "name": "hire_applicant",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "rate": {
+   "text": "{{rate}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Hire\"], [aria-label*=\"Invite\"]",
+   "_line": 38
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 41
+  },
+  {
+   "do": "click",
+   "sel": "input[placeholder*=\"rate\"], input[aria-label*=\"rate\"], input[placeholder*=\"$\"]",
+   "_line": 46
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder*=\"rate\"], input[aria-label*=\"rate\"], input[placeholder*=\"$\"]",
+   "text": "{{rate}}",
+   "_line": 46
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "_line": 55
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "{{value}}",
+   "_line": 55
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 61
+  },
+  {
+   "do": "click",
+   "sel": "[aria-label*=\"Send\"], [aria-label*=\"Confirm\"], button:contains(\"Send\"), button:contains(\"Offer\")",
+   "_line": 63
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "loop",
+   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+  },
+  {
+   "line": 45,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (rateInput) {"
+  },
+  {
+   "line": 43,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.rate) {"
+  },
+  {
+   "line": 55,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "contractSelect.value = params.contractTerms === 'fixed' ? 'fixed' : 'hourly';"
+  },
+  {
+   "line": 54,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (contractSelect) {"
+  },
+  {
+   "line": 52,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.contractTerms) {"
+  },
+  {
+   "line": 63,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 37,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (hireBtn) {"
+  },
+  {
+   "line": 69,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

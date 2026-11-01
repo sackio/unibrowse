@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "d1bb205d-8dc0-4a84-a5a8-d3ccff2af800",
+  "name": "generate_tax_report",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "taxYear": {
+   "text": "{{taxYear}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const taxYear = params.taxYear || new Date().getFullYear();\n  const includeShortTerm = params.includeShortTerm !== false;\n  const includeLongTerm = params.includeLongTerm !== false;\n  \n  const shortTermGains = document.querySelector(\"[class*='short-term']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  const longTermGains = document.querySelector(\"[class*='long-term']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  const totalCapitalGains = document.querySelector(\"[class*='total-capital']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  const dividendIncome = document.querySelector(\"[class*='dividend']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  const interestIncome = document.querySelector(\"[class*='interest']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  \n  const totalIncomeVal = (parseFloat(totalCapitalGains.replace(/[$,]/g, '')) || 0) + (parseFloat(dividendIncome.replace(/[$,]/g, '')) || 0) + (parseFloat(interestIncome.replace(/[$,]/g, '')) || 0);\n  const totalIncome = \"$\" + totalIncomeVal.toFixed(2);\n  \n  const byAccount = [];\n  document.querySelectorAll(\"[class*='account-row'], [data-account-id]\").forEach((el) => {\n    const accountType = el.getAttribute('data-type') || el.querySelector(\"[class*='type']\")?.innerText || \"\";\n    const number = el.getAttribute('data-account-number') || el.querySelector(\"[class*='number']\")?.innerText || \"\";\n    const stg = el.querySelector(\"[class*='short-term']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n    const ltg = el.querySelector(\"[class*='long-term']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n    const div = el.querySelector(\"[class*='dividend']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n    \n    if (accountType && number) {\n      byAccount.push({ accountType, number, shortTermGains: stg, longTermGains: ltg, dividends: div });\n    }\n  });\n  \n  const realizationsList = [];\n  document.querySelectorAll(\"[class*='realization'], [class*='sale-row']\").forEach((el) => {\n    const security = el.querySelector(\"[class*='security'], [class*='symbol']\")?.innerText || \"\";\n    const soldDate = el.querySelector(\"[class*='date']\")?.innerText || \"\";\n    const costBasis = el.querySelector(\"[class*='cost']\")?.innerText?.match(/\\$[\\d,.]+/)?.[0] || \"$0.00\";\n    const proceeds = el.querySelector(\"[class*='proceeds']\")?.innerText?.match(/\\$[\\d,.]+/)?.[0] || \"$0.00\";\n    const gain = el.querySelector(\"[class*='gain']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n    const holdingPeriod = el.innerText.includes(\"long\") ? \"long-term\" : \"short-term\";\n    \n    if (security && soldDate) {\n      realizationsList.push({ security, soldDate, costBasis, proceeds, gain, holdingPeriod });\n    }\n  });\n  \n  return { success: true, taxYear, timestamp: new Date().toISOString(), summary: { shortTermGains, longTermGains, totalCapitalGains, dividendIncome, interestIncome, totalIncome }, byAccount, realizationsList };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

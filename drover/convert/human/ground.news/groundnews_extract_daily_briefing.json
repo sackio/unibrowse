@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "e62669ee-5610-4133-b411-28ff5dd00382",
+  "name": "groundnews_extract_daily_briefing",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      // Find Daily Briefing section\n      const briefingSection = Array.from(document.querySelectorAll('article, section, div')).find(el =>\n        el.textContent.includes('Daily Briefing')\n      );\n\n      if (!briefingSection) {\n        return { success: false, error: 'Daily Briefing section not found' };\n      }\n\n      // Extract metadata\n      const text = briefingSection.textContent;\n      const storyCountMatch = text.match(new RegExp('(\\\\d+)\\\\s+stories'));\n      const articleCountMatch = text.match(new RegExp('(\\\\d+)\\\\s+articles'));\n      const readTimeMatch = text.match(new RegExp('(\\\\d+)m\\\\s+read'));\n\n      // Extract story headlines from briefing\n      const storyElements = briefingSection.querySelectorAll('h1, h2, h3, h4, h5, [class*=\"headline\"]');\n      const stories = Array.from(storyElements).map(el => ({\n        headline: el.textContent.trim()\n      }));\n\n      return {\n        success: true,\n        briefing: {\n          storyCount: storyCountMatch ? parseInt(storyCountMatch[1]) : 0,\n          articleCount: articleCountMatch ? parseInt(articleCountMatch[1]) : 0,\n          readTime: readTimeMatch ? readTimeMatch[1] + 'm' : '',\n          stories: stories\n        }\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

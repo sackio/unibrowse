@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "6b1b9be2-e924-40a6-bad5-62bb15f448e4",
+  "name": "aliexpress_extract_reviews",
+  "site": "aliexpress.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "withPhotos": {
+   "text": "{{withPhotos}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const { limit = 20, withPhotos = false } = params;\n  \n  const result = {\n    success: false,\n    reviews: [],\n    totalReviews: 0,\n    totalExtracted: 0,\n    hasMore: false,\n    summary: {},\n    error: null\n  };\n  \n  try {\n    // Find review containers\n    const reviewSelectors = [\n      '[class*=\"feedback-item\"]',\n      '[class*=\"review-item\"]',\n      '[data-review-id]'\n    ];\n    \n    let reviewElements = [];\n    for (const selector of reviewSelectors) {\n      reviewElements = document.querySelectorAll(selector);\n      if (reviewElements.length > 0) break;\n    }\n    \n    if (reviewElements.length === 0) {\n      result.error = 'No review elements found';\n      return result;\n    }\n    \n    const extractedCount = Math.min(reviewElements.length, limit);\n    \n    for (let i = 0; i < extractedCount; i++) {\n      const reviewEl = reviewElements[i];\n      \n      const review = {\n        id: null,\n        rating: null,\n        text: null,\n        date: null,\n        verified: false,\n        helpful: 0,\n        reviewer: {},\n        photos: []\n      };\n      \n      // Extract rating\n      const ratingEl = reviewEl.querySelector('[class*=\"star\"], [class*=\"rating\"], [aria-label*=\"star\"]');\n      if (ratingEl) {\n        const ariaLabel = ratingEl.getAttribute('aria-label');\n        if (ariaLabel) {\n          const match = ariaLabel.match(/([\\d.]+)/);\n          if (match) review.rating = parseFloat(match[1]);\n        }\n      }\n      \n      // Extract review text\n      const textSelectors = ['[class*=\"review-content\"]', '[class*=\"feedback-content\"]', 'p'];\n      for (const sel of textSelectors) {\n        const textEl = reviewEl.querySelector(sel);\n        if (textEl && textEl.textContent.length > 20) {\n          review.text = textEl.textContent.trim();\n          break;\n        }\n      }\n      \n      // Extract photos\n      const photos = reviewEl.querySelectorAll('img[src*=\"aliexpress\"]');\n      for (const photo of photos) {\n        if (photo.src && !photo.src.includes('icon')) {\n          review.photos.push({ url: photo.src });\n        }\n      }\n      \n      // Skip if withPhotos=true and no photos\n      if (withPhotos && review.photos.length === 0) continue;\n      \n      result.reviews.push(review);\n    }\n    \n    result.success = true;\n    result.totalExtracted = result.reviews.length;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

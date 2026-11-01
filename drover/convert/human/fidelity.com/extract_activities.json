@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "1fb237ce-6996-4c8c-8819-23a0a77836a7",
+  "name": "extract_activities",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const activities = [];\n  const activityRows = document.querySelectorAll(\"tbody tr, [class*='activity-row'], div[data-activity-id]\");\n  \n  activityRows.forEach((el) => {\n    const date = el.querySelector(\"[class*='date']\")?.innerText || \"\";\n    const accountRaw = el.querySelector(\"[class*='account']\")?.innerText || \"\";\n    const accountMatch = accountRaw.match(/(TAXABLE|ROTH|IRA|401k)\\s*(.*?)(\\*\\d{8})?/i);\n    const accountType = accountMatch?.[1] || \"\";\n    const accountNumber = el.innerText.match(/\\*?(\\d{8,})/)?.[1] || \"\";\n    const description = el.querySelector(\"[class*='description'], [class*='symbol']\")?.innerText || el.innerText?.split('\\n')[2] || \"\";\n    const amount = el.querySelector(\"[class*='amount']\")?.innerText || \"\";\n    \n    if (date && (description || amount)) {\n      activities.push({ date, accountType, accountNumber, description, amount, rawAccount: accountRaw });\n    }\n  });\n  \n  return { success: true, timestamp: new Date().toISOString(), totalActivities: activities.length, activities };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

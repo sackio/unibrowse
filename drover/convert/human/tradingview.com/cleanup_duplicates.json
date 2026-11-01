@@ -1,0 +1,102 @@
+{
+ "macro": {
+  "id": "2fa49124-9a4f-49e5-a225-cbd09074dd8a",
+  "name": "cleanup_duplicates",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "item_type": {
+   "text": "{{item_type}}"
+  },
+  "similarity_threshold": {
+   "text": "{{similarity_threshold}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "cleanup",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "duplicate",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 26
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 29
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"number\"], input[type=\"range\"]",
+   "text": "similarity",
+   "_line": 34
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"number\"], input[type=\"range\"]",
+   "text": "{{similarity_threshold}}",
+   "_line": 34
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 38
+  }
+ ],
+ "flags": [
+  {
+   "line": 26,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) typeSelect.click();"
+  },
+  {
+   "line": 23,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (item_type) {"
+  },
+  {
+   "line": 33,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (thresholdInput) {"
+  },
+  {
+   "line": 40,
+   "kind": "loop",
+   "note": "map over \"[role=\"row\"], li, div[class*=\"duplicate\"]\": converted for ONE element",
+   "code": "const duplicates = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"duplicate\"]'))"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,44 @@
+{
+ "macro": {
+  "id": "e2c55140-b60f-402f-9851-4b3b80219a36",
+  "name": "google_shopping_open_merchant_page",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 25
+  },
+  {
+   "do": "click",
+   "sel": "a[href*='aclk']",
+   "_line": 25
+  }
+ ],
+ "flags": [
+  {
+   "line": 24,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (merchantLink) {"
+  },
+  {
+   "line": 28,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (productTitle, targetPosition, merchant) -- read them with sense/eval in the live run",
+   "code": "return { success: true, action: \"google_shopping_open_merchant_page\", productTitle, position: targetPosition, merchant, message: `Navigating to ${merchant} for:"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

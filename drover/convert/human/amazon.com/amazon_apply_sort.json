@@ -1,0 +1,37 @@
+{
+ "macro": {
+  "id": "f3382d92-1971-4db8-ac95-e4ba38cb9706",
+  "name": "amazon_apply_sort",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 14
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 14
+  },
+  {
+   "do": "eval",
+   "js": "({ sorted: true, sortBy: params.sortBy, resultsCount: \"Loading...\" })",
+   "as": "result",
+   "_line": 16
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

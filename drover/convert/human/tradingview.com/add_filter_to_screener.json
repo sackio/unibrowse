@@ -1,0 +1,104 @@
+{
+ "macro": {
+  "id": "7b7aa53d-2c2e-489b-b3d1-314e5e491334",
+  "name": "add_filter_to_screener",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "filter_type": {
+   "text": "{{filter_type}}"
+  },
+  "operator": {
+   "text": "{{operator}}"
+  },
+  "value": {
+   "text": "{{value}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "add filter",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "_line": 10
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "{{filter_type}}",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "_line": 16
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "text": "{{operator}}",
+   "_line": 16
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 21
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{value}}",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) {"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (opSelect) {"
+  },
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (valueInput) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

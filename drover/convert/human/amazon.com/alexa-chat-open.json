@@ -1,0 +1,184 @@
+{
+ "macro": {
+  "id": "fdabea9a-11af-48fe-9b1a-aa30eb5f8c7a",
+  "name": "alexa-chat-open",
+  "site": "amazon.com",
+  "version": "1.0.1",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 72
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.9,
+   "_line": 95
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 1.2,
+   "_line": 101
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 20,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 65,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!alreadyOpen) {"
+  },
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 20,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 20,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+  },
+  {
+   "line": 101,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nc) { await click(nc.x, nc.y); await sleep(1200); startedNewChat = true; }"
+  },
+  {
+   "line": 93,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (ovf) {"
+  },
+  {
+   "line": 86,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (wantNew) {"
+  },
+  {
+   "line": 9,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+  },
+  {
+   "line": 11,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  },
+  {
+   "line": 108,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (fin, alreadyOpen, startedNewChat, pills) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

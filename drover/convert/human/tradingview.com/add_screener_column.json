@@ -1,0 +1,46 @@
+{
+ "macro": {
+  "id": "62d9deb8-8ed5-40ed-a5e5-2eb06d868738",
+  "name": "add_screener_column",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "column_name": {
+   "text": "{{column_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "add column",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [class*=\"option\"]",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 11
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

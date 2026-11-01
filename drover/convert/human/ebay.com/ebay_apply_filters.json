@@ -1,0 +1,122 @@
+{
+ "macro": {
+  "id": "2901568a-2cb1-4aee-8457-70759fcab4e1",
+  "name": "ebay_apply_filters",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "condition": {
+   "text": "{{condition}}"
+  },
+  "priceMin": {
+   "text": "{{priceMin}}"
+  },
+  "priceMax": {
+   "text": "{{priceMax}}"
+  },
+  "buyingFormat": {
+   "text": "{{buyingFormat}}"
+  },
+  "location": {
+   "text": "{{location}}"
+  },
+  "freeShipping": {
+   "env": "P_FREESHIPPING"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[placeholder*=\"Min\"]",
+   "_line": 36
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder*=\"Min\"]",
+   "text": "{{value}}",
+   "_line": 36
+  },
+  {
+   "do": "click",
+   "sel": "input[placeholder*=\"Max\"]",
+   "_line": 42
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder*=\"Max\"]",
+   "text": "{{value}}",
+   "_line": 42
+  },
+  {
+   "do": "wait",
+   "seconds": 0.1,
+   "_line": 51
+  }
+ ],
+ "flags": [
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+   "code": "return label.toLowerCase().includes(condition.toLowerCase());"
+  },
+  {
+   "line": 36,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "minInput.value = priceMin.toString();"
+  },
+  {
+   "line": 35,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (priceMin !== undefined && minInput) {"
+  },
+  {
+   "line": 42,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "maxInput.value = priceMax.toString();"
+  },
+  {
+   "line": 41,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (priceMax !== undefined && maxInput) {"
+  },
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (priceMin !== undefined || priceMax !== undefined) {"
+  },
+  {
+   "line": 60,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+   "code": "return label.toLowerCase().includes(buyingFormat.toLowerCase());"
+  },
+  {
+   "line": 74,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+   "code": "return label.toLowerCase().includes('free') && label.toLowerCase().includes('shipping');"
+  },
+  {
+   "line": 83,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (applied, errors) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

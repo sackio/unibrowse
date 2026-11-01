@@ -1,0 +1,50 @@
+{
+ "macro": {
+  "id": "84d8df83-e46a-4d2b-a141-7e87fc780266",
+  "name": "delete_all_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "clear",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 11
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "delete",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  }
+ ],
+ "flags": [
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,90 @@
+{
+ "macro": {
+  "id": "95337dc9-7c35-4ff2-9a3d-eb42ac990f84",
+  "name": "partner_directory_sweep",
+  "site": "*",
+  "version": "1.0.3",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 11
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 1,
+   "_line": 16
+  }
+ ],
+ "flags": [
+  {
+   "line": 12,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "const r1=await ctx.executeMacro(SNAP,{},T); const a=r1?.result??r1;"
+  },
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (L, rank, u, b) -- read them with sense/eval in the live run",
+   "code": "return L.filter(u=>rank(u)>0&&!/become|apply|affiliate|signup|login|#/.test(u)).sort((a,b)=>rank(b)-rank(a))[0];};"
+  },
+  {
+   "line": 17,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "const r2=await ctx.executeMacro(SNAP,{},T); const b=r2?.result??r2;"
+  },
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if(nxt && nxt!==a?.u){ await ctx.navigate(nxt,T); await ctx.wait(4000+Math.random()*3000);"
+  },
+  {
+   "line": 8,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (const u of params.urls){"
+  },
+  {
+   "line": 23,
+   "kind": "write-network",
+   "note": "fetch PUT -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const r=await fetch(params.upload,{method:'PUT',body:JSON.stringify(out)});"
+  },
+  {
+   "line": 25,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out, j) -- read them with sense/eval in the live run",
+   "code": "return {n:out.length,errs:out.filter(o=>o.err).length,upload:j.slice(0,300)};"
+  },
+  {
+   "line": 27,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "return out;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

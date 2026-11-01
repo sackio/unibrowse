@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "bbd948fe-ccee-4811-ab9f-4eb9fa03b94c",
+  "name": "extract_product_details",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\n() => {\n  const result = {};\n  \n  // Extract title\n  const titleEl = document.querySelector('#productTitle, #title');\n  result.title = titleEl ? titleEl.textContent.trim() : '';\n  \n  // Extract price\n  const priceEl = document.querySelector('.a-price .a-offscreen, #priceblock_ourprice, #priceblock_dealprice, .a-price-whole');\n  result.price = priceEl ? priceEl.textContent.trim().replace(/[^0-9.]/g, '') : '';\n  \n  // Extract rating\n  const ratingEl = document.querySelector('[data-hook=\"rating-out-of-text\"], .a-icon-alt');\n  result.rating = ratingEl ? ratingEl.textContent.trim() : '';\n  \n  // Extract number of reviews\n  const reviewsEl = document.querySelector('#acrCustomerReviewText, [data-hook=\"total-review-count\"]');\n  result.reviewCount = reviewsEl ? reviewsEl.textContent.trim() : '';\n  \n  // Extract product features/bullets\n  const features = [];\n  document.querySelectorAll('#feature-bullets ul li span, .a-unordered-list.a-vertical span.a-list-item').forEach(li => {\n    const text = li.textContent.trim();\n    if (text && text.length > 10) features.push(text);\n  });\n  result.features = features.slice(0, 10);\n  \n  // Extract ASIN\n  const asinMatch = window.location.pathname.match(/\\/dp\\/([A-Z0-9]{10})/);\n  result.asin = asinMatch ? asinMatch[1] : '';\n  \n  // Extract availability\n  const availEl = document.querySelector('#availability span');\n  result.availability = availEl ? availEl.textContent.trim() : '';\n  \n  return result;\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

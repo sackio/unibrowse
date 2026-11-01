@@ -1,0 +1,45 @@
+{
+ "macro": {
+  "id": "b7000485-dad0-42f6-b68e-e094bf65d0a8",
+  "name": "ebay_add_to_cart",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "itemId": {
+   "text": "{{itemId}}"
+  },
+  "qty": {
+   "text": "{{qty}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 5,
+   "_line": 63
+  }
+ ],
+ "flags": [
+  {
+   "line": 76,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (success, newCount, baseline, srt) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,70 @@
+{
+ "macro": {
+  "id": "28514463-c891-4124-a325-67c7246c3e79",
+  "name": "save_chart_layout",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "layout_name": {
+   "text": "{{layout_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "save layout",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{layout_name}}",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

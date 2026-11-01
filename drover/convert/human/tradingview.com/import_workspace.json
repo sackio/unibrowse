@@ -1,0 +1,87 @@
+{
+ "macro": {
+  "id": "25078c39-f611-4dc9-8758-8a4584155c3c",
+  "name": "import_workspace",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "backup_file": {
+   "text": "{{backup_file}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "settings",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "import",
+   "_line": 19
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "textarea",
+   "_line": 32
+  },
+  {
+   "do": "type",
+   "sel": "textarea",
+   "text": "{{backup_file}}",
+   "_line": 32
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 36
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "import",
+   "_line": 39
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 41
+  }
+ ],
+ "flags": [
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (textarea) {"
+  },
+  {
+   "line": 39,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (importBtn) importBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

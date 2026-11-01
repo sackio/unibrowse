@@ -1,0 +1,83 @@
+{
+ "macro": {
+  "id": "d6c71331-4858-450b-ad82-34b500d9e5a2",
+  "name": "list-orders",
+  "site": "wholefoodsmarket.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "tab": {
+   "text": "{{tab}}"
+  },
+  "raw": {
+   "text": "{{raw}}"
+  },
+  "navigate": {
+   "text": "{{navigate}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.8,
+   "_line": 23
+  }
+ ],
+ "flags": [
+  {
+   "line": 13,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (targetUrl) -- read them with sense/eval in the live run",
+   "code": "return { navigated: true, targetUrl, retryAfterMs: 5000, message: 'Navigated to ' + targetUrl + '. Wait ~5s then re-run the macro.' };"
+  },
+  {
+   "line": 11,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (navigate) {"
+  },
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!onTargetPage) {"
+  },
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (tabBtn && !tabBtn.classList.toString().match(/active|selected|underline/)) {"
+  },
+  {
+   "line": 31,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "return m ? parseFloat(m[1]) : null;"
+  },
+  {
+   "line": 70,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (totalOrdersText, orders) -- read them with sense/eval in the live run",
+   "code": "return { tab, totalOrdersText, count: orders.length, orders };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

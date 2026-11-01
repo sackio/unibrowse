@@ -1,0 +1,35 @@
+{
+ "macro": {
+  "id": "0902630b-9e45-426e-8390-5b2d6c6e1b7f",
+  "name": "remove_filter_from_screener",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "filter_type": {
+   "text": "{{filter_type}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "[class*=\"remove\"], [aria-label*=\"remove\"], button[title*=\"Remove\"]",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

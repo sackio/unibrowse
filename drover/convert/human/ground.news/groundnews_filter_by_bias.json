@@ -1,0 +1,85 @@
+{
+ "macro": {
+  "id": "b5d6dab7-d6e4-4267-a761-c4c219d2fcfe",
+  "name": "groundnews_filter_by_bias",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "biasFilter": {
+   "text": "{{biasFilter}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "a",
+   "text": "blindspot",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 22
+  },
+  {
+   "do": "click",
+   "sel": "button, a",
+   "text": "left",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "({\n            success: true,\n            filter: biasFilter,\n            message: 'Applied bias filter'\n          })",
+   "as": "result",
+   "_line": 37
+  },
+  {
+   "do": "eval",
+   "js": "({ success: false, error: 'Could not apply bias filter' })",
+   "as": "result",
+   "_line": 45
+  }
+ ],
+ "flags": [
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (leftFilter) leftFilter.click();"
+  },
+  {
+   "line": 24,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (biasFilter === 'left_blindspot') {"
+  },
+  {
+   "line": 29,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else if (biasFilter === 'right_blindspot') {"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (blindspotLink) {"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (biasFilter.includes('blindspot')) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

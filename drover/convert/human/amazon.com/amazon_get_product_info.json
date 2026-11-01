@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "1f3d9b3d-f001-4089-9d1e-ff2d3ec33793",
+  "name": "amazon_get_product_info",
+  "site": "amazon.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\nasync (params) => {\n  // ASIN\n  const asin = document.querySelector('input[name=\"ASIN\"]')?.value\n    || window.location.pathname.match(/\\/dp\\/([A-Z0-9]{10})/)?.[1]\n    || '';\n\n  // Title\n  const title = document.getElementById('productTitle')?.textContent?.trim()\n    || document.querySelector('h1.product-title-word-break')?.textContent?.trim()\n    || '';\n\n  // Price \u2014 try multiple selectors, take first non-empty $XX.XX match\n  const priceSelectors = [\n    '#corePrice_feature_div .a-price .a-offscreen',\n    '#corePriceDisplay_desktop_feature_div .a-price .a-offscreen',\n    '.priceToPay .a-offscreen',\n    '#price_inside_buybox',\n    '.apexPriceToPay .a-offscreen',\n    '.a-price .a-offscreen',\n  ];\n  let price = 'N/A';\n  for (const sel of priceSelectors) {\n    const el = document.querySelector(sel);\n    const text = el?.textContent?.trim();\n    if (text && /^\\$[\\d,]+\\.?\\d*$/.test(text)) { price = text; break; }\n  }\n\n  // Rating \u2014 parse \"4.8 out of 5 stars\" \u2192 4.8\n  const ratingSelectors = [\n    '#acrPopover .a-icon-alt',\n    '#averageCustomerReviews .a-icon-alt',\n    '#averageCustomerReviews_feature_div .a-icon-alt',\n    'span[data-hook=\"rating-out-of-text\"]',\n  ];\n  let rating = 0;\n  for (const sel of ratingSelectors) {\n    const text = document.querySelector(sel)?.textContent?.trim();\n    if (text) { const m = text.match(/^([\\d.]+)/); if (m) { rating = parseFloat(m[1]); break; } }\n  }\n\n  // Reviews count \u2014 parse \"(1,234)\" or \"1,234 ratings\"\n  let reviewsCount = 0;\n  const revText = document.getElementById('acrCustomerReviewText')?.textContent?.trim()\n    || document.querySelector('[data-hook=\"total-review-count\"]')?.textContent?.trim()\n    || '';\n  const revMatch = revText.replace(/,/g, '').match(/(\\d+)/);\n  if (revMatch) reviewsCount = parseInt(revMatch[1]);\n\n  // Availability\n  const availability = document.getElementById('availability')?.querySelector('span')?.textContent?.trim()\n    || 'Unknown';\n\n  // Brand\n  const brand = document.querySelector('#bylineInfo')?.textContent?.replace(/^(Brand:|Visit the|Store)?\\s*/i, '').trim()\n    || document.querySelector('.po-brand .po-break-word')?.textContent?.trim()\n    || '';\n\n  // Category breadcrumb\n  const category = Array.from(document.querySelectorAll('#wayfinding-breadcrumbs_feature_div a'))\n    .map(a => a.textContent?.trim()).join(' \u203a ') || '';\n\n  // Features\n  const features = Array.from(document.querySelectorAll('#feature-bullets li span.a-list-item'))\n    .map(el => el.textContent?.trim()).filter(t => t && t.length > 2);\n\n  // Description\n  const description = document.getElementById('productDescription')?.textContent?.trim().slice(0, 500) || '';\n\n  return { asin, title, price, rating, reviewsCount, availability, brand, category, features, description };\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

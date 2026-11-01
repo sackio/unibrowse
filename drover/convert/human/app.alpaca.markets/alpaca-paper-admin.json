@@ -1,0 +1,50 @@
+{
+ "macro": {
+  "id": "64d56a5c-ecb3-40f7-9f24-ec5e189afbc4",
+  "name": "alpaca-paper-admin",
+  "site": "app.alpaca.markets",
+  "version": "1.0.7",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 22
+  },
+  {
+   "do": "nav",
+   "url": "https://app.alpaca.markets/",
+   "_line": 24
+  },
+  {
+   "do": "wait",
+   "seconds": 3,
+   "_line": 25
+  }
+ ],
+ "flags": [
+  {
+   "line": 23,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!/app\\.alpaca\\.markets/.test(here)) {"
+  },
+  {
+   "line": 28,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (H, r, acctName, action) -- read them with sense/eval in the live run",
+   "code": "return await ctx.evaluate(async (action, acctName, cash, expectId, tok) => {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

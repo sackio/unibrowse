@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "240d52e0-e960-4014-bff5-767757c250bd",
+  "name": "alpaca-list-paper-accounts",
+  "site": "app.alpaca.markets",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  function getAuthHeaders() {\n    const idEntry = document.cookie.split('; ').find(c => c.split('=')[0].endsWith('.idToken'));\n    const idToken = idEntry?.split('=').slice(1).join('=');\n    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };\n    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;\n    return headers;\n  }\n\n  const resp = await fetch('https://app.alpaca.markets/internal/paper_accounts', {\n    credentials: 'include',\n    headers: getAuthHeaders(),\n  });\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);\n  return await resp.json();\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

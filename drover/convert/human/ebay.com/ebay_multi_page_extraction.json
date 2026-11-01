@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "b07e9dc4-e117-484c-8f35-972cd38e5dd9",
+  "name": "ebay_multi_page_extraction",
+  "site": "ebay.com",
+  "version": "1.0.4",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "includeSponsored": {
+   "text": "{{includeSponsored}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { includeSponsored = false } = params;\n\n      // Check if on search results page\n      if (!window.location.href.includes('/sch/')) {\n        return {\n          success: false,\n          error: 'Not on a search results page'\n        };\n      }\n\n      // Get current page number from URL\n      const urlParams = new URLSearchParams(window.location.search);\n      const currentPage = parseInt(urlParams.get('_pgn')) || 1;\n\n      // Extract products from current page\n      const productCards = document.querySelectorAll('.srp-results li.s-card');\n      const products = [];\n\n      productCards.forEach((card) => {\n        // Check for sponsored badge\n        const sponsoredBadge = card.querySelector('.s-item__title-tag');\n        const isSponsored = sponsoredBadge && sponsoredBadge.textContent.trim() === 'SPONSORED';\n\n        if (!includeSponsored && isSponsored) return;\n\n        // Extract basic info using modern selectors\n        const link = card.querySelector('a');\n        const itemId = card.dataset.listingid || link?.href.match(/\\/itm\\/(\\d+)/)?.[1];\n\n        if (!itemId) return;\n\n        const title = card.querySelector('.s-card__title')?.textContent.trim();\n        const priceText = card.querySelector('[class*=\"s-card__price\"]')?.textContent || '';\n\n        // Parse price\n        const priceMatch = priceText.match(/\\$?([\\d,]+\\.?\\d*)/);\n        const price = priceMatch ? parseFloat(priceMatch[1].replace(/,/g, '')) : null;\n\n        // Shipping cost - check card text content\n        const cardText = card.textContent;\n        let freeShipping = false;\n        let shippingCost = 0;\n\n        if (cardText.includes('Free shipping') || cardText.includes('Free delivery')) {\n          freeShipping = true;\n          shippingCost = 0;\n        } else {\n          const shippingMatch = cardText.match(/\\+\\$([\\d,]+\\.\\d{2})\\s+(shipping|delivery)/i);\n          if (shippingMatch) {\n            shippingCost = parseFloat(shippingMatch[1].replace(/,/g, ''));\n          }\n        }\n\n        const totalPrice = price && shippingCost !== null ? price + shippingCost : price;\n\n        // Condition\n        const conditionElem = card.querySelector('.SECONDARY_INFO');\n        const condition = conditionElem?.textContent.trim() || null;\n\n        products.push({\n          itemId,\n          title,\n          price,\n          shippingCost,\n          totalPrice,\n          freeShipping,\n          condition,\n          url: link?.href,\n          pageExtracted: currentPage\n        });\n      });\n\n      // Get pagination info\n      const nextButton = document.querySelector('.pagination__next');\n      const hasNextPage = nextButton && !nextButton.classList.contains('disabled');\n      const nextPageUrl = hasNextPage ? nextButton.href : null;\n\n      // Get total results info\n      const resultsText = document.querySelector('.srp-controls__count-heading')?.textContent || '';\n      const totalResultsMatch = resultsText.match(/([\\d,]+)\\s+results/i);\n      const totalResults = totalResultsMatch ? parseInt(totalResultsMatch[1].replace(/,/g, '')) : null;\n\n      return {\n        success: true,\n        products: products,\n        currentPage: currentPage,\n        productsOnPage: products.length,\n        hasNextPage: hasNextPage,\n        nextPageUrl: nextPageUrl,\n        totalResults: totalResults\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

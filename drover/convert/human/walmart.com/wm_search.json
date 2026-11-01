@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "ef68eb24-83a5-4f1e-b030-be2023993414",
+  "name": "wm_search",
+  "site": "walmart.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  const h = await (await fetch('/search?q=' + encodeURIComponent(params.query), {credentials:'include'})).text();\n  const m = h.match(/<script id=\"__NEXT_DATA__\"[^>]*>([\\s\\S]*?)<\\/script>/);\n  if (!m) return {ok:false, reason:'no __NEXT_DATA__ (bot wall or layout change)', len:h.length};\n  const d = JSON.parse(m[1]);\n  const stacks = (((d.props||{}).pageProps||{}).initialData||{}).searchResult;\n  if (!stacks) return {ok:false, reason:'no searchResult'};\n  const all = stacks.itemStacks.flatMap(s => s.items || []).filter(i => i.__typename === 'Product');\n  const line = (pi, t) => { const l = ((pi||{}).priceDetails||{}).priceLines||[]; const x = l.find(y => y.lineType === t); return x ? x.values.map(v => v.value).join(' ') : null; };\n  const items = all.filter(i => params.walmartOnly === false || /^walmart/i.test(i.sellerName||'')).slice(0, params.limit || 8).map(i => ({\n    id:i.usItemId, name:i.name, price:i.price, current:line(i.priceInfo,'CURRENT_PRICE'), was:line(i.priceInfo,'WAS_PRICE') || (i.priceInfo||{}).wasPrice || null, unit:line(i.priceInfo,'UNIT_PRICE'), seller:i.sellerName, available:i.availabilityStatusV2 && i.availabilityStatusV2.value, url:'https://www.walmart.com' + (i.canonicalUrl||'')\n  }));\n  return {ok:true, query:params.query, totalOnPage:all.length, items};\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

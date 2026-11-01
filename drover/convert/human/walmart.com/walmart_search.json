@@ -1,0 +1,55 @@
+{
+ "macro": {
+  "id": "b94d265b-8567-44a2-8b7f-828528c01334",
+  "name": "walmart_search",
+  "site": "walmart.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[placeholder*='Search'], input[aria-label*='search'], input[type='text'][aria-label*='Search']",
+   "_line": 11
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder*='Search'], input[aria-label*='search'], input[type='text'][aria-label*='Search']",
+   "text": "{{query}}",
+   "_line": 11
+  },
+  {
+   "do": "eval",
+   "js": "({ success: true, action: \"walmart_search\", query: params.query, message: `Searching for '${params.query}' on Walmart`, note: \"Page navigation occurs - extract products after search completes\" })",
+   "as": "result",
+   "_line": 22
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeIndex < params.query.length) {"
+  },
+  {
+   "line": 14,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

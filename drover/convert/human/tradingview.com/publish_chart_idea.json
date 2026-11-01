@@ -1,0 +1,132 @@
+{
+ "macro": {
+  "id": "f5de1e64-b6f3-4995-b724-634e52d79719",
+  "name": "publish_chart_idea",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "title": {
+   "text": "{{title}}"
+  },
+  "description": {
+   "text": "{{description}}"
+  },
+  "tags": {
+   "text": "{{tags}}"
+  },
+  "is_public": {
+   "text": "{{is_public}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "publish",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "title",
+   "_line": 17
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{title}}",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "tag",
+   "_line": 36
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{tags}}",
+   "_line": 36
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 41
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"switch\"], input[type=\"checkbox\"]",
+   "text": "public",
+   "_line": 46
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 49
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "publish",
+   "_line": 53
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 55
+  }
+ ],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (titleInput) {"
+  },
+  {
+   "line": 35,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (tagsInput) {"
+  },
+  {
+   "line": 32,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (tags) {"
+  },
+  {
+   "line": 45,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (privacyToggle && privacyToggle.checked !== is_public) {"
+  },
+  {
+   "line": 53,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 5,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

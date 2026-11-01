@@ -1,0 +1,85 @@
+{
+ "macro": {
+  "id": "7e32897c-32ed-4d86-b05e-b3f5b6692a9e",
+  "name": "create_multi_chart_layout",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "pane_count": {
+   "text": "{{pane_count}}"
+  },
+  "layout_name": {
+   "text": "{{layout_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "save",
+   "_line": 24
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 25
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 27
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{layout_name}}",
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 29
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 32
+  }
+ ],
+ "flags": [
+  {
+   "line": 27,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) input.value = layout_name;"
+  },
+  {
+   "line": 29,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 23,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (saveBtn) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

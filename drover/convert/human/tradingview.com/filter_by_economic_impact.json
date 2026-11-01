@@ -1,0 +1,82 @@
+{
+ "macro": {
+  "id": "6c08fbb0-7cee-42ba-b664-473830436119",
+  "name": "filter_by_economic_impact",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "min_importance": {
+   "text": "{{min_importance}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "importance",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 14
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 16
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "apply",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 29
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterBtn) filterBtn.click();"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (importanceSelect) importanceSelect.click();"
+  },
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (applyBtn) applyBtn.click();"
+  },
+  {
+   "line": 23,
+   "kind": "loop",
+   "note": "map over \"[role=\"row\"], li, div[class*=\"event\"]\": converted for ONE element",
+   "code": "const events = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"event\"]'))"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

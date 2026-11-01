@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "10eba8d0-4c8e-4e76-a02b-02fc78adb5cd",
+  "name": "extract_job_applicants",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "includeFullCoverLetter": {
+   "text": "{{includeFullCoverLetter}}"
+  },
+  "maxSkills": {
+   "text": "{{maxSkills}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\n(params = {}) => {\n  const { includeFullCoverLetter = false, maxSkills = 10 } = params;\n  const applicants = [];\n  const jobTitleEl = document.querySelector('[data-test=\"job-title\"]') || document.querySelector('h1');\n  const jobTitle = jobTitleEl?.textContent?.trim() || 'Unknown Job';\n  \n  // Find all applicant rows\n  const applicantRows = document.querySelectorAll('[data-test*=\"ProposalRow\"], [class*=\"ProposalRow\"]');\n  \n  applicantRows.forEach((row, index) => {\n    const nameEl = row.querySelector('[data-test*=\"name\"], .freelancer-name, a[href*=\"/freelancers/\"]');\n    const locationEl = row.querySelector('[data-test*=\"location\"], .freelancer-location');\n    const titleEl = row.querySelector('[data-test*=\"title\"], .freelancer-title');\n    const rateEl = row.querySelector('[data-test*=\"rate\"], [class*=\"rate\"]');\n    const successEl = row.querySelector('[data-test*=\"success\"], [class*=\"JobSuccess\"]');\n    const skillsEl = row.querySelectorAll('[data-test*=\"skill\"], [class*=\"skill\"]');\n    const coverLetterEl = row.querySelector('[data-test*=\"cover\"], .cover-letter, [class*=\"ProposalDescription\"]');\n    \n    const applicant = {\n      index: index + 1,\n      name: nameEl?.textContent?.trim() || `Applicant ${index + 1}`,\n      location: locationEl?.textContent?.trim() || 'Unknown',\n      title: titleEl?.textContent?.trim() || 'Freelancer',\n      rate: rateEl?.textContent?.trim() || 'Not specified',\n      jobSuccess: successEl?.textContent?.trim() || 'N/A',\n      completedJobs: parseInt(row.querySelector('[class*=\"completed\"]')?.textContent || '0'),\n      totalHours: parseInt(row.querySelector('[class*=\"hours\"]')?.textContent?.match(/\\d+/)?.[0] || '0'),\n      skills: Array.from(skillsEl).slice(0, maxSkills).map(el => el.textContent?.trim()).filter(Boolean),\n      coverLetterPreview: coverLetterEl?.textContent?.trim()?.substring(0, 150) || 'No cover letter',\n      isBoosted: !!row.querySelector('[data-test*=\"boost\"], [class*=\"Boosted\"]'),\n      contractorUid: nameEl?.href?.match(/~([a-z0-9]+)/)?.[1] || 'unknown',\n      applicationId: row.getAttribute('data-id') || row.id || `app_${index}`\n    };\n    \n    applicants.push(applicant);\n  });\n  \n  return {\n    totalApplicants: applicants.length,\n    jobTitle: jobTitle,\n    applicants: applicants\n  };\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

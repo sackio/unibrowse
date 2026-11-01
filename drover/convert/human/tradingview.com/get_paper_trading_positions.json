@@ -1,0 +1,56 @@
+{
+ "macro": {
+  "id": "46369415-6d86-4f02-a577-8558bac33676",
+  "name": "get_paper_trading_positions",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"], a",
+   "text": "paper",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 11
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"tab\"], button",
+   "text": "position",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (portfolioBtn) portfolioBtn.click();"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (positionsTab) positionsTab.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

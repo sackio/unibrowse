@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "c6ac2364-d669-43d7-8378-2d765c58157a",
+  "name": "hd_chat_transcript",
+  "site": "homedepot.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const limit = (params && params.limit) || 0;\n  const f = [...document.querySelectorAll('iframe')].find(x => x.name === 'spr-chat__box-frame');\n  if (!f || !f.contentDocument) {\n    return { chatPresent: false, turnCount: 0, unknownSpeakerCount: 0, liveAssociate: false,\n             lastSpeaker: null, turns: [],\n             note: 'chat frame absent \u2014 an empty turn list here is NOT an empty chat' };\n  }\n  const d = f.contentDocument;\n  const TS = /\\d{1,2}:\\d{2}\\s?[AP]M/;\n  // \u26d4 data-testid, not className. Both sides in ONE query so document order is preserved:\n  // walking one side then the other loses the interleaving, and the interleaving is the\n  // conversation.\n  const nodes = [...d.querySelectorAll('[data-testid=\"sr-user-msg\"],[data-testid=\"sr-brand-msg\"]')];\n  let unknown = 0;\n  const turns = nodes.map((n, i) => {\n    const tid = n.getAttribute('data-testid');\n    const speaker = tid === 'sr-user-msg' ? 'you'\n                  : tid === 'sr-brand-msg' ? 'homedepot'\n                  : 'unknown';\n    if (speaker === 'unknown') unknown++;\n    let text = (n.innerText || '').trim();\n    // The timestamp can render just outside the bubble; look at the row as a fallback.\n    let ts = null;\n    const m = text.match(TS) || ((n.parentElement && n.parentElement.innerText) || '').match(TS);\n    if (m) ts = m[0];\n    text = text.replace(/\\n?\\s*(Like|Dislike)\\s*/g, ' ')\n               .replace(TS, '')\n               .replace(/[\u200e\u200f]/g, '')\n               .replace(/\\s*\u2022\\s*$/, '')\n               .replace(/[ \\t]+/g, ' ')\n               .trim();\n    return { i, speaker, text, ts };\n  }).filter(t => t.text);\n  const all = (d.body && d.body.innerText) || '';\n  const sel = limit > 0 ? turns.slice(-limit) : turns;\n  return {\n    chatPresent: true,\n    turnCount: turns.length,\n    unknownSpeakerCount: unknown,\n    liveAssociate: /connected to a live Associate/i.test(all),\n    lastSpeaker: turns.length ? turns[turns.length - 1].speaker : null,\n    turns: sel\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

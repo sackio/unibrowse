@@ -1,0 +1,48 @@
+{
+ "macro": {
+  "id": "7e834a5d-4b42-4d7e-be3b-b1e8205d74c1",
+  "name": "ecobee_replace_schedule_slots",
+  "site": "ecobee.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "thermostat_name": {
+   "text": "{{thermostat_name}}"
+  },
+  "target_climate_ref": {
+   "text": "{{target_climate_ref}}"
+  },
+  "replacement_climate_ref": {
+   "text": "{{replacement_climate_ref}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.7,
+   "_line": 37
+  }
+ ],
+ "flags": [
+  {
+   "line": 67,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (id, days, replaced, post) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, thermostat_name, id, target_climate_ref, replacement_climate_ref, daysApplied: days, replaced, post, verify };"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

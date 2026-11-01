@@ -1,0 +1,46 @@
+{
+ "macro": {
+  "id": "c2df7767-8b0e-4be8-981c-2aade9149697",
+  "name": "Open Script Editor",
+  "site": "localhost",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "Script",
+   "_line": 7
+  },
+  {
+   "do": "eval",
+   "js": "({ success: true, message: 'Script editor opened' })",
+   "as": "result",
+   "_line": 8
+  },
+  {
+   "do": "eval",
+   "js": "({ success: false, message: 'Script button not found' })",
+   "as": "result",
+   "_line": 11
+  }
+ ],
+ "flags": [
+  {
+   "line": 6,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (scriptButton) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

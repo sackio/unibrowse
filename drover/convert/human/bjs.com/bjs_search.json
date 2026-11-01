@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "adab18e6-6bf9-41ca-9b53-6732b1629ea1",
+  "name": "bjs_search",
+  "site": "bjs.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "page": {
+   "text": "{{page}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  const q = encodeURIComponent(params.query || '');\n  const page = params.page || 1;\n  const perPage = Math.min(params.perPage || 20, 40);\n  const url = 'https://ac.cnstrc.com/search/' + q +\n    '?key=key_2i36vP8QTs3Ati4x' +\n    '&i=00000000-0000-4000-8000-000000000000' +\n    '&num_results_per_page=' + perPage +\n    '&page=' + page +\n    '&c=ciojs-client-2.35.2' +\n    '&_dt=' + Date.now();\n  const res = await fetch(url);\n  const raw = await res.json();\n  const rs = (raw.response && raw.response.results) || [];\n  const items = rs.map(r => {\n    const d = r.data || {};\n    const attr = d.attr || {};\n    const facets = {};\n    (d.facets || []).forEach(f => { facets[f.name] = f.values; });\n    const labels = r.labels || {};\n    const boughtLastMonth = labels.__cnstrc_times_was_bought_last_month && labels.__cnstrc_times_was_bought_last_month.value;\n    const addedToCartLastWeek = labels.__cnstrc_times_was_added_to_cart_last_week && labels.__cnstrc_times_was_added_to_cart_last_week.value;\n    return {\n      name: r.value,\n      product_id: d.id || d.part_number,\n      catentry_id: d.catentry_id,\n      url: d.url ? 'https://www.bjs.com' + d.url : null,\n      image_url: d.image_url,\n      price_min: (facets.min_price && facets.min_price[0]) || null,\n      price_max: (facets.max_price && facets.max_price[0]) || null,\n      weighted: (facets.weighted_item && facets.weighted_item[0]) === 'Y',\n      weight_min: attr.minpackweight ? parseFloat(attr.minpackweight) : null,\n      weight_max: attr.maxpackweight ? parseFloat(attr.maxpackweight) : null,\n      avg_rating: (facets.avg_rating && facets.avg_rating[0]) || null,\n      num_reviews: d.num_reviews || 0,\n      spec_badge: attr.spec_badge || null,\n      promotional_event: attr.promotional_event || null,\n      coupon: r.coupon || d.coupon || null,\n      ebt_eligible: (facets.ebt_eligible && facets.ebt_eligible[0]) === 'Y',\n      organic: (d.desc_attr && d.desc_attr.organic) === 'Yes',\n      out_of_stock: d.out_of_stock === 'Y',\n      avail_in_club: d.avail_in_club === 'Y',\n      avail_online: d.avail_online === 'Y',\n      free_shipping: attr.free_shipping === 'Y',\n      times_bought_last_month: boughtLastMonth ? parseInt(boughtLastMonth) : null,\n      times_added_to_cart_last_week: addedToCartLastWeek ? parseInt(addedToCartLastWeek) : null,\n      categories: d.group_ids || [],\n      description: d.description || null\n    };\n  });\n  return {\n    query: params.query,\n    total: (raw.response && raw.response.total_num_results) || 0,\n    page: page,\n    per_page: perPage,\n    pages: raw.response && Math.ceil(raw.response.total_num_results / perPage),\n    count: items.length,\n    items: items\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

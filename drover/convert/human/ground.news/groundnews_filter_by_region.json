@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "e538fd2b-f28e-41a9-b7fa-d87432dfe1a8",
+  "name": "groundnews_filter_by_region",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "region": {
+   "text": "{{region}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "a, button",
+   "_line": 22
+  },
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        region: region,\n        message: 'Filtered by region'\n      })",
+   "as": "result",
+   "_line": 24
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

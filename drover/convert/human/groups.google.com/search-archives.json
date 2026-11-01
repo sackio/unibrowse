@@ -1,0 +1,52 @@
+{
+ "macro": {
+  "id": "2ee104f3-4629-4c56-8410-53e8b461251d",
+  "name": "search-archives",
+  "site": "groups.google.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  },
+  "group_email": {
+   "text": "{{group_email}}"
+  },
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "raw": {
+   "text": "{{raw}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 20,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const resp = await fetch(url, {"
+  },
+  {
+   "line": 50,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (innerStr) -- read them with sense/eval in the live run",
+   "code": "try { return JSON.parse(innerStr); } catch { return null; }"
+  },
+  {
+   "line": 77,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (threads) -- read them with sense/eval in the live run",
+   "code": "return { query, group: group_email, count: threads.length, threads };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

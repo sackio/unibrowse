@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "7517ebff-71f4-4feb-b168-9de226afbd83",
+  "name": "probe_login_state",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async () => {\n  const u = document.querySelector('input#dom-username-input');\n  const p = document.querySelector('input#dom-pswd-input');\n  const btn = document.querySelector('button#dom-login-button');\n  const errs = Array.from(document.querySelectorAll('[id$=\"-error-alert\"], .pvd-inline-alert--error, .pvd-alert, [role=\"alert\"]'))\n    .map(e => ({ tag: e.tagName, id: e.id, hidden: e.hidden, text: (e.textContent || '').trim().slice(0, 200) }))\n    .filter(e => e.text);\n  return {\n    href: location.href,\n    title: document.title,\n    usernameValueLen: u ? u.value.length : null,\n    passwordValueLen: p ? p.value.length : null,\n    loginBtnDisabled: btn ? btn.disabled : null,\n    loginBtnVisible: btn ? !!(btn.offsetParent) : null,\n    bodyTextSample: document.body.innerText.slice(0, 600),\n    errors: errs\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

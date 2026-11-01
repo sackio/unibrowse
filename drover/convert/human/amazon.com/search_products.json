@@ -1,0 +1,48 @@
+{
+ "macro": {
+  "id": "abce03b2-668e-4d31-8f89-11f6bfc9016e",
+  "name": "search_products",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "#twotabsearchtextbox",
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "#twotabsearchtextbox",
+   "text": "{{query}}",
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "#nav-search-submit-button",
+   "_line": 21
+  }
+ ],
+ "flags": [
+  {
+   "line": 23,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (query) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

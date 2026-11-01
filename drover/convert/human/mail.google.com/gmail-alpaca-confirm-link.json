@@ -1,0 +1,69 @@
+{
+ "macro": {
+  "id": "4bf7e0d6-4e07-4d30-a2ba-970af4441660",
+  "name": "gmail-alpaca-confirm-link",
+  "site": "mail.google.com",
+  "version": "1.0.0",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "gmailId": {
+   "text": "{{gmailId}}"
+  },
+  "expectEmail": {
+   "text": "{{expectEmail}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(location.href)",
+   "as": "result",
+   "_line": 9
+  },
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 6,
+   "_line": 12
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!/mail\\.google\\.com/.test(here)) {"
+  },
+  {
+   "line": 13,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 60,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (href, email, code) -- read them with sense/eval in the live run",
+   "code": "return JSON.stringify({ ok: true, step: 'done', href, email, code });"
+  },
+  {
+   "line": 66,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+   "code": "return r;"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

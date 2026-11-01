@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "fc931522-46c7-414c-ae10-f66d5f004dcd",
+  "name": "get_top_n_results",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "n": {
+   "text": "{{n}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const { n = 10 } = params;\n  return new Promise((resolve) => {\n    const symbolRows = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]'));\n    const topSymbols = symbolRows.slice(0, n).map(row => {\n      const symbol = row.textContent.split(/\\\\s+/)[0];\n      return symbol;\n    }).filter(s => s && s.length > 0 && s.length <= 10);\n    resolve({ success: true, count: topSymbols.length, symbols: topSymbols });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

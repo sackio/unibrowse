@@ -1,0 +1,96 @@
+{
+ "macro": {
+  "id": "b4138cf0-c74e-4689-93bc-3add1132b8d5",
+  "name": "restore_from_backup",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "backup_type": {
+   "text": "{{backup_type}}"
+  },
+  "backup_data": {
+   "text": "{{backup_data}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "menu",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "restore",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 23
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "restore",
+   "_line": 34
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 36
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (menuBtn) menuBtn.click();"
+  },
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) typeSelect.click();"
+  },
+  {
+   "line": 34,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (restoreBtn) restoreBtn.click();"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (restoreOption) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

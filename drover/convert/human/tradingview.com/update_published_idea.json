@@ -1,0 +1,82 @@
+{
+ "macro": {
+  "id": "3ebbc485-1761-4271-a54c-3077d846d8d0",
+  "name": "update_published_idea",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "idea_title": {
+   "text": "{{idea_title}}"
+  },
+  "new_title": {
+   "text": "{{new_title}}"
+  },
+  "new_description": {
+   "text": "{{new_description}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "_line": 23
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{new_title}}",
+   "_line": 23
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 28
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 41
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 43
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (titleInput) {"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (new_title) {"
+  },
+  {
+   "line": 41,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (saveBtn) saveBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

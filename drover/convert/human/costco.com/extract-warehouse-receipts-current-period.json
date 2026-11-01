@@ -1,0 +1,70 @@
+{
+ "macro": {
+  "id": "0c14d6a3-3b54-4556-bfdf-2e6bfe7f70fe",
+  "name": "extract-warehouse-receipts-current-period",
+  "site": "costco.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "maxOrders": {
+   "text": "{{maxOrders}}"
+  },
+  "delayMs": {
+   "text": "{{delayMs}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Close$",
+   "_line": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 62
+  }
+ ],
+ "flags": [
+  {
+   "line": 11,
+   "kind": "loop",
+   "note": "map over \"[data-bi-tc*=\"View Receipt\"]\": converted for ONE element",
+   "code": "const headerRows = [...document.querySelectorAll('[data-bi-tc*=\"View Receipt\"]')].map(b => {"
+  },
+  {
+   "line": 13,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (row) -- read them with sense/eval in the live run",
+   "code": "return row ? row.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) : '';"
+  },
+  {
+   "line": 60,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (closeBtn) closeBtn.click();"
+  },
+  {
+   "line": 16,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "for (let i = 0; i < N; i++) {"
+  },
+  {
+   "line": 65,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
+   "code": "return { count: results.length, trips: results };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

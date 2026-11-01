@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "7fde418a-922e-4b22-af8b-4cd331f0ea5b",
+  "name": "google_shopping_sort_by_total_price",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "maxResults": {
+   "text": "{{maxResults}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const maxResults = params.maxResults || 20;\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      \n      productElements.forEach((el, idx) => {\n        if (idx >= maxResults) return;\n        \n        const title = el.querySelector(\"h3\")?.innerText || \"\";\n        const priceText = el.querySelector(\"[aria-label*='price']\")?.innerText || \"$0\";\n        const price = parseFloat(priceText.match(/[\\d.]+/)?.[0]) || 0;\n        const shippingText = el.innerText.includes(\"Free shipping\") ? \"Free shipping\" : \"Unknown\";\n        const shippingCost = shippingText === \"Free shipping\" ? 0 : 0;\n        const totalPrice = price + shippingCost;\n        const merchant = el.querySelector(\"[data-merchant]\")?.innerText || \"\";\n        \n        products.push({\n          position: idx + 1,\n          title,\n          price,\n          shippingCost,\n          totalPrice,\n          merchant,\n          priceDisplay: `$${price.toFixed(2)}`,\n          shippingDisplay: shippingText,\n          totalDisplay: `$${totalPrice.toFixed(2)}`\n        });\n      });\n      \n      products.sort((a, b) => a.totalPrice - b.totalPrice);\n      \n      return { success: true, action: \"google_shopping_sort_by_total_price\", count: products.length, totalProductsFound: productElements.length, productsWithKnownTotal: products.length, productsWithUnknownTotal: 0, products, message: `Sorted ${products.length} products by total price` };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

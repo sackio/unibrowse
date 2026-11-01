@@ -1,0 +1,118 @@
+{
+ "macro": {
+  "id": "2d5f6de4-6c26-4349-924a-d1ed40d0ca87",
+  "name": "add_indicator_to_chart",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "indicator_type": {
+   "text": "{{indicator_type}}"
+  },
+  "parameters": {
+   "text": "{{parameters}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "add indicator",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 10
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{indicator_type}}",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 13
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"]",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 16
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "_line": 21
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{value}}",
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "add",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 29
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (option) option.click();"
+  },
+  {
+   "line": 21,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "paramInput.value = value;"
+  },
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (paramInput) {"
+  },
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 5,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

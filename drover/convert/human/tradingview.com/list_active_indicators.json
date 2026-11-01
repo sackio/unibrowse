@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "dbfbc01d-c71f-4b49-80c6-e1f8815bb99c",
+  "name": "list_active_indicators",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  return new Promise((resolve) => {\n    const indicatorItems = Array.from(document.querySelectorAll('[class*=\"indicator\"], [data-testid*=\"indicator\"]'));\n    const indicators = indicatorItems.map(el => el.textContent.trim()).filter(t => t.length > 0);\n    resolve({ success: true, count: indicators.length, indicators: indicators });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

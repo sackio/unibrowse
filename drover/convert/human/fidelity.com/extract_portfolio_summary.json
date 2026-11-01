@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "3f89cdb9-6d6e-4eb8-b267-01dffcc5da4c",
+  "name": "extract_portfolio_summary",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const totalValue = document.querySelector(\"[class*='total-value'], [class*='portfolio-value']\")?.innerText || \"$0.00\";\n  const totalGains = document.querySelector(\"[class*='total-gain'], [class*='gain-loss']\")?.innerText || \"+$0.00\";\n  const totalGainsPercent = document.querySelector(\"[class*='total-gain-percent'], [class*='percent']\")?.innerText?.match(/([-+]?\\d+\\.?\\d*%)/)?.[1] || \"0.00%\";\n  const changeToday = document.querySelector(\"[data-period='day']\")?.innerText?.match(/([-+]\\$[\\d,.]+)/)?.[1] || \"+$0.00\";\n  const changeTodayPercent = document.querySelector(\"[data-period='day']\")?.innerText?.match(/([-+]\\d+\\.?\\d*%)/)?.[1] || \"0.00%\";\n  \n  const holdingsByType = {\n    stocks: { count: 0, value: \"$0.00\", percentage: \"0%\" },\n    funds: { count: 0, value: \"$0.00\", percentage: \"0%\" }\n  };\n  \n  const stockElements = document.querySelectorAll(\"[data-type='stock'], [class*='stock-row']\");\n  const fundElements = document.querySelectorAll(\"[data-type='fund'], [class*='fund-row']\");\n  \n  holdingsByType.stocks.count = stockElements.length;\n  holdingsByType.funds.count = fundElements.length;\n  \n  const topPositions = [];\n  document.querySelectorAll(\"[class*='top-holding'], [class*='position-row']\").forEach((el, idx) => {\n    if (idx < 5) {\n      const symbol = el.querySelector(\"[class*='symbol']\")?.innerText || \"\";\n      const name = el.querySelector(\"[class*='name']\")?.innerText || \"\";\n      const value = el.querySelector(\"[class*='value']\")?.innerText?.match(/\\$[\\d,.]+/)?.[0] || \"$0.00\";\n      const percentage = el.querySelector(\"[class*='percentage']\")?.innerText?.match(/[\\d.]+%/)?.[0] || \"0%\";\n      \n      if (symbol && value) {\n        topPositions.push({ symbol, name, value, percentage });\n      }\n    }\n  });\n  \n  return { success: true, timestamp: new Date().toISOString(), summary: { totalValue, totalGains, totalGainsPercent, changeToday, changeTodayPercent }, holdingsByType, topPositions };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

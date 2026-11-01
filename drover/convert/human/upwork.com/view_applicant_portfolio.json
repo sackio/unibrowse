@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "709c6e79-f68f-45da-a2c2-6ae937c16521",
+  "name": "view_applicant_portfolio",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "applicantName": {
+   "text": "{{applicantName}}"
+  },
+  "openNewTab": {
+   "text": "{{openNewTab}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\n(params = {}) => {\n  const { applicantName = '', openNewTab = false } = params;\n  \n  // Find the applicant row by name\n  const applicantRows = document.querySelectorAll('[data-test*=\"ProposalRow\"], [class*=\"ProposalRow\"]');\n  let portfolioUrl = null;\n  \n  for (const row of applicantRows) {\n    const nameEl = row.querySelector('[data-test*=\"name\"], a[href*=\"/freelancers/\"]');\n    if (nameEl?.textContent?.includes(applicantName)) {\n      portfolioUrl = nameEl?.href;\n      break;\n    }\n  }\n  \n  // If not found, try direct search\n  if (!portfolioUrl) {\n    const allLinks = document.querySelectorAll('a[href*=\"/freelancers/\"]');\n    for (const link of allLinks) {\n      if (link.textContent?.includes(applicantName)) {\n        portfolioUrl = link.href;\n        break;\n      }\n    }\n  }\n  \n  if (portfolioUrl && openNewTab) {\n    window.open(portfolioUrl, '_blank');\n  }\n  \n  return {\n    success: !!portfolioUrl,\n    action: \"view_portfolio\",\n    applicantName: applicantName,\n    portfolioUrl: portfolioUrl || 'Not found',\n    message: portfolioUrl ? 'Portfolio URL retrieved' : 'Applicant not found'\n  };\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

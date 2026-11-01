@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "1e2c4e40-429b-4226-a9b8-7221f0768955",
+  "name": "partner_program_snapshot",
+  "site": "*",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "failed",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 1,
+   "kind": "not-a-function",
+   "note": "macro code is not a function expression"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

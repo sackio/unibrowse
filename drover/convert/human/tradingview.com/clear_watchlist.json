@@ -1,0 +1,80 @@
+{
+ "macro": {
+  "id": "44cf3b64-4b18-4422-9de6-ea304accd0f8",
+  "name": "clear_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "confirm": {
+   "text": "{{confirm}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "select all",
+   "_line": 5
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 6
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "delete",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "confirm",
+   "_line": 13
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  }
+ ],
+ "flags": [
+  {
+   "line": 5,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (selectAllBtn) selectAllBtn.click();"
+  },
+  {
+   "line": 13,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 11,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirm) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

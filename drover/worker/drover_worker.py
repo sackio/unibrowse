@@ -2261,7 +2261,12 @@ def job_serve(b, port, outdir):
                     if attempt < 2:
                         hands.click(target_loc)
                     else:                                 # keyboard path: focus, then Space/Enter
-                        b.eval("(e => e && e.focus())(%s)" % el(target_loc))
+                        # ⛔ Only if the page confirms the target HAS focus: a key with
+                        # focus anywhere else (the omnibox, the page body) acts on
+                        # the wrong thing -- a Return in the omnibox navigates away.
+                        if not b.eval("(e => { if (!e) return false; e.focus(); return document.hasFocus() && document.activeElement === e; })(%s)" % el(target_loc)):
+                            tries.append({"attempt": attempt, "skip": "keyboard path: target would not take focus"})
+                            continue
                         xdo("key", "--clearmodifiers", "space" if how == "check" else "Return")
                 elif how == "type":
                     hands.click(loc)
@@ -2397,6 +2402,11 @@ def job_serve(b, port, outdir):
             return act(c)
         if op == "dismiss":
             return dismiss()
+        if op == "geometry":
+            ready()
+            return {"calibrated": [hands.dx, hands.dy], "geometry": hands.geometry(),
+                    "window": b.send("Browser.getWindowForTarget", {}),
+                    "viewport": b.eval("[innerWidth, innerHeight, outerWidth, outerHeight, devicePixelRatio]")}
         if op == "key":
             xdo("key", "--clearmodifiers", c["key"]); time.sleep(c.get("after", 0.5))
             return {"ok": True}

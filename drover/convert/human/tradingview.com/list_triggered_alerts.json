@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "423f2a2d-6abb-436b-a8f7-8737663215e6",
+  "name": "list_triggered_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "[role=\"tab\"], button",
+   "text": "history",
+   "_line": 7
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 9
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (historyTab) historyTab.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

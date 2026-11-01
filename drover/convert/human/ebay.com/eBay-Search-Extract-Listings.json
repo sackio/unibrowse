@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "51464fe0-2bfe-4a3d-a055-3dc596339076",
+  "name": "eBay Search & Extract Listings",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "sortOrder": {
+   "text": "{{sortOrder}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.ebay.com/sch/i.html?_nkw={{expr}}&_sop={{sortOrder}}&LH_BIN=1&LH_ItemCondition=4",
+   "_line": 4
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,84 @@
+{
+ "macro": {
+  "id": "18f5a5c6-6ec6-4aba-8316-c0fe4fadd1a3",
+  "name": "add_idea_to_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "idea_title": {
+   "text": "{{idea_title}}"
+  },
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 21
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "watchlist",
+   "_line": 24
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 26
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "_line": 30
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 32
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "add",
+   "_line": 36
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 38
+  }
+ ],
+ "flags": [
+  {
+   "line": 24,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (addOption) addOption.click();"
+  },
+  {
+   "line": 30,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (watchlistSelect) watchlistSelect.click();"
+  },
+  {
+   "line": 36,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

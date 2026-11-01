@@ -1,0 +1,43 @@
+{
+ "macro": {
+  "id": "89a7ed50-63d7-47c1-9925-21f9de37fa4d",
+  "name": "groundnews_toggle_bias_view",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "viewMode": {
+   "text": "{{viewMode}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n          success: true,\n          viewMode: viewMode,\n          message: 'Toggled to ' + viewMode + ' view'\n        })",
+   "as": "result",
+   "_line": 24
+  },
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        message: 'Toggled view mode'\n      })",
+   "as": "result",
+   "_line": 34
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "c225ea28-5083-413e-856d-8d6952698ab1",
+  "name": "list_active_alerts",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  return new Promise((resolve) => {\n    // Find alerts container\n    const alertsContainer = document.querySelector('[data-testid*=\"alerts\"], [class*=\"alerts\"]') || \n      Array.from(document.querySelectorAll('div')).find(el => el.textContent.toLowerCase().includes('active alerts'));\n    \n    if (!alertsContainer) return resolve({ success: false, error: 'Alerts container not found', alerts: [] });\n    \n    // Extract all active alerts\n    const alertElements = Array.from(alertsContainer.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li, div[class*=\"item\"]'));\n    const alerts = alertElements.map(el => ({\n      name: el.querySelector('[class*=\"name\"], span:first-child')?.textContent || el.textContent.split('\\n')[0],\n      symbol: el.textContent.match(/[A-Z]{1,5}/) ? el.textContent.match(/[A-Z]{1,5}/)[0] : 'Unknown',\n      status: el.textContent.toLowerCase().includes('triggered') ? 'triggered' : 'active'\n    })).filter(a => a.name?.length > 0);\n    \n    resolve({ success: true, alerts, count: alerts.length });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

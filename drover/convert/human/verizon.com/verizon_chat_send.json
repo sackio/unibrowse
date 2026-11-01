@@ -1,0 +1,66 @@
+{
+ "macro": {
+  "id": "80f525ad-65f5-4f46-9694-e63a6dce21b7",
+  "name": "verizon_chat_send",
+  "site": "verizon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "click",
+   "sel": "[aria-label=\"Open Verizon Chat Assistant\"]",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 4,
+   "_line": 6
+  },
+  {
+   "do": "focus",
+   "sel": "textarea",
+   "_line": 14
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 16
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Send message$",
+   "_line": 19
+  }
+ ],
+ "flags": [
+  {
+   "line": 6,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (tray) { tray.click(); await sleep(4000); }"
+  },
+  {
+   "line": 4,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!f || !f.offsetParent) {"
+  },
+  {
+   "line": 24,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (reply, t) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, sent: params.message, reply: reply.slice(0, 4000), humanAgent: /Verizon Agent/.test(t) };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

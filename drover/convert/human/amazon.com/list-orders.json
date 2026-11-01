@@ -1,0 +1,55 @@
+{
+ "macro": {
+  "id": "1a7660af-eba4-46ed-b353-5b4715653404",
+  "name": "list-orders",
+  "site": "amazon.com",
+  "version": "1.0.3",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "page": {
+   "text": "{{page}}"
+  },
+  "search": {
+   "text": "{{search}}"
+  },
+  "time_filter": {
+   "text": "{{time_filter}}"
+  },
+  "legal_entity": {
+   "text": "{{legal_entity}}"
+  },
+  "raw": {
+   "text": "{{raw}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 35,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const resp = await fetch('/ab/your-orders/orderHistory', {"
+  },
+  {
+   "line": 57,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (ordersById, id) -- read them with sense/eval in the live run",
+   "code": "return ordersById.get(id);"
+  },
+  {
+   "line": 131,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (totalOrders, orders, isSearchMode) -- read them with sense/eval in the live run",
+   "code": "return { totalOrders, page, count: orders.length, mode: isSearchMode ? 'search' : 'card', orders };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,40 @@
+{
+ "macro": {
+  "id": "4e389971-39b8-40de-b39b-a17625e98558",
+  "name": "ebay_navigate_pages",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "action": {
+   "text": "{{action}}"
+  },
+  "pageNumber": {
+   "text": "{{pageNumber}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": ".s-pagination .pagination__next:not(.pagination__next--disabled), .pagination .pagination__next:not(.pagination__next--disabled)",
+   "_line": 92
+  }
+ ],
+ "flags": [
+  {
+   "line": 94,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (currentPage, targetPage, totalPages) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

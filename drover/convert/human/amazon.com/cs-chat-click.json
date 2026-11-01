@@ -1,0 +1,32 @@
+{
+ "macro": {
+  "id": "17fc9f3d-24da-4356-9a51-340ecca8df3b",
+  "name": "cs-chat-click",
+  "site": "amazon.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 71,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (pick, csai, available) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, clicked: pick.label, index: pick.index, csai, available };"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

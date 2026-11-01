@@ -1,0 +1,55 @@
+{
+ "macro": {
+  "id": "fa2224c5-5776-4e8b-87c6-c1a8c76c9562",
+  "name": "get-thread",
+  "site": "groups.google.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "thread_id": {
+   "text": "{{thread_id}}"
+  },
+  "group_email": {
+   "text": "{{group_email}}"
+  },
+  "max_messages": {
+   "text": "{{max_messages}}"
+  },
+  "include_html": {
+   "text": "{{include_html}}"
+  },
+  "raw": {
+   "text": "{{raw}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 58,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const resp = await fetch(url, {"
+  },
+  {
+   "line": 38,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (inner) -- read them with sense/eval in the live run",
+   "code": "return JSON.parse(inner);"
+  },
+  {
+   "line": 113,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (stripHtml, messages, groupSlug) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

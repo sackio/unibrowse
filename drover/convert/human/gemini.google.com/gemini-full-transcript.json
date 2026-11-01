@@ -1,0 +1,58 @@
+{
+ "macro": {
+  "id": "8b44c1d7-5735-4e95-bc34-ea39cd73327a",
+  "name": "gemini-full-transcript",
+  "site": "gemini.google.com",
+  "version": "1.0.4",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "settleMs": {
+   "text": "{{settleMs}}"
+  },
+  "stableRounds": {
+   "text": "{{stableRounds}}"
+  },
+  "maxRounds": {
+   "text": "{{maxRounds}}"
+  },
+  "filename": {
+   "text": "{{filename}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 5.1,
+   "_line": 52
+  }
+ ],
+ "flags": [
+  {
+   "line": 51,
+   "kind": "write-dom",
+   "note": "script sets .scrollTop on an element -- no human equivalent",
+   "code": "sc.scrollTop = Math.min(1500, sc.scrollHeight);   // TRAP 2: jog down first"
+  },
+  {
+   "line": 53,
+   "kind": "write-dom",
+   "note": "script sets .scrollTop on an element -- no human equivalent",
+   "code": "sc.scrollTop = 0;"
+  },
+  {
+   "line": 169,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (converged, stableRounds, maxRounds, turns) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 2
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

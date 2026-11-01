@@ -1,0 +1,96 @@
+{
+ "macro": {
+  "id": "a00fbd4c-7e08-4f94-8b22-acab67f3a840",
+  "name": "save_screener",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "screener_name": {
+   "text": "{{screener_name}}"
+  },
+  "overwrite": {
+   "text": "{{overwrite}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "save",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{screener_name}}",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 17
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "overwrite",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 24
+  }
+ ],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (overwriteBtn) overwriteBtn.click();"
+  },
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (overwrite) {"
+  },
+  {
+   "line": 16,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 5,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "6dbd9ae8-5319-4ec3-b509-c3cfede54a8c",
+  "name": "groundnews_get_story_count",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      // Count story cards\n      const storyCards = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"]');\n      const visibleStories = Array.from(storyCards).filter(el => {\n        const rect = el.getBoundingClientRect();\n        return rect.height > 0 && rect.width > 0;\n      });\n\n      // Try to get total count from page\n      const pageText = document.body.textContent;\n      const totalMatch = pageText.match(new RegExp('(\\\\d+)\\\\s+(?:total\\\\s+)?stories'));\n\n      return {\n        success: true,\n        visibleStories: visibleStories.length,\n        totalAvailable: totalMatch ? parseInt(totalMatch[1]) : visibleStories.length\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

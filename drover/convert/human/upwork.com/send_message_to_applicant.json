@@ -1,0 +1,138 @@
+{
+ "macro": {
+  "id": "9dd7048f-ff42-4555-98b5-ae1f16ac0fb1",
+  "name": "send_message_to_applicant",
+  "site": "upwork.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "recipientName": {
+   "text": "{{recipientName}}"
+  },
+  "subject": {
+   "text": "{{subject}}"
+  },
+  "message": {
+   "text": "{{message}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 17
+  },
+  {
+   "do": "click",
+   "sel": "[placeholder*=\"recipient\"], [placeholder*=\"To:\"], input[aria-label*=\"recipient\"]",
+   "_line": 20
+  },
+  {
+   "do": "type",
+   "sel": "[placeholder*=\"recipient\"], [placeholder*=\"To:\"], input[aria-label*=\"recipient\"]",
+   "text": "{{recipientName}}",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 22
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], .option-item",
+   "_line": 25
+  },
+  {
+   "do": "click",
+   "sel": "[placeholder*=\"Subject\"], input[aria-label*=\"Subject\"]",
+   "_line": 33
+  },
+  {
+   "do": "type",
+   "sel": "[placeholder*=\"Subject\"], input[aria-label*=\"Subject\"]",
+   "text": "{{subject}}",
+   "_line": 33
+  },
+  {
+   "do": "focus",
+   "sel": "[contenteditable=\"true\"], textarea[placeholder*=\"Message\"], textarea[aria-label*=\"Message\"]",
+   "_line": 40
+  },
+  {
+   "do": "wait",
+   "seconds": 0.1,
+   "_line": 58
+  },
+  {
+   "do": "click",
+   "sel": "[contenteditable=\"true\"], textarea[placeholder*=\"Message\"], textarea[aria-label*=\"Message\"]",
+   "_line": 45
+  },
+  {
+   "do": "type",
+   "sel": "[contenteditable=\"true\"], textarea[placeholder*=\"Message\"], textarea[aria-label*=\"Message\"]",
+   "text": "{{message}}",
+   "_line": 45
+  }
+ ],
+ "flags": [
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (firstOption) firstOption.click();"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (recipientField && params.recipientName) {"
+  },
+  {
+   "line": 32,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (subjectField) {"
+  },
+  {
+   "line": 30,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (params.subject) {"
+  },
+  {
+   "line": 44,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (charIndex < params.message.length) {"
+  },
+  {
+   "line": 49,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  },
+  {
+   "line": 39,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (messageInput) {"
+  },
+  {
+   "line": 62,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 5,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

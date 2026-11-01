@@ -1,0 +1,67 @@
+{
+ "macro": {
+  "id": "885e9cd6-d667-4bc3-8d3b-c960caec8970",
+  "name": "fetch_full_portfolio_api",
+  "site": "fidelity.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "lotPageSize": {
+   "env": "P_LOTPAGESIZE"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 24,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const res = await fetch(url, {"
+  },
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
+   "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
+  },
+  {
+   "line": 24,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const res = await fetch(url, {"
+  },
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
+   "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
+  },
+  {
+   "line": 96,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (positions) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "return m ? m[1] : null;"
+  },
+  {
+   "line": 196,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, grandTotal) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 2
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

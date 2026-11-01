@@ -1,0 +1,62 @@
+{
+ "macro": {
+  "id": "2ae4a2ad-c4de-45f5-af62-41cbe03207ea",
+  "name": "order-refund-status",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.amazon.com/gp/css/order-details?orderID={{expr}}",
+   "_line": 3
+  },
+  {
+   "do": "wait",
+   "seconds": 1.8,
+   "_line": 4
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('#orderDetails')||document.body).innerText",
+   "as": "result",
+   "_line": 5
+  }
+ ],
+ "flags": [
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+  },
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+  },
+  {
+   "line": 7,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+  },
+  {
+   "line": 22,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (orderID, grandTotal, refundTotal, rewardsPoints) -- read them with sense/eval in the live run",
+   "code": "return { orderID, grandTotal, refundTotal, rewardsPoints, paymentAmex, statuses, verdict };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

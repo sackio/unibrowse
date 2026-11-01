@@ -1,0 +1,68 @@
+{
+ "macro": {
+  "id": "6233a25b-b18e-4eba-bcb8-35761b870308",
+  "name": "Download MA Crash Data by Year",
+  "site": "geo-massdot.opendata.arcgis.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "year": {
+   "text": "{{year}}"
+  },
+  "format": {
+   "text": "{{format}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "calcite-button",
+   "_line": 43
+  },
+  {
+   "do": "wait",
+   "seconds": 30,
+   "_line": 58
+  }
+ ],
+ "flags": [
+  {
+   "line": 39,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (downloadButton) {"
+  },
+  {
+   "line": 36,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (targetItem && targetItem.shadowRoot) {"
+  },
+  {
+   "line": 33,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (items.length > formatIndex) {"
+  },
+  {
+   "line": 30,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (downloadList && downloadList.shadowRoot) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

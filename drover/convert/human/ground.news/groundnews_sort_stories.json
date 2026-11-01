@@ -1,0 +1,43 @@
+{
+ "macro": {
+  "id": "27f14c14-0c23-443c-8664-18cb952f7b09",
+  "name": "groundnews_sort_stories",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "sortBy": {
+   "text": "{{sortBy}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n        success: true,\n        sortOrder: sortBy,\n        message: 'Sorted by ' + sortBy\n      })",
+   "as": "result",
+   "_line": 44
+  }
+ ],
+ "flags": [
+  {
+   "line": 35,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (searchTexts, text) -- read them with sense/eval in the live run",
+   "code": "return searchTexts.some(searchText => text.includes(searchText));"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

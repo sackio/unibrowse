@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "b8e0aa08-30c5-42c6-b15b-c20acad8b3f1",
+  "name": "extract-search-results",
+  "site": "homedepot.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const limit = params.limit || 20;\n  const results = [];\n\n  // Try Apollo state first (most reliable)\n  const state = window.__APOLLO_STATE__;\n  if (state) {\n    const products = Object.values(state).filter(v =>\n      v && v.__typename === 'Product' && v.identifiers && v.pricing\n    );\n    if (products.length > 0) {\n      return products.slice(0, limit).map(p => ({\n        brand: p.identifiers?.brandName || '',\n        name: p.identifiers?.productLabel || '',\n        model: p.identifiers?.modelNumber || '',\n        price: p.pricing?.value || p.pricing?.original?.value || null,\n        rating: p.reviews?.ratingsReviews?.averageRating || null,\n        reviews: p.reviews?.ratingsReviews?.totalReviews || null,\n        url: p.identifiers?.canonicalUrl ? 'https://www.homedepot.com' + p.identifiers.canonicalUrl : null\n      }));\n    }\n  }\n\n  // Fallback: DOM scraping\n  const items = document.querySelectorAll('[data-testid=\"product-pod\"], .plp-pod, [class*=\"product-pod\"]');\n  if (items.length > 0) {\n    items.forEach((item, i) => {\n      if (i >= limit) return;\n      const name = item.querySelector('[class*=\"product-title\"], [class*=\"productTitle\"]')?.innerText?.trim() || '';\n      const price = item.querySelector('[class*=\"price\"]')?.innerText?.trim() || '';\n      const rating = item.querySelector('[class*=\"rating\"], [aria-label*=\"out of\"]')?.getAttribute('aria-label') || '';\n      const link = item.querySelector('a[href*=\"/p/\"]')?.href || '';\n      results.push({ name, price, rating, url: link });\n    });\n    return results;\n  }\n\n  // Last resort: text extraction from visible body\n  const body = document.body.innerText;\n  const lines = body.split('\\n').filter(l => l.trim());\n  const priceRe = /\\$[\\d,]+\\.?\\d*/;\n  const found = [];\n  lines.forEach((line, i) => {\n    if (priceRe.test(line) && lines[i-1] && lines[i-1].length > 10) {\n      found.push({ name: lines[i-1].trim(), price: line.trim() });\n    }\n  });\n  return found.slice(0, limit);\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

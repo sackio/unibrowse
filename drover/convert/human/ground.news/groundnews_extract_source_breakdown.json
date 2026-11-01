@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "fefd81ff-9259-4113-b96a-cd4a4477c5a5",
+  "name": "groundnews_extract_source_breakdown",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      // Find sources section\n      const sourcesSection = Array.from(document.querySelectorAll('section, div')).find(el =>\n        el.textContent.includes('Sources') || el.textContent.includes('Coverage')\n      );\n\n      if (!sourcesSection) {\n        return { success: false, error: 'Sources section not found' };\n      }\n\n      // Helper: Determine bias from context\n      const determineBias = (element) => {\n        const text = element.textContent.toLowerCase();\n        if (text.includes('left')) return 'left';\n        if (text.includes('right')) return 'right';\n        if (text.includes('center')) return 'center';\n        return 'unknown';\n      };\n\n      // Find all source links\n      const sourceLinks = Array.from(sourcesSection.querySelectorAll('a[href*=\"http\"]')).filter(el =>\n        !el.href.includes('ground.news')\n      );\n\n      const sourcesByBias = {\n        left: [],\n        center: [],\n        right: [],\n        counts: { left: 0, center: 0, right: 0 }\n      };\n\n      sourceLinks.forEach(link => {\n        const parent = link.closest('[class*=\"left\"], [class*=\"center\"], [class*=\"right\"]') || link.parentElement;\n        const bias = determineBias(parent);\n\n        const sourceData = {\n          outlet: link.textContent.trim(),\n          url: link.href\n        };\n\n        if (bias === 'left') {\n          sourcesByBias.left.push(sourceData);\n          sourcesByBias.counts.left++;\n        } else if (bias === 'right') {\n          sourcesByBias.right.push(sourceData);\n          sourcesByBias.counts.right++;\n        } else if (bias === 'center') {\n          sourcesByBias.center.push(sourceData);\n          sourcesByBias.counts.center++;\n        }\n      });\n\n      return {\n        success: true,\n        sources: sourcesByBias\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

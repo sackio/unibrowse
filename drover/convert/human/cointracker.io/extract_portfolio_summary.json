@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "d08892fe-c0bf-40b7-bdf4-95c4b5926ed9",
+  "name": "extract_portfolio_summary",
+  "site": "cointracker.io",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const timestamp = new Date().toISOString();\n  \n  // Extract total portfolio value and weekly change\n  const totalValueElements = document.querySelectorAll('[class*=\"total\"], [class*=\"balance\"], [class*=\"portfolio-value\"]');\n  let totalValue = 'Unknown';\n  let pastWeekChange = 'Unknown';\n  \n  totalValueElements.forEach(el => {\n    const text = el.textContent.trim();\n    if (text.match(/^\\$[\\d,]+\\.\\d{2}$/)) {\n      totalValue = text;\n    }\n    if (text.match(/\\$[\\d,]+\\.\\d{2}\\s*\\([+-]?\\d+\\.?\\d*%\\)/)) {\n      pastWeekChange = text;\n    }\n  });\n  \n  // Extract performance metrics (unrealized return and cost basis)\n  let unrealizedReturn = 'Unknown';\n  let costBasis = 'Unknown';\n  \n  const performanceElements = document.querySelectorAll('[class*=\"performance\"], [class*=\"return\"], [class*=\"gain\"]');\n  performanceElements.forEach(el => {\n    const text = el.textContent.trim();\n    if (text.match(/\\$[\\d,]+\\.\\d{2}\\s*\\([+-]?\\d+\\.?\\d*%\\)/)) {\n      if (!unrealizedReturn || unrealizedReturn === 'Unknown') {\n        unrealizedReturn = text;\n      }\n    }\n    if (text.match(/Cost Basis:\\s*\\$[\\d,]+\\.\\d{2}/i)) {\n      costBasis = text.replace(/Cost Basis:\\s*/i, '').trim();\n    }\n  });\n  \n  // Extract tax summary (by year)\n  const taxSummary = [];\n  const taxElements = document.querySelectorAll('[class*=\"tax\"], [class*=\"gains\"], [class*=\"income\"]');\n  \n  // Try to find tax table or summary section\n  const taxSections = document.querySelectorAll('[class*=\"tax-summary\"], [class*=\"tax-report\"], table');\n  taxSections.forEach(section => {\n    const rows = section.querySelectorAll('tr, [role=\"row\"]');\n    rows.forEach((row, idx) => {\n      const cells = row.querySelectorAll('td, th, [role=\"cell\"]');\n      if (cells.length >= 3) {\n        const yearMatch = cells[0]?.textContent.match(/\\d{4}/);\n        if (yearMatch) {\n          const year = yearMatch[0];\n          const gains = cells[1]?.textContent.trim() || '$0';\n          const income = cells[2]?.textContent.trim() || '$0';\n          \n          taxSummary.push({\n            year: year,\n            gains: gains,\n            income: income\n          });\n        }\n      }\n    });\n  });\n  \n  // If no tax summary found, create empty array with current year\n  if (taxSummary.length === 0) {\n    const currentYear = new Date().getFullYear().toString();\n    taxSummary.push({\n      year: currentYear,\n      gains: '$0',\n      income: '$0'\n    });\n  }\n  \n  return {\n    success: true,\n    timestamp: timestamp,\n    portfolio: {\n      totalValue: totalValue,\n      pastWeekChange: pastWeekChange\n    },\n    performance: {\n      unrealizedReturn: unrealizedReturn,\n      costBasis: costBasis\n    },\n    taxSummary: taxSummary,\n    message: `Extracted portfolio summary: ${totalValue}`\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

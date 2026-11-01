@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "7c231866-d5c7-418a-848c-103285d27248",
+  "name": "amazon_get_product_images",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const images = [];\n      const imageElements = document.querySelectorAll(\"img[data-a-dynamic-image]\");\n      \n      imageElements.forEach(img => {\n        try {\n          const dynamicData = JSON.parse(img.getAttribute('data-a-dynamic-image'));\n          Object.entries(dynamicData).forEach(([url, dimensions]) => {\n            images.push({\n              thumbnail: url,\n              large: url.replace(/_SL.*_\\./, '_SL1500_.'),\n              alt: img.getAttribute('alt') || \"\",\n              width: dimensions[0],\n              height: dimensions[1]\n            });\n          });\n        } catch (e) {\n          const src = img.src;\n          if (src) images.push({ thumbnail: src, large: src, alt: img.getAttribute('alt') || \"\" });\n        }\n      });\n      \n      return { images: images.slice(0, 12), totalImages: images.length };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

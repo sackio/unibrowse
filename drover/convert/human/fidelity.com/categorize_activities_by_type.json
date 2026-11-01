@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "2def518e-f546-4562-8098-2704f48bde82",
+  "name": "categorize_activities_by_type",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "detailLevel": {
+   "text": "{{detailLevel}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const detailLevel = params.detailLevel || \"detailed\";\n  \n  const activities = [];\n  const activityRows = document.querySelectorAll(\"tbody tr, [class*='activity-row']\");\n  \n  activityRows.forEach((el) => {\n    const date = el.querySelector(\"[class*='date']\")?.innerText || \"\";\n    const description = el.querySelector(\"[class*='description']\")?.innerText || \"\";\n    const amount = el.querySelector(\"[class*='amount']\")?.innerText || \"\";\n    \n    if (date && description) {\n      activities.push({ date, description, amount });\n    }\n  });\n  \n  const byType = {\n    dividends: { count: 0, total: \"$0.00\", activities: [] },\n    purchases: { count: 0, total: \"$0.00\", activities: [] },\n    sales: { count: 0, total: \"$0.00\", activities: [] },\n    deposits: { count: 0, total: \"$0.00\", activities: [] },\n    withdrawals: { count: 0, total: \"$0.00\", activities: [] }\n  };\n  \n  activities.forEach(a => {\n    if (a.description.includes(\"Dividend\")) {\n      byType.dividends.count++;\n      byType.dividends.activities.push(a);\n    } else if (a.description.includes(\"Bought\") || a.description.includes(\"Purchased\")) {\n      byType.purchases.count++;\n      byType.purchases.activities.push(a);\n    } else if (a.description.includes(\"Sold\") || a.description.includes(\"Sale\")) {\n      byType.sales.count++;\n      byType.sales.activities.push(a);\n    } else if (a.description.includes(\"Deposit\") || a.description.includes(\"Transfer in\")) {\n      byType.deposits.count++;\n      byType.deposits.activities.push(a);\n    } else if (a.description.includes(\"Withdrawal\") || a.description.includes(\"Transfer out\")) {\n      byType.withdrawals.count++;\n      byType.withdrawals.activities.push(a);\n    }\n  });\n  \n  Object.keys(byType).forEach(type => {\n    const total = byType[type].activities.reduce((sum, a) => {\n      const amount = parseFloat(a.amount.replace(/[$,]/g, '')) || 0;\n      return sum + amount;\n    }, 0);\n    byType[type].total = \"$\" + total.toFixed(2);\n    \n    if (detailLevel === \"summary\") {\n      byType[type].activities = [];\n    }\n  });\n  \n  return { success: true, totalActivities: activities.length, timestamp: new Date().toISOString(), byType };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

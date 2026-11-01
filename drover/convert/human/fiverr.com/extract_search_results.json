@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "471edaa9-8f97-493b-93b0-062f479f1d39",
+  "name": "extract_search_results",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const cards = Array.from(document.querySelectorAll('[data-gig-id]'));\n  const cleanUrl = h => h ? ('https://www.fiverr.com' + h.split('?')[0]) : null;\n  const parse = (card) => {\n    const gigId = (card.getAttribute('data-gig-id') || '').split('_')[0];\n    const links = Array.from(card.querySelectorAll('a[href^=\"/\"]')).map(a => a.getAttribute('href'));\n    const profileHref = links.find(h => /source=gig_cards/.test(h));\n    const gigHref = links.find(h => /context_referrer=search/.test(h));\n    const seller = profileHref ? profileHref.split('?')[0].replace(/^\\//,'') : null;\n    const lines = (card.innerText || '').split('\\n').map(s => s.trim()).filter(Boolean);\n    const title = (lines.find(l => /^i will /i.test(l)) || '').trim() || null;\n    const level = lines.find(l => /^(Level \\d|Top Rated( Seller)?|Vetted Pro|Pro|New Seller|Fiverr's Choice)/i.test(l)) || null;\n    const ratingLine = lines.find(l => /^\\d(\\.\\d)?$/.test(l));\n    const rating = ratingLine ? parseFloat(ratingLine) : null;\n    const revLine = lines.find(l => /^\\(\\s*[\\d,]+\\s*\\)$/.test(l));\n    const reviews = revLine ? parseInt(revLine.replace(/[^\\d]/g, '')) : null;\n    const priceLine = lines.find(l => /(From\\s*)?[$\u00a3\u20ac]\\s?[\\d,]+/.test(l));\n    const currency = priceLine ? (priceLine.match(/[$\u00a3\u20ac]/) || ['$'])[0] : null;\n    const price = priceLine ? parseInt((priceLine.match(/[\\d,]+/) || ['0'])[0].replace(/,/g, '')) : null;\n    const badges = lines.filter(l => /Fiverr's Choice|Offers video consultations|Recurring plans|Vetted Pro|Pro\\b/i.test(l));\n    return { gigId, seller, title, level, rating, reviews, price, currency, url: cleanUrl(gigHref), badges };\n  };\n  const seen = new Set();\n  const gigs = [];\n  for (const card of cards) {\n    const r = parse(card);\n    if (!r.title || !r.gigId || seen.has(r.gigId)) continue;\n    seen.add(r.gigId);\n    gigs.push(r);\n  }\n  const totalResults = ((document.body.innerText || '').match(/([\\d,]+\\+?)\\s*results/) || [])[1] || null;\n  const query = (new URLSearchParams(location.search)).get('query') || null;\n  return { query, totalResults, count: gigs.length, gigs };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

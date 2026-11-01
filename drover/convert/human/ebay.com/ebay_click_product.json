@@ -1,0 +1,49 @@
+{
+ "macro": {
+  "id": "b6e35e36-fcc0-4c7a-b765-6d8b35ff8adb",
+  "name": "ebay_click_product",
+  "site": "ebay.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "position": {
+   "text": "{{position}}"
+  },
+  "titleMatch": {
+   "text": "{{titleMatch}}"
+  },
+  "includeSponsored": {
+   "text": "{{includeSponsored}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 65
+  }
+ ],
+ "flags": [
+  {
+   "line": 19,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (badge) -- read them with sense/eval in the live run",
+   "code": "return !(badge && badge.textContent.trim() === 'SPONSORED');"
+  },
+  {
+   "line": 67,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (itemId, title, link, products) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "a6db0073-0155-4a67-bf44-8e088f63d5af",
+  "name": "ebay_extract_seller_store_items",
+  "site": "ebay.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "failed",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 44,
+   "kind": "parse-error",
+   "note": "Unexpected token (44:0)"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

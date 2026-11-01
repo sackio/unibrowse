@@ -1,0 +1,71 @@
+{
+ "macro": {
+  "id": "f70fb51b-0191-4e98-9413-0c76f6f6e93e",
+  "name": "save_drawing_template",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "template_name": {
+   "text": "{{template_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "save drawing",
+   "_line": 9
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 11
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 14
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{template_name}}",
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 18
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 19
+  }
+ ],
+ "flags": [
+  {
+   "line": 13,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 18,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,56 @@
+{
+ "macro": {
+  "id": "5d049c7d-766a-4489-b416-d2c9b34201aa",
+  "name": "claude-redeem-magic-link",
+  "site": "claude.ai",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 12,
+   "_line": 29
+  }
+ ],
+ "flags": [
+  {
+   "line": 15,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+   "code": "return m ? m[1] : null;"
+  },
+  {
+   "line": 39,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (code, gateSeen, gateClicks) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, code, signedInHere: true, gateSeen, gateClicks, path: location.pathname,"
+  },
+  {
+   "line": 42,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (code, gateSeen, gateClicks, signIn) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, code, signedInHere: false, gateSeen, gateClicks, path: location.pathname,"
+  },
+  {
+   "line": 53,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (gateSeen, gateClicks, txt, waitMs) -- read them with sense/eval in the live run",
+   "code": "return { ok: false, error: 'timeout', gateSeen, gateClicks, len: txt().length,"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,121 @@
+{
+ "macro": {
+  "id": "a7825270-113d-4b96-9e27-bc4d3cdfc89c",
+  "name": "alexa-chat-send",
+  "site": "amazon.com",
+  "version": "1.0.5",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 87
+  },
+  {
+   "do": "type",
+   "text": "{{value}}",
+   "_line": 88
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.25,
+   "_line": 97
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "[0,0,innerWidth,innerHeight,devicePixelRatio]",
+   "ox": "{{x}}",
+   "oyf": "{{y}}",
+   "_line": 107
+  },
+  {
+   "do": "wait",
+   "seconds": 0.7,
+   "_line": 108
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  },
+  {
+   "do": "press",
+   "key": "Return",
+   "_line": 113
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 119
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.parse(r))",
+   "as": "result",
+   "_line": 10
+  }
+ ],
+ "flags": [
+  {
+   "line": 14,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
+   "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
+  },
+  {
+   "line": 14,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
+   "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
+  },
+  {
+   "line": 87,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(cx, cy);"
+  },
+  {
+   "line": 107,
+   "kind": "coords",
+   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+   "code": "await ctx.realisticClick(num(sub.x), num(sub.y));"
+  },
+  {
+   "line": 112,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (post && post.present && post.ready && post.inputValue === sub.inputValue) {"
+  },
+  {
+   "line": 133,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (after, before, message, reply) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 4,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,201 @@
+{
+ "macro": {
+  "id": "3bc48284-f5cb-4d86-8f06-063579ccb8b6",
+  "name": "ecobee_login_full",
+  "site": "ecobee.com",
+  "version": "1.0.4",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "timeout_ms": {
+   "text": "{{timeout_ms}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "nav",
+   "url": "https://www.ecobee.com/en-us/",
+   "_line": 130
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 65
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 65
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 65
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 65
+  },
+  {
+   "do": "eval",
+   "js": "(ctx.evaluate(fn, args))",
+   "as": "result",
+   "_line": 28
+  }
+ ],
+ "flags": [
+  {
+   "line": 125,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; return out; }"
+  },
+  {
+   "line": 68,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return s;"
+  },
+  {
+   "line": 132,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
+  },
+  {
+   "line": 129,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!s.signInLink) {"
+  },
+  {
+   "line": 127,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (s.host !== 'auth.ecobee.com') {"
+  },
+  {
+   "line": 68,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return s;"
+  },
+  {
+   "line": 147,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
+  },
+  {
+   "line": 68,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return s;"
+  },
+  {
+   "line": 164,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s.onPortal) { out.ok = true; out.step = 'login'; out.source = 'login'; out.at = s.href; return out; }"
+  },
+  {
+   "line": 68,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+   "code": "return s;"
+  },
+  {
+   "line": 175,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+   "code": "if (s && s.onPortal) { out.ok = true; out.source = 'login'; return out; }"
+  },
+  {
+   "line": 182,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (fail, s) -- read them with sense/eval in the live run",
+   "code": "return fail('portal', (s && s.formError) ? s.formError : 'timeout waiting for the consumerportal', s);"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 13,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

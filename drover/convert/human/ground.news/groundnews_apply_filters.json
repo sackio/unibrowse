@@ -1,0 +1,61 @@
+{
+ "macro": {
+  "id": "a9b41178-92eb-49c8-9cee-f8951b3f8135",
+  "name": "groundnews_apply_filters",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "filters": {
+   "text": "{{filters}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "a, button",
+   "_line": 32
+  }
+ ],
+ "flags": [
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (topicLink) {"
+  },
+  {
+   "line": 12,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filters.topic) {"
+  },
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (regionLink) {"
+  },
+  {
+   "line": 26,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filters.region) {"
+  },
+  {
+   "line": 58,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (appliedFilters, errors) -- read them with sense/eval in the live run",
+   "code": "return {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

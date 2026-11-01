@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "6e0d7cd3-634d-4378-ad99-d369fe07fea8",
+  "name": "groundnews_extract_blindspot_feed",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "blindspotType": {
+   "text": "{{blindspotType}}"
+  },
+  "limit": {
+   "text": "{{limit}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { blindspotType = 'all', limit = 10 } = params;\n\n      // Helper: Detect blindspot type from coverage\n      const detectBlindspotType = (text) => {\n        // \"Low coverage from Left Sources\" -> right_blindspot (only right covers it)\n        // \"Low coverage from Right Sources\" -> left_blindspot (only left covers it)\n        if (text.includes('Low coverage from Left')) return 'right_blindspot';\n        if (text.includes('Low coverage from Right')) return 'left_blindspot';\n\n        // Parse percentages\n        const leftMatch = text.match(new RegExp('L(?:eft)?\\\\s*(\\\\d+)%'));\n        const rightMatch = text.match(new RegExp('R(?:ight)?\\\\s*(\\\\d+)%'));\n\n        const left = leftMatch ? parseInt(leftMatch[1]) : 0;\n        const right = rightMatch ? parseInt(rightMatch[1]) : 0;\n\n        if (left < 30 && right > 60) return 'right_blindspot';\n        if (right < 30 && left > 60) return 'left_blindspot';\n\n        return 'balanced';\n      };\n\n      // Find blindspot stories\n      const storyCards = Array.from(\n        document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]')\n      ).filter(el => {\n        const text = el.textContent;\n        return text.includes('Low coverage from') || detectBlindspotType(text) !== 'balanced';\n      });\n\n      if (storyCards.length === 0) {\n        return { success: false, error: 'No blindspot stories found' };\n      }\n\n      const blindspots = storyCards.slice(0, limit).map((card, index) => {\n        const text = card.textContent;\n        const blindspot = detectBlindspotType(text);\n\n        // Filter by type if specified\n        if (blindspotType !== 'all' && blindspot !== blindspotType) {\n          return null;\n        }\n\n        const headline = (\n          card.querySelector('h1, h2, h3, h4, [class*=\"headline\"]')?.textContent || ''\n        ).trim();\n\n        const sourceMatch = text.match(new RegExp('(\\\\d+)\\\\s+sources?'));\n        const leftMatch = text.match(new RegExp('L(?:eft)?\\\\s*(\\\\d+)%'));\n        const centerMatch = text.match(new RegExp('C(?:enter)?\\\\s*(\\\\d+)%'));\n        const rightMatch = text.match(new RegExp('R(?:ight)?\\\\s*(\\\\d+)%'));\n\n        return {\n          position: index + 1,\n          headline: headline,\n          blindspotType: blindspot,\n          coverage: {\n            left: leftMatch ? parseInt(leftMatch[1]) : 0,\n            center: centerMatch ? parseInt(centerMatch[1]) : 0,\n            right: rightMatch ? parseInt(rightMatch[1]) : 0\n          },\n          sourceCount: sourceMatch ? parseInt(sourceMatch[1]) : 0\n        };\n      }).filter(story => story !== null && story.headline.length > 0);\n\n      return {\n        success: true,\n        blindspots: blindspots,\n        count: blindspots.length,\n        filter: blindspotType\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

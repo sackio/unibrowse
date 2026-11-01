@@ -1,0 +1,38 @@
+{
+ "macro": {
+  "id": "8ea72367-0c70-4904-b550-873074cc9c96",
+  "name": "google_shopping_apply_sort",
+  "site": "shopping.google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  },
+  {
+   "do": "eval",
+   "js": "({ success: true, previousSort: \"relevance\", newSort: params.sortBy, message: `Changed sort from 'relevance' to '${params.sortBy}'` })",
+   "as": "result",
+   "_line": 18
+  }
+ ],
+ "flags": [
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

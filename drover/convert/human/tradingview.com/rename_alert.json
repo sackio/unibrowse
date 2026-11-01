@@ -1,0 +1,84 @@
+{
+ "macro": {
+  "id": "f61afbaf-e053-4cb0-b553-0c6a550bf87f",
+  "name": "rename_alert",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "current_name": {
+   "text": "{{current_name}}"
+  },
+  "new_name": {
+   "text": "{{new_name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 14
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "rename",
+   "_line": 20
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 22
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "_line": 28
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{new_name}}",
+   "_line": 28
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 31
+  },
+  {
+   "do": "press",
+   "key": "Return",
+   "sel": "input",
+   "_line": 32
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 33
+  }
+ ],
+ "flags": [
+  {
+   "line": 27,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 19,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (renameOption) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

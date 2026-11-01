@@ -1,0 +1,108 @@
+{
+ "macro": {
+  "id": "fc0f8d4f-d725-4899-bb3e-a1eae8b767bc",
+  "name": "apply_alert_template",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "template_name": {
+   "text": "{{template_name}}"
+  },
+  "symbol": {
+   "text": "{{symbol}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "template",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"], div[class*=\"template\"]",
+   "_line": 16
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 18
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "symbol",
+   "_line": 24
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{symbol}}",
+   "_line": 24
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 29
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "apply",
+   "_line": 32
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 34
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (templatesBtn) templatesBtn.click();"
+  },
+  {
+   "line": 23,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (symbolInput) {"
+  },
+  {
+   "line": 20,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (symbol) {"
+  },
+  {
+   "line": 32,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (applyBtn) applyBtn.click();"
+  },
+  {
+   "line": 15,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (template) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

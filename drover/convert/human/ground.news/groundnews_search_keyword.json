@@ -1,0 +1,65 @@
+{
+ "macro": {
+  "id": "8952c770-d459-4ae3-8083-7e62c2ed9e4e",
+  "name": "groundnews_search_keyword",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  },
+  "filters": {
+   "text": "{{filters}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "({\n          success: true,\n          query: query,\n          appliedFilters: filters,\n          message: 'Search submitted'\n        })",
+   "as": "result",
+   "_line": 31
+  },
+  {
+   "do": "press",
+   "key": "Return",
+   "sel": "form",
+   "_line": 42
+  },
+  {
+   "do": "eval",
+   "js": "({\n          success: true,\n          query: query,\n          appliedFilters: filters,\n          method: 'form-submit'\n        })",
+   "as": "result",
+   "_line": 43
+  },
+  {
+   "do": "eval",
+   "js": "({ success: false, error: 'Could not submit search' })",
+   "as": "result",
+   "_line": 51
+  }
+ ],
+ "flags": [
+  {
+   "line": 42,
+   "kind": "submit",
+   "note": "form.submit() mapped to Return in the form -- confirm the page submits on Enter",
+   "code": "form.submit();"
+  },
+  {
+   "line": 41,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (form) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 3,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

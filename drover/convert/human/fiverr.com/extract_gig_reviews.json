@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "becf413f-b9bf-49f9-a890-f6dfa0a18623",
+  "name": "extract_gig_reviews",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const bt = document.body.innerText;\n  const ri = bt.search(/reviews for this Gig/i);\n  if (ri < 0) return { error: 'no reviews section (scroll down first)' };\n  const block = bt.slice(ri, ri + 14000);\n  const bd = {};\n  ['5','4','3','2','1'].forEach(s => { const m = block.match(new RegExp(s + ' Stars?\\\\s*\\\\(([\\\\d,]+)\\\\)')); bd[s+'star'] = m ? parseInt(m[1].replace(/,/g,'')) : null; });\n  const countries = 'United States|United Kingdom|India|Pakistan|Bangladesh|Germany|Canada|Australia|Nigeria|Netherlands|France|Spain|Brazil|Israel|Philippines|Egypt|Guatemala|Italy|Sweden|Ireland|Switzerland|United Arab Emirates|Saudi Arabia|Singapore|Mexico|Poland|Belgium|Norway|Denmark|Austria|New Zealand|South Africa|Turkey|Portugal|Romania|Kenya|Finland|Japan|China|Indonesia|Vietnam|Ukraine|Greece|Czechia|Hungary|Colombia|Argentina|Chile';\n  const chunks = block.split(/Helpful\\?/).slice(0, -1);\n  const reviews = chunks.map(c => {\n    const country = (c.match(new RegExp('\\\\b(' + countries + ')\\\\b')) || [])[1] || null;\n    const rating = (c.match(/\\n\\s*([1-5])\\s*\\n/) || [])[1];\n    const price = (c.match(/(Up to \\$[\\d,]+|\\$[\\d,]+-\\$[\\d,]+|\\$[\\d,]+\\+)/) || [])[1] || null;\n    const timeAgo = (c.match(/(\\d+ (?:day|week|month|year)s? ago|a (?:day|week|month|year) ago)/) || [])[0] || null;\n    const lines = c.split('\\n').map(s=>s.trim()).filter(Boolean);\n    const text = lines.filter(l => l.length > 15 && !/Repeat Client|Price|Duration|Helpful/.test(l) && !new RegExp('^(' + countries + ')$').test(l)).sort((a,b)=>b.length-a.length)[0] || null;\n    return { country, rating: rating ? parseInt(rating) : null, price, timeAgo, text: text ? text.slice(0,180) : null };\n  }).filter(r => r.country || r.text);\n  const buyerCountries = {};\n  reviews.forEach(r => { if (r.country) buyerCountries[r.country] = (buyerCountries[r.country]||0)+1; });\n  return { ratingBreakdown: bd, sampleCount: reviews.length, buyerCountries, reviews: reviews.slice(0, 12) };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

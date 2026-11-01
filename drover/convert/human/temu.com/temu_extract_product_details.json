@@ -1,0 +1,36 @@
+{
+ "macro": {
+  "id": "1ffc64cf-8ae4-4ae9-8a74-a3bf43cca93e",
+  "name": "temu_extract_product_details",
+  "site": "temu.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "extractSpecs": {
+   "text": "{{extractSpecs}}"
+  },
+  "extractImages": {
+   "text": "{{extractImages}}"
+  },
+  "extractVariants": {
+   "text": "{{extractVariants}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const { extractSpecs = true, extractImages = true, extractVariants = true } = params;\n  \n  const result = {\n    success: false,\n    product: {},\n    error: null\n  };\n  \n  try {\n    const product = {\n      id: null,\n      title: null,\n      description: null,\n      pricing: {},\n      specifications: {},\n      variants: [],\n      rating: {},\n      images: [],\n      availability: {},\n      flashSale: null\n    };\n    \n    const idMatch = window.location.href.match(/goods_id=([a-z0-9]+)/i) || window.location.href.match(/\\/(\\w+)\\.html/);\n    if (idMatch) product.id = idMatch[1];\n    \n    const h1 = document.querySelector('h1');\n    if (h1) product.title = h1.textContent.trim();\n    \n    const priceElements = Array.from(document.querySelectorAll('*')).filter(el => \n      /^\\$\\d+\\.?\\d*$/.test(el.textContent.trim()) && el.children.length === 0\n    );\n    if (priceElements.length > 0) {\n      const priceText = priceElements[0].textContent.trim();\n      const priceMatch = priceText.match(/\\$?([\\d,]+\\.?\\d*)/);\n      if (priceMatch) {\n        product.pricing.current = parseFloat(priceMatch[1].replace(/,/g, ''));\n        product.pricing.currency = 'USD';\n      }\n    }\n    \n    const ratingElements = document.querySelectorAll('[class*=\"star\"], [class*=\"rating\"], [aria-label*=\"star\"]');\n    for (const el of ratingElements) {\n      const ariaLabel = el.getAttribute('aria-label');\n      if (ariaLabel) {\n        const match = ariaLabel.match(/([\\d.]+)/);\n        if (match) {\n          product.rating.average = parseFloat(match[1]);\n          break;\n        }\n      }\n    }\n    \n    const reviewElements = Array.from(document.querySelectorAll('*')).filter(el =>\n      /\\d[\\d,]*\\s*review/i.test(el.textContent) && el.children.length < 3\n    );\n    if (reviewElements.length > 0) {\n      const match = reviewElements[0].textContent.match(/([\\d,]+)\\s*review/i);\n      if (match) {\n        product.rating.count = parseInt(match[1].replace(/,/g, ''), 10);\n      }\n    }\n    \n    if (extractImages) {\n      const images = document.querySelectorAll('img[src]');\n      for (const img of images) {\n        if (img.src && img.src.length > 0 && !img.src.includes('icon') && !img.src.includes('logo')) {\n          product.images.push({\n            url: img.src,\n            alt: img.alt || ''\n          });\n        }\n      }\n      product.images = product.images.filter((img, idx, self) =>\n        self.findIndex(i => i.url === img.url) === idx\n      ).slice(0, 10);\n    }\n    \n    const flashElements = Array.from(document.querySelectorAll('*')).filter(el =>\n      /flash|lightning|countdown/i.test(el.className)\n    );\n    if (flashElements.length > 0) {\n      product.flashSale = {\n        active: true,\n        text: flashElements[0].textContent.trim()\n      };\n    }\n    \n    result.success = true;\n    result.product = product;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

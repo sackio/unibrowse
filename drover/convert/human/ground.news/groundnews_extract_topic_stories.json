@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "542e97fb-df35-47fa-858d-b83741b86c4e",
+  "name": "groundnews_extract_topic_stories",
+  "site": "ground.news",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "topic": {
+   "text": "{{topic}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { topic } = params;\n\n      if (!topic || topic.trim().length === 0) {\n        return { success: false, error: 'Topic is required' };\n      }\n\n      // Check if we're on a topic page\n      const pageTitle = document.title || '';\n      const pageText = document.body.textContent;\n\n      if (!pageTitle.toLowerCase().includes(topic.toLowerCase()) &&\n          !pageText.includes(topic)) {\n        return {\n          success: false,\n          error: 'Not on topic page for: ' + topic + '. Navigate to topic first.'\n        };\n      }\n\n      // Extract stories\n      const storyCards = Array.from(\n        document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"]')\n      ).filter(el => el.textContent.length > 50);\n\n      if (storyCards.length === 0) {\n        return { success: false, error: 'No stories found for topic' };\n      }\n\n      const stories = storyCards.map((card, index) => {\n        const headline = (card.querySelector('h1, h2, h3, h4, [class*=\"headline\"]')?.textContent || '').trim();\n        const link = card.querySelector('a') || card;\n        const url = link.href || '';\n\n        return {\n          position: index + 1,\n          headline: headline,\n          url: url\n        };\n      }).filter(story => story.headline.length > 0);\n\n      return {\n        success: true,\n        topic: topic,\n        stories: stories,\n        count: stories.length\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

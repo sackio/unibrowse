@@ -1,0 +1,76 @@
+{
+ "macro": {
+  "id": "d15a6124-b9f4-4532-99ad-2bb0124d6572",
+  "name": "fiverr_gig_deep_dive",
+  "site": "fiverr.com",
+  "version": "1.0.0",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "{{expr}}",
+   "_line": 7
+  },
+  {
+   "do": "eval",
+   "js": "(!!document.querySelector('h1'))",
+   "as": "result",
+   "_line": 11
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 13
+  },
+  {
+   "do": "eval",
+   "js": "(!!document.querySelector('#px-captcha') || /human touch|PXCR|press\\s*&\\s*hold/i.test((document.body && document.body.innerText) || ''))",
+   "as": "result",
+   "_line": 16
+  },
+  {
+   "do": "scroll",
+   "notches": -7,
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.4,
+   "_line": 21
+  },
+  {
+   "do": "scroll",
+   "notches": -3,
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 22
+  }
+ ],
+ "flags": [
+  {
+   "line": 24,
+   "kind": "nested-macro",
+   "note": "calls macro ? -- convert it separately and splice its steps here",
+   "code": "await ctx.executeMacro(RESET, {});"
+  },
+  {
+   "line": 25,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (EXTRACT) -- read them with sense/eval in the live run",
+   "code": "return await ctx.executeMacro(EXTRACT, {});"
+  }
+ ],
+ "stats": {
+  "humanWrites": 1,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

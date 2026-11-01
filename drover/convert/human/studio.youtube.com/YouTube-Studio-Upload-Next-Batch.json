@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "92d83c20-24c7-4aef-9f69-f717fe3d1be3",
+  "name": "YouTube Studio Upload Next Batch",
+  "site": "studio.youtube.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "batchSize": {
+   "text": "{{batchSize}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const batchSize = params?.batchSize || parseInt(localStorage.getItem('ytUploadBatchSize') || '5');\n  const queue = JSON.parse(localStorage.getItem('ytUploadQueue') || '[]');\n\n  if (queue.length === 0) {\n    return { done: true, message: 'All videos uploaded! Queue is empty.' };\n  }\n\n  const batch = queue.slice(0, batchSize);\n  const filenames = batch.map(p => p.split('/').pop());\n\n  // Remove existing overlay\n  const old = document.getElementById('__yt_upload_overlay');\n  if (old) old.remove();\n\n  // Create floating overlay\n  const div = document.createElement('div');\n  div.id = '__yt_upload_overlay';\n  div.style.cssText = `\n    position: fixed; top: 20px; right: 20px; z-index: 999999;\n    background: #1a1a2e; color: #e0e0e0; border: 2px solid #4CAF50;\n    border-radius: 10px; padding: 16px 20px; font-family: monospace;\n    font-size: 13px; max-width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);\n  `;\n\n  div.innerHTML = `\n    <div style=\"font-size:15px;font-weight:bold;color:#4CAF50;margin-bottom:10px;\">\n      \ud83d\udce4 Next ${batch.length} to upload (${queue.length} remaining)\n    </div>\n    <div style=\"margin-bottom:12px;\">\n      Navigate to: <code style=\"color:#FFD700\">/mnt/db/curator/yt_upload_queue/</code>\n    </div>\n    ${filenames.map((f,i) => `<div style=\"padding:3px 0;color:#90CAF9;\">\n      ${i+1}. ${f}\n    </div>`).join('')}\n    <div style=\"margin-top:12px;font-size:11px;color:#888;\">\n      After uploading, run macro again for next batch.<br>\n      Completed videos are auto-removed from queue by monitor.\n    </div>\n    <button onclick=\"document.getElementById('__yt_upload_overlay').remove()\"\n      style=\"margin-top:10px;background:#333;color:#fff;border:1px solid #555;\n      padding:4px 12px;border-radius:4px;cursor:pointer;font-size:12px;\">\n      Dismiss\n    </button>\n  `;\n  document.body.appendChild(div);\n\n  return {\n    batch: filenames,\n    queueRemaining: queue.length,\n    dir: '/mnt/db/curator/yt_upload_queue/',\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

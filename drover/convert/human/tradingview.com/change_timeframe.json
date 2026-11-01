@@ -1,0 +1,53 @@
+{
+ "macro": {
+  "id": "385fcb67-86f1-4148-b5fe-988a264bbfa0",
+  "name": "change_timeframe",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "timeframe": {
+   "text": "{{timeframe}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"], button",
+   "text": "timeframe",
+   "_line": 6
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 7
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"]",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 11
+  }
+ ],
+ "flags": [
+  {
+   "line": 9,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (option) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "21407afa-889c-4af6-9a37-b6e642cfc0ab",
+  "name": "remove_symbols_bulk",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "symbols": {
+   "text": "{{symbols}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 20,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (removeSymbols) -- read them with sense/eval in the live run",
+   "code": "return removeSymbols();"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "f1e092fc-e594-4435-9a73-0d4dc9087141",
+  "name": "generate_account_summary_report",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  const includePreviousDay = params.includePreviousDay !== false;\n  const includeMonthly = params.includeMonthly !== false;\n  const includeYearly = params.includeYearly !== false;\n  \n  const totalBalance = document.querySelector(\"[class*='total'], [class*='portfolio-value']\")?.innerText || \"$0.00\";\n  const totalGains = document.querySelector(\"[class*='total-gain'], [class*='gain']\")?.innerText || \"+$0.00\";\n  const totalGainsPercent = document.querySelector(\"[class*='total-gain-percent'], [class*='percent']\")?.innerText?.match(/([-+]?\\d+\\.?\\d*%)/)?.[1] || \"0.00%\";\n  \n  const byTimeframe = {};\n  \n  if (includePreviousDay) {\n    byTimeframe.previousDay = {\n      change: document.querySelector(\"[data-period='day']\")?.innerText?.match(/([-+]\\$[\\d,.]+)/)?.[1] || \"+$0.00\",\n      changePercent: document.querySelector(\"[data-period='day']\")?.innerText?.match(/([-+]\\d+\\.?\\d*%)/)?.[1] || \"0.00%\"\n    };\n  }\n  \n  if (includeMonthly) {\n    byTimeframe.monthToDate = {\n      change: document.querySelector(\"[data-period='month']\")?.innerText?.match(/([-+]\\$[\\d,.]+)/)?.[1] || \"+$0.00\",\n      changePercent: document.querySelector(\"[data-period='month']\")?.innerText?.match(/([-+]\\d+\\.?\\d*%)/)?.[1] || \"0.00%\"\n    };\n  }\n  \n  if (includeYearly) {\n    byTimeframe.yearToDate = {\n      change: document.querySelector(\"[data-period='year']\")?.innerText?.match(/([-+]\\$[\\d,.]+)/)?.[1] || totalGains,\n      changePercent: document.querySelector(\"[data-period='year']\")?.innerText?.match(/([-+]\\d+\\.?\\d*%)/)?.[1] || totalGainsPercent\n    };\n  }\n  \n  const accountElements = document.querySelectorAll(\"[class*='account-row'], li[role='option']\");\n  const accountBreakdown = [];\n  \n  accountElements.forEach((el) => {\n    const type = el.getAttribute('data-type') || \"\";\n    const number = el.getAttribute('data-account-number') || \"\";\n    const balance = el.querySelector(\"[class*='balance']\")?.innerText || \"\";\n    if (type && number && balance) {\n      const totalVal = parseFloat(balance.replace(/[$,]/g, '')) || 0;\n      const totalAll = parseFloat(totalBalance.replace(/[$,]/g, '')) || 1;\n      const percentage = ((totalVal / totalAll) * 100).toFixed(1) + \"%\";\n      accountBreakdown.push({ type, number, balance, percentage });\n    }\n  });\n  \n  return { success: true, reportDate: new Date().toISOString(), summary: { totalBalance, totalGains, totalGainsPercent, accountCount: accountBreakdown.length }, byTimeframe, accountBreakdown };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

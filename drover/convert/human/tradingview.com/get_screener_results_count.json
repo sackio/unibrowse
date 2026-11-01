@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "182392bb-c89a-48de-aea5-107ead15de0a",
+  "name": "get_screener_results_count",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n  return new Promise((resolve) => {\n    const countElement = Array.from(document.querySelectorAll('*')).find(el => el.textContent.match(/\\d+\\s*result/i));\n    if (!countElement) return resolve({ success: false, error: 'Result count not found' });\n    const match = countElement.textContent.match(/(\\d+)/);\n    const count = match ? parseInt(match[1]) : 0;\n    resolve({ success: true, result_count: count });\n  });\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

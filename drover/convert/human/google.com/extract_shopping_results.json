@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "049facde-1e16-4aee-b47c-3af85706631c",
+  "name": "extract_shopping_results",
+  "site": "google.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(\n(params) => {\n  const limit = params.limit || 20;\n  const products = [];\n  \n  // Google Shopping uses different selectors for product listings\n  const productElements = document.querySelectorAll('[data-docid], [data-offer-id], [jsaction*=\"shopping\"]');\n  \n  for (let i = 0; i < Math.min(productElements.length, limit); i++) {\n    const elem = productElements[i];\n    const container = elem.closest('[data-docid]') || elem;\n    \n    try {\n      const titleElem = container.querySelector('[aria-label], h3, h4, [role=\"heading\"]');\n      const priceElem = container.querySelector('[aria-label*=\"$\"], span:not([aria-hidden=\"true\"])');\n      const storeElem = container.querySelector('[data-merchant-name], [data-store]');\n      const linkElem = container.querySelector('a[href]');\n      \n      const title = titleElem?.textContent?.trim() || titleElem?.getAttribute('aria-label') || '';\n      const priceText = priceElem?.textContent?.trim() || '';\n      const price = priceText.match(/\\$?([\\d,]+\\.?\\d*)/)?.[1] || 'N/A';\n      const store = storeElem?.textContent?.trim() || storeElem?.getAttribute('data-merchant-name') || 'Unknown';\n      const link = linkElem?.href || '';\n      \n      if (title && price !== 'N/A') {\n        products.push({\n          title,\n          price,\n          store,\n          link\n        });\n      }\n    } catch (e) {\n      continue;\n    }\n  }\n  \n  return products;\n}\n)({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

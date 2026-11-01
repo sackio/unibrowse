@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "782e4db5-f2c1-4155-83cc-a3a6f1709ed8",
+  "name": "ebay_extract_search_results",
+  "site": "ebay.com",
+  "version": "1.0.2",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "includeShipping": {
+   "env": "P_INCLUDESHIPPING"
+  },
+  "calculateTotalPrice": {
+   "text": "{{calculateTotalPrice}}"
+  },
+  "includeSponsored": {
+   "text": "{{includeSponsored}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { limit = 60, includeShipping = true, calculateTotalPrice = true, includeSponsored = false } = params;\n\n      // Helper to parse price text\n      const parsePrice = (text) => {\n        if (!text) return null;\n        const match = text.match(new RegExp('\\\\$?([\\\\d,]+\\\\.?\\\\d*)'));\n        return match ? parseFloat(match[1].replace(/,/g, '')) : null;\n      };\n\n      // Find all product cards\n      const productCards = Array.from(document.querySelectorAll('.srp-results li.s-card'));\n\n      if (productCards.length === 0) {\n        return {\n          success: false,\n          error: 'No products found',\n          products: []\n        };\n      }\n\n      const products = [];\n      const seen = new Set();\n\n      for (const card of productCards) {\n        if (products.length >= limit) break;\n\n        // Check if sponsored (look for actual sponsored badge, not just text)\n        const sponsoredBadge = card.querySelector('.s-item__title-tag');\n        const isSponsored = sponsoredBadge && sponsoredBadge.textContent.trim() === 'SPONSORED';\n        if (!includeSponsored && isSponsored) continue;\n\n        // Extract data\n        const link = card.querySelector('a');\n        const itemId = card.dataset.listingid ||\n                      link?.href.match(/\\/itm\\/(\\d+)/)?.[1];\n\n        // Skip duplicates\n        if (!itemId || seen.has(itemId)) continue;\n        seen.add(itemId);\n\n        const title = card.querySelector('.s-card__title')?.textContent.trim() || '';\n        const priceText = card.querySelector('[class*=\"s-card__price\"]')?.textContent || '';\n        const price = parsePrice(priceText);\n\n        // Shipping\n        let shippingCost = null;\n        let freeShipping = false;\n        if (includeShipping) {\n          const shipText = card.textContent;\n          if (shipText.includes('Free shipping') || shipText.includes('Free delivery')) {\n            freeShipping = true;\n            shippingCost = 0;\n          } else {\n            const shipMatch = shipText.match(/\\+\\$([\\d,]+\\.\\d{2})\\s+(shipping|delivery)/i);\n            if (shipMatch) {\n              shippingCost = parseFloat(shipMatch[1].replace(/,/g, ''));\n            }\n          }\n        }\n\n        // Total price\n        const totalPrice = calculateTotalPrice && price && shippingCost !== null ?\n          price + shippingCost : null;\n\n        // Condition (if visible in listing)\n        const conditionText = card.textContent.match(/(New|Used|Refurbished|Pre-Owned|Open box|For parts)/i);\n        const condition = conditionText ? conditionText[0] : null;\n\n        // Auction vs Buy It Now\n        const isBuyItNow = card.textContent.includes('Buy It Now');\n        const isAuction = card.textContent.includes('bid') || card.textContent.includes('Auction');\n        const bidCount = card.textContent.match(/(\\d+)\\s+bids?/i);\n\n        // Time left (for auctions)\n        const timeLeftMatch = card.textContent.match(/(\\d+[dhms]\\s*)+/i);\n        const timeLeft = timeLeftMatch ? timeLeftMatch[0] : null;\n\n        // Seller (if visible)\n        const sellerMatch = card.textContent.match(/from\\s+([^\\n]+)/i);\n        const seller = sellerMatch ? sellerMatch[1].trim() : null;\n\n        products.push({\n          itemId: itemId,\n          title: title,\n          price: price,\n          priceText: priceText,\n          shippingCost: shippingCost,\n          freeShipping: freeShipping,\n          totalPrice: totalPrice,\n          condition: condition,\n          listingType: isBuyItNow && isAuction ? 'both' :\n                      isBuyItNow ? 'buyItNow' :\n                      isAuction ? 'auction' : 'unknown',\n          bidCount: bidCount ? parseInt(bidCount[1]) : null,\n          timeLeft: timeLeft,\n          seller: seller,\n          sponsored: isSponsored,\n          url: link?.href || null\n        });\n      }\n\n      return {\n        success: true,\n        totalExtracted: products.length,\n        products: products,\n        hasMore: productCards.length > products.length\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

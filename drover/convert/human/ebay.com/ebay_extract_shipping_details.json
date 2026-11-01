@@ -1,0 +1,30 @@
+{
+ "macro": {
+  "id": "53b4bac4-700f-4eb4-aac3-54f56dc87899",
+  "name": "ebay_extract_shipping_details",
+  "site": "ebay.com",
+  "version": "1.0.5",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {
+  "includeInternational": {
+   "text": "{{includeInternational}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "eval",
+   "js": "((params) => {\n      const { includeInternational = false } = params;\n\n      const parsePrice = (text) => {\n        if (!text) return null;\n        const match = text.match(new RegExp('\\\\$?([\\\\d,]+\\\\.?\\\\d*)'));\n        return match ? parseFloat(match[1].replace(/,/g, '')) : null;\n      };\n\n      // Find all label-value sections\n      const labelValueSections = Array.from(document.querySelectorAll('.ux-labels-values'));\n\n      // Find the shipping section by looking for \"Shipping\" label\n      let shippingText = '';\n      for (const section of labelValueSections) {\n        const sectionText = section.textContent;\n        if (sectionText.includes('Shipping') || sectionText.includes('Delivery')) {\n          shippingText = sectionText;\n          break;\n        }\n      }\n\n      // Fallback to searching whole page\n      if (!shippingText) {\n        shippingText = document.body.textContent;\n      }\n\n      // Shipping cost\n      let shippingCost = null;\n      let isFreeShipping = false;\n\n      if (shippingText.toLowerCase().includes('free') &&\n          (shippingText.toLowerCase().includes('shipping') ||\n           shippingText.toLowerCase().includes('delivery'))) {\n        isFreeShipping = true;\n        shippingCost = 0;\n      } else {\n        const costMatch = shippingText.match(new RegExp('shipping[:\\\\s]+\\\\$?([\\\\d,]+\\\\.?\\\\d*)', 'i')) ||\n                         shippingText.match(new RegExp('delivery[:\\\\s]+\\\\$?([\\\\d,]+\\\\.?\\\\d*)', 'i')) ||\n                         shippingText.match(new RegExp('\\\\$([\\\\d,]+\\\\.\\\\d{2})\\\\s*shipping', 'i'));\n        if (costMatch) {\n          shippingCost = parseFloat(costMatch[1].replace(/,/g, ''));\n        }\n      }\n\n      // Shipping service\n      const servicMatch = shippingText.match(/(FedEx|UPS|USPS|DHL)[\\s\\w]*(2\\s*Day|Ground|Express|Priority|First\\s*Class|Standard)?/i);\n      const shippingService = servicMatch ? servicMatch[0].trim() : null;\n\n      // Delivery estimate - look for patterns like \"2-3 day delivery\"\n      const deliveryMatch = shippingText.match(/delivery\\s*(?:in|by|between)?\\s*(\\d+[-\\s]?\\d*)\\s*(?:business\\s+)?day[s]?/i) ||\n                           shippingText.match(/estimated\\s*between\\s*([^\\.]+)/i) ||\n                           shippingText.match(/(\\d+[-\\s]\\d+)\\s*day\\s*delivery/i);\n      const estimatedDelivery = deliveryMatch ? deliveryMatch[1].trim() : null;\n\n      // Handling time\n      const handlingMatch = shippingText.match(/ships?\\s*(?:in|within)\\s*(?:a\\s+)?(\\d+)\\s*(?:business\\s+)?day[s]?/i);\n      const handlingDays = handlingMatch ? parseInt(handlingMatch[1]) : null;\n\n      // Freight/Local pickup\n      const isFreightShipping = shippingText.includes('Freight') || shippingText.includes('freight shipping');\n      const isLocalPickup = shippingText.includes('Local pickup') || shippingText.includes('local pickup available');\n\n      // International shipping\n      let internationalShipping = null;\n      if (includeInternational) {\n        const intlAvailable = shippingText.includes('Ships to:') ||\n                             shippingText.includes('international shipping') ||\n                             shippingText.includes('Worldwide');\n\n        if (intlAvailable) {\n          const intlCostMatch = shippingText.match(new RegExp('international[^\\\\$]*\\\\$?([\\\\d,]+\\\\.?\\\\d*)', 'i'));\n          internationalShipping = {\n            available: true,\n            cost: intlCostMatch ? parseFloat(intlCostMatch[1].replace(/,/g, '')) : null\n          };\n        } else {\n          internationalShipping = { available: false, cost: null };\n        }\n      }\n\n      return {\n        success: true,\n        shipping: {\n          cost: shippingCost,\n          isFreeShipping: isFreeShipping,\n          service: shippingService,\n          estimatedDelivery: estimatedDelivery,\n          handlingDays: handlingDays,\n          isFreightShipping: isFreightShipping,\n          isLocalPickup: isLocalPickup,\n          internationalShipping: internationalShipping\n        }\n      };\n    })({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

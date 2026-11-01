@@ -1,0 +1,51 @@
+{
+ "macro": {
+  "id": "27bad8f1-bc00-4362-84d0-0cacb6cd7b22",
+  "name": "govdeals_extract_search_results",
+  "site": "govdeals.com",
+  "version": "1.0.5",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "includeImages": {
+   "text": "{{includeImages}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 22,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 26,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 127,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+   "code": "return result;"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

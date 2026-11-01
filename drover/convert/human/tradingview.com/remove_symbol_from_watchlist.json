@@ -1,0 +1,39 @@
+{
+ "macro": {
+  "id": "c783aa8d-5e3e-45e0-b631-9f56e85be7ae",
+  "name": "remove_symbol_from_watchlist",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "watchlist_name": {
+   "text": "{{watchlist_name}}"
+  },
+  "symbol": {
+   "text": "{{symbol}}"
+  }
+ },
+ "steps": [],
+ "flags": [
+  {
+   "line": 16,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (rows, symbolRow, removeBtn, stillExists) -- read them with sense/eval in the live run",
+   "code": "setTimeout(() => {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

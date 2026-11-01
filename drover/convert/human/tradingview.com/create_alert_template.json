@@ -1,0 +1,103 @@
+{
+ "macro": {
+  "id": "5223b03b-0a90-44e0-be15-89d737312aef",
+  "name": "create_alert_template",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "template_name": {
+   "text": "{{template_name}}"
+  },
+  "alert_config": {
+   "text": "{{alert_config}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "menu",
+   "_line": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 10
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"menuitem\"]",
+   "text": "template",
+   "_line": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 17
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "name",
+   "_line": 22
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{template_name}}",
+   "_line": 22
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 26
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 29
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 31
+  }
+ ],
+ "flags": [
+  {
+   "line": 8,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (menuBtn) menuBtn.click();"
+  },
+  {
+   "line": 21,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (input) {"
+  },
+  {
+   "line": 29,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (saveBtn) saveBtn.click();"
+  },
+  {
+   "line": 14,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (templateOption) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 4,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

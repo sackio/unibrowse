@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "90784165-f280-43e7-8a8c-cbd1f954919d",
+  "name": "probe_2fa_state",
+  "site": "fidelity.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async () => {\n  const visible = (el) => !!(el && el.offsetParent !== null);\n  const inputs = Array.from(document.querySelectorAll('input')).filter(visible).map(i => ({\n    id: i.id, name: i.name, type: i.type, placeholder: i.placeholder,\n    maxLength: i.maxLength, ariaLabel: i.getAttribute('aria-label'),\n    visible: true\n  }));\n  const buttons = Array.from(document.querySelectorAll('button')).filter(visible).map(b => ({\n    id: b.id, type: b.type, text: (b.innerText || '').trim().slice(0, 80),\n    disabled: b.disabled, ariaLabel: b.getAttribute('aria-label')\n  }));\n  const checkboxes = Array.from(document.querySelectorAll('input[type=\"checkbox\"]')).map(c => ({\n    id: c.id, checked: c.checked, ariaLabel: c.getAttribute('aria-label')\n  }));\n  return {\n    href: location.href,\n    title: document.title,\n    inputs: inputs,\n    buttons: buttons,\n    checkboxes: checkboxes,\n    bodyTextSample: document.body.innerText.slice(0, 400)\n  };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

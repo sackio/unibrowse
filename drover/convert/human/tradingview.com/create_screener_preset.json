@@ -1,0 +1,204 @@
+{
+ "macro": {
+  "id": "21d2debf-b7f1-4ae1-8b33-a83c2c35164f",
+  "name": "create_screener_preset",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "screener_name": {
+   "text": "{{screener_name}}"
+  },
+  "screener_type": {
+   "text": "{{screener_type}}"
+  },
+  "filters": {
+   "text": "{{filters}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "screener",
+   "_line": 7
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 8
+  },
+  {
+   "do": "click",
+   "sel": "select, [role=\"combobox\"]",
+   "nth": 0,
+   "_line": 12
+  },
+  {
+   "do": "type",
+   "sel": "select, [role=\"combobox\"]",
+   "nth": 0,
+   "text": "{{screener_type}}",
+   "_line": 12
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 15
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "add filter",
+   "_line": 21
+  },
+  {
+   "do": "wait",
+   "seconds": 0.15,
+   "_line": 22
+  },
+  {
+   "do": "click",
+   "sel": "[class*=\"filter-type\"]",
+   "_line": 24
+  },
+  {
+   "do": "type",
+   "sel": "[class*=\"filter-type\"]",
+   "text": "{{value}}",
+   "_line": 24
+  },
+  {
+   "do": "click",
+   "sel": "[class*=\"filter-operator\"]",
+   "_line": 26
+  },
+  {
+   "do": "type",
+   "sel": "[class*=\"filter-operator\"]",
+   "text": "{{value}}",
+   "_line": 26
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"]",
+   "_line": 28
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"]",
+   "text": "{{value}}",
+   "_line": 28
+  },
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "save",
+   "_line": 37
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 38
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "_line": 41
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"text\"], [class*=\"input\"]",
+   "text": "{{screener_name}}",
+   "_line": 41
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "save",
+   "_line": 45
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 46
+  }
+ ],
+ "flags": [
+  {
+   "line": 11,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeSelect) {"
+  },
+  {
+   "line": 24,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "if (filterType) filterType.value = filter.type;"
+  },
+  {
+   "line": 24,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterType) filterType.value = filter.type;"
+  },
+  {
+   "line": 26,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "if (filterOp) filterOp.value = filter.operator;"
+  },
+  {
+   "line": 26,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterOp) filterOp.value = filter.operator;"
+  },
+  {
+   "line": 28,
+   "kind": "value-expr",
+   "note": "value is computed at run time -- supply it as {{value}}",
+   "code": "if (filterVal) filterVal.value = filter.value;"
+  },
+  {
+   "line": 28,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filterVal) filterVal.value = filter.value;"
+  },
+  {
+   "line": 18,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (filters.length > 0 && addFilterBtn) {"
+  },
+  {
+   "line": 40,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nameInput) {"
+  },
+  {
+   "line": 45,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (confirmBtn) confirmBtn.click();"
+  },
+  {
+   "line": 36,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (saveBtn) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 9,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

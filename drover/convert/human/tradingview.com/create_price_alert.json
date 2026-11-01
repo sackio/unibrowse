@@ -1,0 +1,149 @@
+{
+ "macro": {
+  "id": "682f29e4-47be-4f1c-8df0-c4758db1c53b",
+  "name": "create_price_alert",
+  "site": "tradingview.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "symbol": {
+   "text": "{{symbol}}"
+  },
+  "price_level": {
+   "text": "{{price_level}}"
+  },
+  "alert_above": {
+   "text": "{{alert_above}}"
+  },
+  "name": {
+   "text": "{{name}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "button, [role=\"button\"]",
+   "text": "alert",
+   "_line": 10
+  },
+  {
+   "do": "wait",
+   "seconds": 0.6,
+   "_line": 12
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "text": "price",
+   "_line": 25
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 27
+  },
+  {
+   "do": "click",
+   "sel": "input[type=\"number\"], input",
+   "text": "price",
+   "_line": 32
+  },
+  {
+   "do": "type",
+   "sel": "input[type=\"number\"], input",
+   "text": "{{price_level}}",
+   "_line": 32
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 36
+  },
+  {
+   "do": "click",
+   "sel": "[role=\"option\"], [role=\"menuitem\"]",
+   "text": "above",
+   "_line": 43
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 45
+  },
+  {
+   "do": "click",
+   "sel": "input",
+   "text": "name",
+   "_line": 51
+  },
+  {
+   "do": "type",
+   "sel": "input",
+   "text": "{{name}}",
+   "_line": 51
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 56
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "create",
+   "_line": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 0.3,
+   "_line": 62
+  }
+ ],
+ "flags": [
+  {
+   "line": 25,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (priceAlert) priceAlert.click();"
+  },
+  {
+   "line": 31,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (priceInput) {"
+  },
+  {
+   "line": 43,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (direction) direction.click();"
+  },
+  {
+   "line": 50,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (nameInput) {"
+  },
+  {
+   "line": 47,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (name) {"
+  },
+  {
+   "line": 60,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (createBtn) createBtn.click();"
+  }
+ ],
+ "stats": {
+  "humanWrites": 6,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}

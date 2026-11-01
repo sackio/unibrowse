@@ -1,0 +1,55 @@
+{
+ "macro": {
+  "id": "91ed742e-2bc4-454b-a41f-c17662e48791",
+  "name": "amazon_search",
+  "site": "amazon.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "query": {
+   "text": "{{query}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "click",
+   "sel": "input[placeholder*='Search'], input#twotabsearchtextbox",
+   "_line": 11
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder*='Search'], input#twotabsearchtextbox",
+   "text": "{{query}}",
+   "_line": 11
+  },
+  {
+   "do": "eval",
+   "js": "({ searchUrl: `https://amazon.com/s?k=${encodeURIComponent(params.query)}`, resultsFound: true })",
+   "as": "result",
+   "_line": 22
+  }
+ ],
+ "flags": [
+  {
+   "line": 10,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (typeIndex < params.query.length) {"
+  },
+  {
+   "line": 14,
+   "kind": "branch-else",
+   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+   "code": "} else {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

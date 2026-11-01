@@ -1,0 +1,42 @@
+{
+ "macro": {
+  "id": "259e1542-33e2-4413-ad6d-7094ae686341",
+  "name": "ebay_apply_sort",
+  "site": "ebay.com",
+  "version": "1.0.0",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "sortBy": {
+   "text": "{{sortBy}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 0.2,
+   "_line": 46
+  }
+ ],
+ "flags": [
+  {
+   "line": 57,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (targetText) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-01T14:26:54-0500"
+}

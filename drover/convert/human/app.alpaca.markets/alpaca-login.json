@@ -1,0 +1,94 @@
+{
+ "macro": {
+  "id": "74874ea8-1b80-4a8a-8643-ff005c6941dd",
+  "name": "alpaca-login",
+  "site": "app.alpaca.markets",
+  "version": "1.0.4",
+  "kind": "routine"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {
+  "email": {
+   "text": "{{email}}"
+  },
+  "password": {
+   "env": "P_PASSWORD"
+  }
+ },
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://app.alpaca.markets/account/login",
+   "_line": 18
+  },
+  {
+   "do": "wait",
+   "seconds": 5,
+   "_line": 19
+  },
+  {
+   "do": "focus",
+   "sel": "input[name=\"email\"],input[type=\"email\"]",
+   "_line": 56
+  },
+  {
+   "do": "wait",
+   "seconds": 0.15,
+   "_line": 56
+  },
+  {
+   "do": "focus",
+   "sel": "input[name=\"password\"],input[type=\"password\"]",
+   "_line": 57
+  },
+  {
+   "do": "wait",
+   "seconds": 0.15,
+   "_line": 57
+  },
+  {
+   "do": "eval",
+   "js": "(JSON.stringify({ clicked: true }))",
+   "as": "result",
+   "_line": 65
+  },
+  {
+   "do": "wait",
+   "seconds": 2,
+   "_line": 77
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n    const t = (document.body.innerText || '').replace(/\\s+/g, ' ');\n    const m = t.match(/(incorrect[^.]{0,120}|invalid[^.]{0,120}|not? match[^.]{0,120}|too many[^.]{0,120}|verify[^.]{0,120})/i);\n    return JSON.stringify({ url: location.href, pageError: m ? m[0].slice(0, 200) : null, head: t.slice(0, 200) });\n  })()",
+   "as": "result",
+   "_line": 86
+  }
+ ],
+ "flags": [
+  {
+   "line": 17,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!/app\\.alpaca\\.markets/.test(st.url) || !/login/.test(st.url)) {"
+  },
+  {
+   "line": 89,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (m, t) -- read them with sense/eval in the live run",
+   "code": "return JSON.stringify({ url: location.href, pageError: m ? m[0].slice(0, 200) : null, head: t.slice(0, 200) });"
+  },
+  {
+   "line": 93,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (w, email) -- read them with sense/eval in the live run",
+   "code": "return { ok: false, loggedIn: false, step: 'await-login', error: 'login-not-confirmed', url: w.url, pageError: w.pageError || null, head: w.head || null, email "
+  }
+ ],
+ "stats": {
+  "humanWrites": 3,
+  "programmaticReads": 2,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-01T14:26:55-0500"
+}
