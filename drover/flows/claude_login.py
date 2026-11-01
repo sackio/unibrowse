@@ -147,6 +147,20 @@ def do_authorize(prof, a):
         shutil.rmtree(share, ignore_errors=True)
 
 
+def logout_steps():
+    """Clear the claude.ai / claude.com session cookies so the login page shows
+    input[type=email] again. ⭐ On a signed-in profile claude.ai/login redirects
+    straight to the app and the email field never appears -- delcookies drops the
+    profile to the cold path in the SAME browser run (no cross-run persistence to
+    rely on). Values are never logged; the worker logs cookie names + lengths."""
+    return [
+        {"do": "nav", "url": cs.HOME},
+        {"do": "waitfor", "sel": "body", "seconds": 60},
+        {"do": "delcookies", "domain": "claude.ai"},
+        {"do": "delcookies", "domain": "claude.com"},
+    ]
+
+
 def do_login(prof, a):
     email = a.email or os.environ.get("DROVER_LOGIN_EMAIL")
     if not email:
@@ -170,14 +184,22 @@ def do_login(prof, a):
     if signed and not a.force:
         print(json.dumps({"account": a.account, "alreadySignedIn": True}))
         return 0
+    # ⛔ --force ON A LIVE SESSION MUST SIGN OUT FIRST. claude.ai/login redirects
+    # straight to the app when the profile is already signed in, so login_dry's
+    # `waitfor input[type=email]` never resolves and times out at 120s -- the
+    # account-swap failure measured 2026-11-01 (--force alone did NOT fix it,
+    # because it re-ran the same login against a still-signed-in profile). Clear
+    # the session cookies first so the email field appears; no-op when cold.
+    prefix = logout_steps() if signed else []
     if not a.submit:
-        r = run_session(str(prof), cs.login_dry())
+        r = run_session(str(prof), prefix + cs.login_dry())
         print(json.dumps({"account": a.account, "dry": True, "ok": r.get("ok"),
+                          "signedOutFirst": bool(prefix),
                           "controls": (r.get("reads") or {}).get("controls")}))
         return 0 if r.get("ok") else 1
     # No usage-sweep guard here: establishing the OAuth session is the goal, and
     # the refusal above already prevents spending an attempt on a live session.
-    r, redeem = orchestrate_login(prof, email, cs.login_steps("/share"), kind="ai")
+    r, redeem = orchestrate_login(prof, email, prefix + cs.login_steps("/share"), kind="ai")
     vshare = pathlib.Path(rundir(prof), "verifyshare")
     vshare.mkdir(parents=True, exist_ok=True)
     os.chmod(vshare, 0o700)
