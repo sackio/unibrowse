@@ -104,7 +104,54 @@ class Live:
         os.environ.pop("DROVER_PROXY", None)
 
     # ----------------------------------------------------------------- ops --
+    # ------------------------------------------------------------ recording --
+    # Ben, #unibrowse-v2 2026-11-01: "make sure drover knows to save human mode
+    # macros". Every successful nav / act / read is recorded; save() writes them
+    # as a human-mode macro beside the converted ones (convert/human/), runnable
+    # with `humanize.py run`. Secrets are recorded by env NAME only, never value.
+    recorded = None
+
+    def _record(self, op, kw, r):
+        if self.recorded is None:
+            self.recorded = []
+        if op == "navigate":
+            self.recorded.append({"do": "nav", "url": kw["url"]})
+        elif op == "act" and r.get("ok"):
+            do, st = kw.get("do"), {k: v for k, v in kw.items() if k in ("sel", "text") and v}
+            if do in ("click", "check"):
+                self.recorded.append({"do": "click", **st})
+            elif do == "type":
+                self.recorded.append({"do": "type", **st, **({"env": kw["env_name"]} if kw.get("sensitive") and kw.get("env_name")
+                                                            else {"text": "{{secret}}" if kw.get("sensitive") else kw.get("value", "")})})
+            elif do == "select":
+                self.recorded.append({"do": "select", **st, "value": kw.get("value")})
+            elif do == "key":
+                self.recorded.append({"do": "press", "key": kw.get("key"), **st})
+        elif op == "eval":
+            self.recorded.append({"do": "eval", "js": kw["expr"], "as": "read%d" % len(self.recorded)})
+
+    def save(self, site, name, note=""):
+        import re as _re
+        d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "convert", "human",
+                         _re.sub(r"[^A-Za-z0-9._-]+", "-", site))
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, _re.sub(r"[^A-Za-z0-9._-]+", "-", name) + ".json")
+        with open(path, "w") as fh:
+            json.dump({"macro": {"id": None, "name": name, "site": site, "version": "recorded", "kind": "recorded"},
+                       "converter": "live-recorder 1", "status": "clean", "note": note, "params": {},
+                       "steps": self.recorded or [], "flags": [],
+                       "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}, fh, indent=1)
+        return path
+
     def op(self, op, timeout=120, **kw):
+        r = self._op(op, timeout, **kw)
+        try:
+            self._record(op, kw, r)
+        except Exception:
+            pass
+        return r
+
+    def _op(self, op, timeout=120, **kw):
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/", json.dumps({"op": op, **kw}).encode(),
                                      {"Content-Type": "application/json"})
         try:

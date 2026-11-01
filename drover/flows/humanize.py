@@ -72,6 +72,20 @@ def convert(names, everything):
     print(json.dumps({"converted": len(out), **tally}))
 
 
+def current_version(mid):
+    q = 'db.macros.findOne({id: %s}, {version: 1, _id: 0})' % json.dumps(mid)
+    p = subprocess.run(("ssh", "-p", "4999", "ben@192.168.1.168",
+                        "docker exec unibrowse-mongodb mongosh --quiet unibrowse --eval " + json.dumps("JSON.stringify(" + q + ")")),
+                       capture_output=True, text=True, timeout=30)
+    try:
+        return json.loads(p.stdout.strip() or "null")["version"]
+    except Exception:
+        return None
+
+
+SECRET_SEL = re.compile(r"password|passwd|otp|one-time|2fa|totp|cvv|cvc|card-?number|cc-number|secret|api.?key", re.I)
+
+
 def find(name):
     for root, _, files in os.walk(HUMAN):
         for f in files:
@@ -98,6 +112,12 @@ def run(a):
     h = find(a.name)
     if h["status"] in ("partial", "failed", "crash") and not a.force:
         raise SystemExit(f"{a.name} is {h['status']}: " + "; ".join(f"{f['kind']} line {f.get('line')}" for f in h["flags"] if f["kind"].startswith(("write-", "parse", "not-", "crash"))))
+    # ⛔ STALENESS GUARD (agreed with unibrowse 2026-11-01): a converted copy
+    # older than the macro in the store is a drifted WRITE flow -- refuse it.
+    cur = current_version(h["macro"]["id"]) if h["macro"].get("id") else None
+    if cur and cur != h["macro"].get("version") and not a.force:
+        raise SystemExit(f"{a.name}: human copy is v{h['macro'].get('version')}, store has v{cur} -- "
+                         f"re-run: humanize.py convert {a.name}")
     params = dict(kv.split("=", 1) for kv in a.param)
     env_names = [v["env"] for v in h.get("params", {}).values() if isinstance(v, dict) and v.get("env")]
     stop = re.compile(a.stop_before, re.I) if a.stop_before else None
@@ -117,7 +137,9 @@ def run(a):
             elif do == "click" or do == "focus":
                 r = s.act("click", sel=st.get("sel"), text=st.get("text"))
             elif do == "type":
-                kw = {"value": os.environ.get(st["env"], "") if st.get("env") else st.get("text", ""), "sensitive": bool(st.get("env"))}
+                # Anything that looks like a credential takes the focus-asserting secret path.
+                secret = bool(st.get("env")) or bool(SECRET_SEL.search(st.get("sel") or ""))
+                kw = {"value": os.environ.get(st["env"], "") if st.get("env") else st.get("text", ""), "sensitive": secret}
                 r = s.act("type", sel=st.get("sel"), clear=True, **kw)
             elif do == "press":
                 r = s.act("key", sel=st.get("sel"), key=st["key"])
@@ -128,6 +150,8 @@ def run(a):
             elif do == "eval":
                 r = {"value": s.read(st["js"])}
                 results[st.get("as", f"read{i}")] = r["value"]
+            elif do == "select":
+                r = s.act("select", sel=st.get("sel"), text=st.get("text"), value=st.get("value"))
             elif do == "scroll":
                 r = s.op("scroll", notches=st.get("notches", -3))
             elif do == "shot":

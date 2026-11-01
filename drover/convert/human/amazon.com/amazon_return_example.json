@@ -1,0 +1,165 @@
+{
+ "macro": {
+  "id": null,
+  "name": "amazon_return_example",
+  "site": "amazon.com",
+  "version": "recorded",
+  "kind": "recorded"
+ },
+ "converter": "live-recorder 1",
+ "status": "clean",
+ "note": "recorded by amazon_return.py (dry run, stops before Confirm)",
+ "params": {},
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.amazon.com/spr/returns/cart?orderId=111-9976993-8205009"
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('input[type=checkbox][aria-label]')||{}).ariaLabel",
+   "as": "read1"
+  },
+  {
+   "do": "click",
+   "sel": "input[type=checkbox][aria-label^=\"Camco TastePURE 25-Ft RV Drinking Water.\"]"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read3"
+  },
+  {
+   "do": "select",
+   "sel": "#jnmoqxqnqisvsmp-N7xCDtgPT-self_serviceable-questionSet-AmazonAutomotive_2_Condition_First_Level-question-Q_AmazonAutomotive_2_Condition_First_Level-questionnaire-widget-native-dropdown",
+   "value": "No\\ longer\\ needed"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read5"
+  },
+  {
+   "do": "select",
+   "sel": "#jnmoqxqnqisvsmp-N7xCDtgPT-self_serviceable-questionSet-ItemCondition_RemovedFromOriginalPackage-question-Q_ItemCondition_RemovedFromOriginalPackage-questionnaire-widget-native-dropdown",
+   "value": "Package\\ not\\ opened"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read7"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read8"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read9"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read10"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read11"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read12"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read13"
+  },
+  {
+   "do": "eval",
+   "js": "(() => {\n      // not the site header's search-category select (#searchDropdownBox in #navbar)\n      const ss = [...document.querySelectorAll('select')].filter(x => !x.disabled &&\n        !x.closest('#navbar, #nav-belt, header, [role=search], #nav-search') && x.name !== 'url' &&\n        x.getClientRects().length > 0);   // a question in a collapsed section is not asked (yet)\n      const unset = x => { const t = ((x.options[x.selectedIndex] || {}).text || '').trim();\n        return !t || /^(choose|select|please select|-)/i.test(t); };\n      const pick = ss.find(unset);\n      if (!pick) return null;\n      if (!pick.id) pick.id = 'dv-sel-' + Math.random().toString(36).slice(2, 8);\n      return {id: pick.id, label: pick.getAttribute('aria-label') || '',\n              options: [...pick.options].map(o => o.text.trim()).slice(0, 25)};\n    })()",
+   "as": "read14"
+  },
+  {
+   "do": "eval",
+   "js": "(() => { const t = [...document.querySelectorAll('textarea')].find(x => x.getClientRects().length && !x.value.trim()); if (!t) return null; if (!t.id) t.id = 'dv-ta-' + Math.random().toString(36).slice(2, 8); return t.id; })()",
+   "as": "read15"
+  },
+  {
+   "do": "type",
+   "sel": "#jnmoqxqnqisvsmp-N7xCDtgPT-self_serviceable-AmazonAutomotive_2_Condition_First_Level-Q_AmazonAutomotive_2_Condition_First_Level-RO_CR-UNWANTED_ITEM-AC_REQUIRED",
+   "text": "No longer needed."
+  },
+  {
+   "do": "eval",
+   "js": "(() => [...document.querySelectorAll('input[type=submit],button,span.a-button-text,a.a-button-text')]\n                    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; })\n                    .map(e => ((e.value || e.innerText || e.textContent || '') + '').trim()).filter(Boolean))()",
+   "as": "read17"
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('main, [role=main], .a-container') || document.body).innerText",
+   "as": "read18"
+  },
+  {
+   "do": "eval",
+   "js": "document.body.innerText.length + '|' + location.href",
+   "as": "read19"
+  },
+  {
+   "do": "click",
+   "sel": "span.a-button-text,input[type=submit],button",
+   "text": "^\\s*Continue\\s*$"
+  },
+  {
+   "do": "eval",
+   "js": "(() => [...document.querySelectorAll('input[type=submit],button,span.a-button-text,a.a-button-text')]\n                    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; })\n                    .map(e => ((e.value || e.innerText || e.textContent || '') + '').trim()).filter(Boolean))()",
+   "as": "read21"
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('main, [role=main], .a-container') || document.body).innerText",
+   "as": "read22"
+  },
+  {
+   "do": "click",
+   "sel": "input[type=radio], label, a, span, div[role=radio]",
+   "text": "^\\s*Refund to your original payment method"
+  },
+  {
+   "do": "eval",
+   "js": "(() => [...document.querySelectorAll('input[type=submit],button,span.a-button-text,a.a-button-text')]\n                    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; })\n                    .map(e => ((e.value || e.innerText || e.textContent || '') + '').trim()).filter(Boolean))()",
+   "as": "read24"
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('main, [role=main], .a-container') || document.body).innerText",
+   "as": "read25"
+  },
+  {
+   "do": "eval",
+   "js": "document.body.innerText.length + '|' + location.href",
+   "as": "read26"
+  },
+  {
+   "do": "click",
+   "sel": "span.a-button-text,input[type=submit],button",
+   "text": "^\\s*Continue\\s*$"
+  },
+  {
+   "do": "eval",
+   "js": "(() => [...document.querySelectorAll('input[type=submit],button,span.a-button-text,a.a-button-text')]\n                    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; })\n                    .map(e => ((e.value || e.innerText || e.textContent || '') + '').trim()).filter(Boolean))()",
+   "as": "read28"
+  },
+  {
+   "do": "eval",
+   "js": "(document.querySelector('main, [role=main], .a-container') || document.body).innerText.slice(0, 1500)",
+   "as": "read29"
+  }
+ ],
+ "flags": [],
+ "recorded_at": "2026-11-01T15:12:57-0500"
+}

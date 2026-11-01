@@ -681,22 +681,33 @@ class Browser:
 # a bespoke attribute would undo that for the sake of a selector.
 FIND_JS = """(spec=>{
   const list=[...document.querySelectorAll(spec.sel||'*')], n=spec.nth||0;
-  if(!spec.text) return list[n]||null;
+  const sized=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;};
+  if(!spec.text){ const v=list.filter(sized); return (v.length?v:list)[n]||null; }
   // ⚠️ textContent is the fallback, not the other way round: innerText needs
   // layout and reads empty in a headless window (measured 2026-10-25). A
   // control can also carry its label only in `value` or aria-label.
   const re=new RegExp(spec.text,'i');
   const txt=e=>((e.innerText||e.textContent||'')+' '+(e.value||'')+' '
                 +(e.getAttribute('aria-label')||'')).replace(/\\s+/g,' ').trim();
-  return list.filter(e=>re.test(txt(e)))[n]||null;
+  // A text match that a hand can SEE wins over one that cannot: a page often
+  // carries a hidden twin (a 0x0 radio whose aria-label repeats its label's
+  // text, measured on Amazon returns 2026-11-01). Visible matches first, in
+  // document order; hidden ones only if nothing visible matches.
+  const hit=list.filter(e=>re.test(txt(e)));
+  const seen=hit.filter(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;});
+  return (seen.length?seen:hit)[n]||null;
 })"""
 
 
 def el(loc):
     """The JS expression for the element a locator names, resolved in place."""
+    # A plain CSS selector goes through FIND_JS too, so it resolves to the
+    # first VISIBLE match: a page can carry a hidden twin earlier in the DOM
+    # (measured 2026-11-01, Amazon returns: the item checkbox read 0x0 on one
+    # run in four while the visible one sat later in the document).
     if isinstance(loc, dict):
         return "(%s)(%s)" % (FIND_JS, json.dumps(loc))
-    return "document.querySelector(%s)" % json.dumps(loc)
+    return "(%s)(%s)" % (FIND_JS, json.dumps({"sel": loc}))
 
 
 def locname(loc):
@@ -1025,6 +1036,19 @@ class Hands:
             if attempt:
                 box = self.reach(selector)
             left, top, w, h, dpr = box
+            for _ in range(12):          # a re-render can swap the node for a moment (React)
+                if w >= 2 and h >= 2:
+                    break
+                time.sleep(0.3)
+                try:
+                    left, top, w, h, dpr = self.reach(selector)
+                except RuntimeError:
+                    pass
+            if w < 2 or h < 2:
+                # ⛔ A 0x0 box is aimed at its corner -- (0,0), the page's top-left,
+                # whatever lives there (measured 2026-11-01: an Amazon checkbox
+                # before lazy layout). Never press on a box with no size.
+                raise RuntimeError(f"{locname(selector)} has no size yet (laid out lazily or hidden)")
             # ⛔ A RETRY MUST MOVE, OR IT CANNOT TELL ITSELF ANYTHING. The aim
             # point used to be computed ONCE, so a failed attempt re-issued the
             # same coordinates -- and xdotool moving the pointer to where it
@@ -2174,11 +2198,27 @@ SENSE_JS = r"""(loc => {
       if (e && !own) tgt.coveredBy = (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')).slice(0, 80);
     }
     if (tgt.zeroSize) {
-      const lab = t.closest('label') || (t.id && document.querySelector('label[for="' + CSS.escape(t.id) + '"]'));
-      if (lab && vis(lab)) tgt.label = css(lab);
-      if (t.tagName === 'SELECT') {
-        const box = t.closest('.a-dropdown-container, .a-native-dropdown') || t.parentElement;
-        const pr = box && [...box.querySelectorAll('.a-button-dropdown, [data-action=a-dropdown-button], [role=button], button')].find(vis);
+      // The thing a hand clicks for a hidden checkbox/radio: its label, or the
+      // styled box Amazon draws for it (.a-checkbox / .a-radio) -- whichever has size.
+      const cands = [t.closest('label'), t.id && document.querySelector('label[for="' + CSS.escape(t.id) + '"]'),
+        t.closest('.a-checkbox, .a-radio, [role=checkbox], [role=radio]'),
+        t.parentElement && t.parentElement.querySelector('.a-icon-checkbox, .a-icon-radio, .a-checkbox-label, .a-label')];
+      const lab = cands.find(x => x && (bb => bb.width > 2 && bb.height > 2)(x.getBoundingClientRect()));
+      if (lab) tgt.label = css(lab);
+    }
+    // A styled dropdown (Amazon a-dropdown) keeps its <select> in the DOM either
+    // 0x0 or UNDER a visible prompt button: either way a hand uses the prompt.
+    if (t.tagName === 'SELECT' && (tgt.zeroSize || tgt.coveredBy || !tgt.visible)) {
+      {
+        // What a hand sees over the select IS the prompt (measured on Amazon
+        // returns: span.a-dropdown-prompt over an opacity-0.01 <select>).
+        const inView = r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight;
+        const over = inView ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+        let pr = over && over !== t && over.closest('.a-button, .a-button-dropdown, [role=button], button, .a-dropdown-prompt');
+        if (!pr) {
+          const box = t.closest('.a-dropdown-container') || t.parentElement;
+          pr = box && [...box.querySelectorAll('.a-button-dropdown, .a-dropdown-prompt, [data-action=a-dropdown-button], [role=button], button')].find(vis);
+        }
         if (pr) tgt.dropdownPrompt = css(pr);
       }
     }
@@ -2250,13 +2290,20 @@ def job_serve(b, port, outdir):
             if not t.get("exists"):
                 tries.append({"attempt": attempt, "skip": "no such element"})
                 time.sleep(0.8); continue
-            if t.get("coveredBy") or (attempt and (before or {}).get("blockers")):
+            # Lazy layout: a control can exist at 0x0 until the page lays it out.
+            # Give it a few seconds before choosing a route around it.
+            waited = 0
+            while t.get("zeroSize") and not (t.get("label") or t.get("dropdownPrompt")) and waited < 8:
+                time.sleep(0.6); waited += 1
+                t = ((b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(loc))) or {}).get("target")) or {}
+            before = b.eval("(%s)(%s)" % (SENSE_JS, json.dumps(loc)))
+            if (t.get("coveredBy") and not t.get("dropdownPrompt")) or (attempt and (before or {}).get("blockers")):
                 tries.append({"attempt": attempt, "dismissed": dismiss()})
             effect_arm()
             try:
                 if how in ("click", "check"):
                     target_loc = loc
-                    if how == "check" and t.get("zeroSize") and t.get("label"):
+                    if t.get("zeroSize") and t.get("label"):
                         target_loc = t["label"]          # a 0x0 hidden checkbox: its label is what a hand clicks
                     if attempt < 2:
                         hands.click(target_loc)
@@ -2270,6 +2317,14 @@ def job_serve(b, port, outdir):
                         xdo("key", "--clearmodifiers", "space" if how == "check" else "Return")
                 elif how == "type":
                     hands.click(loc)
+                    if c.get("sensitive"):
+                        # ⛔ A SECRET IS TYPED ONLY INTO A FIELD THE PAGE CONFIRMS HAS
+                        # FOCUS, in a document that has OS focus. A blind XTEST type
+                        # sent an eBay password to Google (memo 1166f986); same guard
+                        # as the session `type` step (97c888c).
+                        if not b.eval("(t => !!t && document.hasFocus() && (document.activeElement === t || t.contains(document.activeElement)))(%s)" % el(loc)):
+                            tries.append({"attempt": attempt, "refused": "secret: target field does not hold focus"})
+                            continue
                     if c.get("clear"):
                         xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
                     hands.type(c["value"], sensitive=c.get("sensitive", False))
@@ -2314,7 +2369,7 @@ def job_serve(b, port, outdir):
         """A native <select> by keyboard type-ahead; a styled dropdown that hides
         its <select> (Amazon a-dropdown, 0x0) by clicking its visible prompt
         and then the option -- the two ways a person does it."""
-        if not t.get("zeroSize"):
+        if not t.get("dropdownPrompt"):
             hands.click(loc); time.sleep(0.4)
             hands.type(value, sensitive=True)
             xdo("key", "--clearmodifiers", "Return"); time.sleep(0.3)
