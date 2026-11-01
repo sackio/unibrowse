@@ -819,11 +819,38 @@ class Hands:
                 self.dx, self.dy = dx, dy
                 return {"dx": dx, "dy": dy, "trusted": bool(seen[2] and check[2]),
                         "confirmedAt": [vx, vy]}
+        # A page whose renderer is blocked never confirms two points. The
+        # window geometry does not depend on the renderer, so use it rather
+        # than fail the whole run (a busy Amazon page, 2026-11-01).
+        g = self.geometry()
+        if g:
+            self.dx, self.dy = g
+            return {"dx": g[0], "dy": g[1], "trusted": None, "via": "geometry"}
         if not seen:
             raise RuntimeError("calibration: page saw no pointer movement")
         raise RuntimeError("calibration: no two points agreed on the offset "
                            "(last sighting %s, pointer %s) -- the page is probably "
                            "still blocking its renderer" % (seen, self.where()))
+
+    def geometry(self):
+        """Page-to-screen offset from the WINDOW'S OWN BOUNDS, not from watching
+        the pointer. ⭐ WHY: the sighting method needs the page to deliver a
+        mousemove, and a heavy page (Amazon returns, 2026-11-01) delivers it
+        late or never -- every Continue then read "pointer would not land" with
+        nothing wrong with the aim. Chrome knows where its window is
+        (Browser.getWindowForTarget) and the page knows its viewport, so the
+        chrome above the viewport is height - innerHeight*dpr. Returns (dx, dy)
+        or None if Chrome will not say."""
+        try:
+            w = self.b.send("Browser.getWindowForTarget", {})
+            bd = (w or {}).get("bounds") or {}
+            iw, ih, dpr = self.b.eval("[innerWidth, innerHeight, devicePixelRatio]")
+        except Exception:
+            return None
+        if not bd.get("height") or bd.get("windowState") not in (None, "normal", "maximized"):
+            return None
+        return (bd.get("left", 0) + (bd["width"] - iw * dpr) / 2.0,
+                bd.get("top", 0) + bd["height"] - ih * dpr)
 
     def where(self):
         d = dict(l.split("=", 1) for l in xdo("getmouselocation", "--shell").splitlines() if "=" in l)
@@ -882,7 +909,7 @@ class Hands:
                 # the pointer exactly on target). Ask what is on top first.
                 if self.b.eval(f"(() => {{ const t = {el(selector)}; if (!t) return false; const r = t.getBoundingClientRect(),"
                                f" e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);"
-                               f" return !!(e && (e === t || t.contains(e) || (e.control === t))); }})()"):
+                               f" return !!(e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
                     return left, top, w, h, dpr
                 # Covered: bring it to the upper middle, clear of bottom bars.
                 want = (top + h / 2 - vh * 0.4) / 100.0
@@ -1026,17 +1053,40 @@ class Hands:
                 got = self.seen()
                 if got:
                     break
+            # ⛔ A HIT IS "THE CONTROL THAT OWNS THE TARGET", NOT THE TARGET NODE.
+            # Amazon's a-button is <span.a-button><input.a-button-input> (a
+            # transparent submit stretched over the whole button) + <span
+            # .a-button-text>Continue</span>. A text locator resolves to the
+            # label span; elementFromPoint returns the overlay input, its
+            # SIBLING -- so a pointer sitting exactly on the button read as a
+            # miss. Measured 2026-11-01 on /spr/returns/cart: "page saw
+            # [1381,184,True]" with aim 1381,184 -- the aim was perfect and every
+            # Continue was refused. So the hit also counts when the target's
+            # nearest clickable ancestor contains what the pointer is over.
             hit = got and self.b.eval(
                 f"(() => {{ const t = {el(selector)}, e = document.elementFromPoint({got[0]}, {got[1]});"
-                f" return !!(t && e && (t === e || t.contains(e) || e.control === t)); }})()")
+                f" return !!(t && e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()")
             if hit:
                 break
+            if not got:
+                # ⭐ NO SIGHTING IS NOT A MISS. A page busy enough to swallow the
+                # mousemove still hit-tests. If the window geometry agrees with
+                # the offset we aimed with, the pointer IS at (tx, ty) in the
+                # page, so ask what is there instead of refusing the click.
+                g = self.geometry()
+                if g and abs(g[0] - self.dx) < 4 and abs(g[1] - self.dy) < 4 and self.b.eval(
+                        f"(() => {{ const t = {el(selector)}, e = document.elementFromPoint({tx}, {ty});"
+                        f" return !!(t && e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
+                    break
+                if g:
+                    self.dx, self.dy = g
+                continue
             vw, vh = self.b.eval("[innerWidth, innerHeight]")
             if got and 2 < got[0] < vw - 2 and 2 < got[1] < vh - 2:   # a fresh sighting, not an edge
                 sx, sy = self.where()
                 self.dx, self.dy = sx - got[0] * dpr, sy - got[1] * dpr
         else:
-            raise RuntimeError(f"pointer would not land on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
+            raise RuntimeError(f"pointer would not land (pointer {self.where()}, page saw {got}) on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
                                f" page saw {got} pointer {self.where()})")
         pre, dwell = hm.press_timing(CFG)
         xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
@@ -1803,6 +1853,13 @@ def job_session(b, url, steps, out, shot):
                 # steps -- the same human-mode input and the same read-only
                 # eval -- so this widens nothing but timing.
                 path, dl = st["path"], time.time() + float(st.get("seconds", 900))
+                # What the orchestrator needs to decide the next batch: every
+                # read so far and the last steps' statuses, beside the inbox.
+                try:
+                    with open(path + ".state.json", "w") as fh:
+                        json.dump({"reads": reads, "log": log[-12:], "url": b.eval("location.href")}, fh, default=str)
+                except Exception:
+                    pass
                 got = None
                 while time.time() < dl:
                     try:
