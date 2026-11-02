@@ -43,12 +43,21 @@ rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # without a position bias.)
 import random
 random.shuffle(rows)
+O = "/mnt/nas/data/code/business/outreach"
+NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
+NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for r in rows:
     first, _, last = r["persona"].partition(" ")
     if r["persona"].startswith("Our Town Store "):   # ots rows: brand + town, not a person
         first, last = "Our Town Store", r["persona"][15:]
-    print("\t".join([f"https://{r['domain']}/", r["address"], first, last, f"{r['brand']}|{r['domain']}|{r['address']}", ""]))
+    # OTS civic rows: open the crawler's exact newsletter_url, not the domain root (business-2 11-02:
+    # 18 of 22 sampled "noform" civic rows had a working form there). The 760 civic domains that came
+    # back noform on 11-02 retry under brand "ots-nl" so lane.py sees a new, pickable key.
+    url, brand = f"https://{r['domain']}/", r["brand"]
+    if brand == "ots" and r["domain"] in NL: url = NL[r["domain"]]
+    if brand == "ots" and r["domain"] in NOFORM: brand = "ots-nl"
+    print("\t".join([url, r["address"], first, last, f"{brand}|{r['domain']}|{r['address']}", ""]))
 EOF
 python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" > "$W/rows.tsv" || exit 1
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
