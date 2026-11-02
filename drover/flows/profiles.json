@@ -65,5 +65,12 @@
   "url": "https://www.gixen.com/main/index.php",
   "expect": "Logout|pushbuildsnipe",
   "egress": "house"
+ },
+ "amazon-associates": {
+  "kind": "standing",
+  "site": "Amazon Associates (sharpestai-20)",
+  "url": "https://affiliate-program.amazon.com/home",
+  "expect": "StoreID:\\s*sharpestai-20",
+  "egress": "house"
  }
 }
