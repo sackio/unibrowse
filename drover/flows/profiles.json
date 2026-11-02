@@ -62,7 +62,7 @@
  "gixen": {
   "kind": "standing",
   "site": "Gixen",
-  "url": "https://www.gixen.com/main.php",
+  "url": "https://www.gixen.com/main/index.php",
   "expect": "Logout|pushbuildsnipe",
   "egress": "house"
  }
