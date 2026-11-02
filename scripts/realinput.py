@@ -18,6 +18,7 @@ The whole gesture is ONE chained xdotool invocation inside the container, so a
   realinput.py hover  --display :95 --x 640 --y 400
   realinput.py scroll --display :95 --notches -6
   realinput.py type   --display :95 --text "hello"
+  printf %s "$SECRET" | realinput.py type --display :95 --text-stdin   # keeps it out of argv
   realinput.py key    --display :95 --key Return
   realinput.py where  --display :95
 """
@@ -69,6 +70,26 @@ def click(display, x, y, button=1, width=None):
     return where(display)
 
 
+def drag(display, x, y, x2, y2, button=1, width=None):
+    """Press at (x,y), travel to (x2,y2) along a human path, release.
+
+    ⛔ ONE xdotool CHAIN, not three calls. A separate mousedown/mousemove/mouseup
+    gives the page a press and a release with no motion between them in the same
+    event stream, which is what a scripted drag looks like; hCaptcha's
+    drag-the-animal puzzle rejects that. The travel also has to START from the
+    grab point -- jumping the pointer there and pressing in the same instant is
+    the other tell.
+    """
+    pre, dwell = hm.press_timing(CFG)
+    chain = move_chain(display, x, y, width=width)
+    chain += ["sleep", f"{pre:.3f}", "mousedown", str(button),
+              "sleep", f"{dwell:.3f}"]
+    chain += move_chain(display, x2, y2, width=width)
+    chain += ["sleep", f"{random.uniform(0.08, 0.18):.3f}", "mouseup", str(button)]
+    _run(display, chain)
+    return where(display)
+
+
 def scroll(display, notches):
     """Wheel notches, in the bursts a hand produces. Button 4 is up, 5 is down."""
     button = "4" if notches > 0 else "5"
@@ -109,13 +130,23 @@ def key(display, name, repeat=1):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["move", "hover", "click", "scroll", "type", "key", "where"])
+    ap.add_argument("action", choices=["move", "hover", "click", "drag", "scroll", "type", "key", "where"])
     ap.add_argument("--display", required=True)
     ap.add_argument("--x", type=int)
     ap.add_argument("--y", type=int)
     ap.add_argument("--width", type=float, help="target width in px (Fitts); default 20")
+    ap.add_argument("--x2", type=int, help="drag destination x")
+    ap.add_argument("--y2", type=int, help="drag destination y")
     ap.add_argument("--notches", type=int, default=-3)
     ap.add_argument("--text")
+    # ⛔ A PASSWORD PASSED AS --text IS WORLD-READABLE: argv shows up in `ps` for
+    # every user on the box, which is why the VPN proxy refuses embedded
+    # credentials too. Pipe the secret in instead -- `printf %s "$PW" | realinput
+    # type --display :90 --text-stdin` -- and it never reaches a command line.
+    # No trailing-newline strip: a password may legitimately end in whitespace,
+    # and printf does not add one.
+    ap.add_argument("--text-stdin", action="store_true",
+                    help="read the text to type from stdin instead of --text")
     ap.add_argument("--key")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--button", type=int, default=1)
@@ -128,11 +159,18 @@ def main():
         print("%d %d" % where(a.display))
     elif a.action == "click":
         print("%d %d" % click(a.display, a.x, a.y, a.button, width=a.width))
+    elif a.action == "drag":
+        if a.x2 is None or a.y2 is None:
+            ap.error("drag needs --x2 and --y2")
+        print("%d %d" % drag(a.display, a.x, a.y, a.x2, a.y2, a.button, width=a.width))
     elif a.action == "scroll":
         scroll(a.display, a.notches)
         print("ok")
     elif a.action == "type":
-        type_text(a.display, a.text)
+        text = sys.stdin.read() if a.text_stdin else a.text
+        if text is None:
+            ap.error("type needs --text or --text-stdin")
+        type_text(a.display, text)
         print("ok")
     elif a.action == "key":
         key(a.display, a.key, a.repeat)
