@@ -12,32 +12,45 @@
 #
 # Install (office crontab):  */2 * * * * /mnt/nas/data/code/unibrowse/scripts/drover-apis-watchdog.sh
 set -u
-C=drover-session-apis
-URL="http://127.0.0.1:28790/"
 LOG=/mnt/nas/data/code/unibrowse/logs/drover-apis-watchdog.log
 mkdir -p "$(dirname "$LOG")"
 
-# Don't restart a container that is still warming (fresh browser launch takes
-# ~15-30s), or a flapping probe would restart-loop it.
-started=$(docker inspect -f '{{.State.StartedAt}}' "$C" 2>/dev/null)
-if [ -n "$started" ]; then
+# Targets: "container:serve_port". The house session is always present; the VPN
+# sibling (drover-session-apis-vpn, egress US VPN, added 2026-11-03 for the
+# Imperva-walled silverstateelection.nv.gov) exists only during election
+# coverage — a missing container is skipped, never restarted.
+TARGETS="drover-session-apis:28790 drover-session-apis-vpn:28791"
+
+check_one() {
+  name="$1"; port="$2"; url="http://127.0.0.1:${2}/"
+
+  # Skip if the container does not exist (VPN sibling not deployed / torn down).
+  started=$(docker inspect -f '{{.State.StartedAt}}' "$name" 2>/dev/null) || return 0
+  [ -z "$started" ] && return 0
+
+  # Don't restart one still warming (~15-30s), or a flapping probe restart-loops it.
   age=$(( $(date +%s) - $(date -d "$started" +%s 2>/dev/null || echo 0) ))
-  [ "$age" -lt 90 ] && exit 0
-fi
+  [ "$age" -lt 90 ] && return 0
 
-# Read-only health probe: a live browser answers {"value":1}; a dead one 500s
-# (BrokenPipeError), refuses the connection, or times out.
-resp=$(curl -sS -m 10 -X POST "$URL" -H 'Content-Type: application/json' \
-         -d '{"op":"eval","expr":"1"}' 2>&1)
-echo "$resp" | grep -q '"value"' && exit 0
+  # Read-only health probe: a live browser answers {"value":1}; a dead one 500s
+  # (BrokenPipeError), refuses the connection, or times out.
+  resp=$(curl -sS -m 10 -X POST "$url" -H 'Content-Type: application/json' \
+           -d '{"op":"eval","expr":"1"}' 2>&1)
+  echo "$resp" | grep -q '"value"' && return 0
 
-# Unhealthy -> restart and record it.
-docker restart "$C" >/dev/null 2>&1
-echo "$(date -Is) UNHEALTHY resp=[${resp:0:140}] -> restarted $C" >> "$LOG"
+  # Unhealthy -> restart (preserves the container's baked-in env, incl.
+  # DROVER_PROXY on the VPN sibling) and record it.
+  docker restart "$name" >/dev/null 2>&1
+  echo "$(date -Is) UNHEALTHY $name (:$port) resp=[${resp:0:140}] -> restarted" >> "$LOG"
 
-# Best-effort notify apis so a recovery is visible (durable so a drain keeps it).
-curl -sS -m 8 -X POST http://192.168.1.168:3030/messages \
-  -H 'Content-Type: application/json' \
-  -d '{"to":"apis","from":"unibrowse","durable":true,"content":"drover-session-apis (:28790) was unhealthy (dead browser) and the watchdog auto-restarted it. Give it ~30s, then retest."}' \
-  >/dev/null 2>&1
+  # Best-effort notify apis so a recovery is visible (durable so a drain keeps it).
+  curl -sS -m 8 -X POST http://192.168.1.168:3030/messages \
+    -H 'Content-Type: application/json' \
+    -d "{\"to\":\"apis\",\"from\":\"unibrowse\",\"durable\":true,\"content\":\"$name (:$port) was unhealthy (dead browser) and the watchdog auto-restarted it. Give it ~30s, then retest.\"}" \
+    >/dev/null 2>&1
+}
+
+for t in $TARGETS; do
+  check_one "${t%%:*}" "${t##*:}"
+done
 exit 0
