@@ -2120,6 +2120,21 @@ def job_session(b, url, steps, out, shot):
                     total += len(local) + len(session)
                     names += list(local.keys()) + list(session.keys())
                 note(i, st, "ok", {"keys": total, "names": sorted(set(names))[:40]})
+            elif do == "upload":
+                # Set files on an <input type=file> the way a file chooser does
+                # (CDP DOM.setFileInputFiles fires input+change itself). There is
+                # no human-input equivalent: the OS picker is outside the page.
+                # `path` is inside the container -- put the file in the
+                # profile's -shots dir and pass /out/<name>.
+                r = b.send("Runtime.evaluate", {"expression":
+                    "document.querySelector(%s)" % json.dumps(st.get("sel", "input[type=file]"))})
+                oid = (r.get("result") or {}).get("objectId")
+                if not oid:
+                    note(i, st, "no-match", {"sel": st.get("sel")})
+                    break
+                paths = st["path"] if isinstance(st["path"], list) else [st["path"]]
+                b.send("DOM.setFileInputFiles", {"files": paths, "objectId": oid})
+                note(i, st, "ok", {"files": paths})
             elif do == "wait":
                 time.sleep(float(st.get("seconds", 1)))
                 note(i, st, "ok")
