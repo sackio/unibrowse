@@ -365,6 +365,88 @@ MATHCAPTCHA = r"""(() => {
 })()"""
 
 
+# ⛔ DISCOVER_CONTACT's candidate filter rejects a form whose extra inputs are
+# native-`required` or type=tel, but it does NOT look at aria-required, and a
+# field can be made required dynamically after discovery. Such a field slips
+# through, is never marked (so the typed path never fills it), stays empty, and
+# the town answers "This field is required" -- AFTER a captcha token was bought
+# (258 such rows, business 2026-11-03). So before any solve, fill every
+# required/aria-required VISIBLE empty control in the chosen form from the
+# persona; the caller then skips the solve and ends the row `noform-required` if
+# one is still empty, rather than paying to fail. A field with no persona value
+# (a phone -- the lane row carries none) stays empty and triggers that skip.
+# Generic and persona-driven, no per-site config. JS-fill (native setter + input
+# /change) because these are fields the hand-typed path never marked; a required
+# checkbox is consent/terms, so it is ticked. Scope is the marked email field's
+# form, falling back to the document when the fields are not wrapped in a <form>.
+FILL_REQUIRED = r"""((vals) => {
+  const seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const req = (e) => e.required || e.getAttribute('aria-required') === 'true';
+  const em = document.querySelector("[data-ub-f='email']")
+          || document.querySelector("[data-ub-f='message']")
+          || document.querySelector("[data-ub-f='submit']");
+  const form = (em && em.closest('form')) || document;
+  const setVal = (e, v) => {
+    const proto = e.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype
+                : e.tagName === 'SELECT' ? HTMLSelectElement.prototype
+                : HTMLInputElement.prototype;
+    const d = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (d && d.set) d.set.call(e, v); else e.value = v;
+    e.dispatchEvent(new Event('input', {bubbles: true}));
+    e.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+  const keyOf = (e) => {
+    const h = ((e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' '
+      + (e.getAttribute('aria-label') || '') + ' '
+      + ((e.labels && e.labels[0] && e.labels[0].textContent) || '')).toLowerCase();
+    if (/first.?name|fname|given/.test(h)) return 'first';
+    if (/last.?name|lname|surname|family/.test(h)) return 'last';
+    if (e.type === 'email' || /e-?mail/.test(h)) return 'email';
+    if (e.type === 'tel' || /phone|\btel\b|mobile|\bcell\b/.test(h)) return 'phone';
+    if (/subject|regarding|topic/.test(h)) return 'subject';
+    if (e.tagName === 'TEXTAREA'
+      || /message|comment|enquir|inquir|question|detail|your note|how can|tell us|body/.test(h)) return 'message';
+    if (/full.?name|your name|\bname\b/.test(h)) return 'full';
+    return null;
+  };
+  const filled = [], remaining = [];
+  const ctrls = [...form.querySelectorAll(
+    "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]),textarea,select")];
+  for (const e of ctrls) {
+    if (!req(e) || e.disabled || e.readOnly || !seen(e)) continue;
+    const t = (e.type || e.tagName).toLowerCase();
+    if (t === 'radio') {                        // which option is right is ambiguous: leave it, let the skip fire
+      if (!form.querySelector('input[type=radio][name="' + CSS.escape(e.name || '') + '"]:checked'))
+        remaining.push({t: 'radio', label: (e.name || e.id || '').slice(0, 40)});
+      continue;
+    }
+    if (t === 'checkbox') {
+      if (e.checked) continue;
+      e.checked = true;                         // a required checkbox is consent/terms
+      e.dispatchEvent(new Event('click', {bubbles: true}));
+      e.dispatchEvent(new Event('change', {bubbles: true}));
+      if (e.checked) filled.push('consent'); else remaining.push({t, label: (e.name || e.id || '').slice(0, 40)});
+      continue;
+    }
+    if (e.tagName === 'SELECT') {
+      const ph = e.selectedOptions[0] && /^\s*(select|choose|please|--|none)/i.test(e.selectedOptions[0].textContent || '');
+      if (e.value && !ph) continue;             // already a real choice
+      const opt = [...e.options].find(o => o.value && !o.disabled
+        && !/^\s*(select|choose|please|--|none)/i.test(o.textContent || ''));
+      if (opt) { setVal(e, opt.value); if (e.value === opt.value) { filled.push('select'); continue; } }
+      remaining.push({t: 'select', label: (e.name || e.id || '').slice(0, 40)});
+      continue;
+    }
+    if ((e.value || '').trim()) continue;       // already filled (typed path or a default)
+    const k = keyOf(e), v = k && vals[k];
+    if (v) { setVal(e, v); if ((e.value || '').trim()) { filled.push(k); continue; } }
+    remaining.push({t, k: k || '?', label: (e.name || e.id || e.placeholder || '').slice(0, 40)});
+  }
+  return JSON.stringify({filled, remaining});
+})"""
+
+
 def job_contact(b, row, cfg, w, dry=False, shot=None):
     """One outreach row: open a town's contact form, fill it by hand, press any
     captcha checkbox, submit, and read the verdict. Field choice, message and
@@ -512,6 +594,22 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             time.sleep(random.uniform(0.2, 0.6))
     except RuntimeError as e:
         return done("blocked", f"form field unreachable — {e}")
+    # ⛔ Before any captcha is bought: fill required/aria-required fields the
+    # typed path never marked (aria-required slips past DISCOVER_CONTACT's
+    # native-`required` filter; a field can also turn required after discovery),
+    # then end the row `noform-required` -- no solve, no pointless submit -- if
+    # one is still empty. The lane bought 258 tokens that then hit "This field is
+    # required" (business 2026-11-03); a required phone has no persona value, so
+    # such a form ends here instead of at a paid-and-failed submit.
+    if not signup:
+        try:
+            req_fill = json.loads(b.eval(FILL_REQUIRED + "(" + json.dumps(values) + ")") or "{}")
+        except Exception:
+            req_fill = {}
+        rem = req_fill.get("remaining") or []
+        if rem:
+            names = ", ".join((f.get("label") or f.get("k") or f.get("t") or "?") for f in rem)
+            return done("noform-required", f"required field(s) empty, solve not bought: {names}")
     kind = "none"
     url_form = b.eval("location.href")  # baseline: a nav away from here after a
     # bought token means the form submitted. paid_solve's write can hang BECAUSE
