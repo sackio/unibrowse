@@ -66,11 +66,17 @@ def paid_solve(b, url, kind, cfg):
     fired, seen = 0, []                                # seen: what each write attempt reported, for the note
     for _ in range(2):                                 # the token is paid for: try the write twice
         try:
-            res = json.loads(b.eval_main(inj) or "{}")
+            # A landing write answers in <1s; the 30s default was pure wait on
+            # the hung path, where a navigating/alerting callback destroys the
+            # context so the eval never returns (see the token-None handler
+            # below, which polls for that late submit). 8s keeps the token fresh.
+            res = json.loads(b.eval_main(inj, timeout=8) or "{}")
             fired += res.get("callbacks") or 0
             seen.append(f"w{res.get('fields')}/{res.get('after')}")
         except Exception as e:
             seen.append("x:" + str(e)[:60])
+            if "no answer" in str(e):                  # eval never returned ⇒ callback navigated/alerted and killed the context; a retry can't land, and the caller polls for the late submit
+                break
             time.sleep(1)
             continue
         time.sleep(1)
