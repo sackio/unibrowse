@@ -19,7 +19,7 @@ mkdir -p "$(dirname "$LOG")"
 # sibling (drover-session-apis-vpn, egress US VPN, added 2026-11-03 for the
 # Imperva-walled silverstateelection.nv.gov) exists only during election
 # coverage — a missing container is skipped, never restarted.
-TARGETS="drover-session-apis:28790 drover-session-apis-vpn:28791 drover-session-apis-ap:28792"
+TARGETS="drover-session-apis:28790 drover-session-apis-vpn:28791"
 
 check_one() {
   name="$1"; port="$2"; url="http://127.0.0.1:${2}/"
