@@ -101,6 +101,8 @@ def main():
         1 for p in pods if p.get("job") == "drover-signups" and p.get("phase") == "Running")
     running_outreach = sum(
         1 for p in pods if p.get("job") == "drover-outreach" and p.get("phase") == "Running")
+    pending_signups = sum(
+        1 for p in pods if p.get("job") == "drover-signups" and p.get("phase") == "Pending")
 
     items = []
     pipeline = []
@@ -125,7 +127,14 @@ def main():
         # dominant blocker
         blocker = ""
         if lane == "signups" and remaining > 0 and rate == 0:
-            blocker = "lane idle (no pods picking rows)"
+            # A capacity-throttled Job (idle-batch shards Pending on batch-cpu) is
+            # NOT idle — only genuine absence of pods is. Conflating the two
+            # false-alarms business's pipeline-check (business 2026-11-03).
+            if running_signups or pending_signups:
+                blocker = (f"capacity-limited ({running_signups} running, "
+                           f"{pending_signups} pending on batch-cpu)")
+            else:
+                blocker = "lane idle (no pods picking rows)"
         if blocked and blocked >= submitted:
             blocker = f"captcha unsolvable on {blocked} sites (reCAPTCHA/hCaptcha, no token)"
         if remaining == 0 and total > 0:
