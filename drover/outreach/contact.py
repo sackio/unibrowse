@@ -22,6 +22,16 @@ CAPTCHA_PRESENT = ("!!document.querySelector(\"[data-sitekey],.g-recaptcha,.h-ca
                    "script[src*='recaptcha/api.js'],script[src*='recaptcha/enterprise.js'],script[src*='hcaptcha.com/1/api.js']\")")
 
 
+def fit(v, n):
+    """Cut v to at most n chars, at the last sentence end that fits, else the last space."""
+    if len(v) <= n:
+        return v
+    head = v[:n]
+    cut = max(head.rfind(". "), head.rfind("? "), head.rfind("! "))
+    if cut >= n // 2:
+        return head[:cut + 1]
+    return head[:head.rfind(" ")] if " " in head else head
+
 def paid_solve(b, url, kind, cfg):
     """Ask the host's solve broker (outreach/solve_broker.py) for a token and
     write it in with the lane's own INJECT. The broker holds the 2Captcha key,
@@ -563,26 +573,31 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # a prefix of the target, type only the missing suffix (covers the
             # empty case too); otherwise clear and retype. Re-focus each round,
             # because a dropped tail usually means focus was lost mid-type.
+            # A field's maxlength silently drops the tail, so the readback can
+            # never match (live 2026-11-03: 14 resi rows stuck at 150/180 chars).
+            # Fit the value to the limit first, at a sentence, else word, boundary.
+            ml = b.eval(f"(e => e ? e.maxLength : -1)(document.querySelector({json.dumps(sel)}))")
+            want = fit(values[k], ml) if k in ("subject", "message") and isinstance(ml, int) and ml > 0 else values[k]
             got = ""
-            hands.type(values[k])
+            hands.type(want)
             for _ in range(4):
                 for _ in range(10):                 # let in-flight keystrokes land
                     got = b.eval(f"(e => e && e.value)(document.querySelector({json.dumps(sel)}))") or ""
-                    if got == values[k]:
+                    if got == want:
                         break
                     time.sleep(0.15)
-                if got == values[k]:
+                if got == want:
                     break
                 if not b.eval(f"(t => !!t && (document.activeElement === t || t.contains(document.activeElement)))"
                               f"(document.querySelector({json.dumps(sel)}))"):
                     click_field(b, hands, w, sel)   # focus was lost; take it back
-                if values[k].startswith(got):
-                    hands.type(values[k][len(got):])            # finish the tail (empty got => whole value)
+                if want.startswith(got):
+                    hands.type(want[len(got):])            # finish the tail (empty got => whole value)
                 else:
                     w.xdo("key", "ctrl+a"); w.xdo("key", "Delete")   # wrong/extra chars: clear, retype
-                    hands.type(values[k])
-            if got != values[k]:
-                g, v = str(got), values[k]
+                    hands.type(want)
+            if got != want:
+                g, v = str(got), want
                 at = next((i for i in range(min(len(g), len(v))) if g[i] != v[i]), min(len(g), len(v)))
                 return done("error", f"field {k} reads back {len(g)}/{len(v)} chars after 4 tries, differs at {at}: "
                                      f"got {g[max(0, at - 20):at + 20]!r} want {v[max(0, at - 20):at + 20]!r}")
