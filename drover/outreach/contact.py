@@ -213,7 +213,8 @@ DISCOVER_SIGNUP = r"""(() => {
   const scopeOf = em => em.closest('form') || em.closest('*:has(button),*:has(input[type=submit]),*:has([role=button])') || null;
   const cands = [];
   for (const em of document.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i],input[placeholder*=mail i]")) {
-    if (!vis(em) || /search/i.test(em.type + em.name + em.id)) continue;
+    if (!vis(em) || /search/i.test(em.type + em.name + em.id)
+        || /^(radio|checkbox|hidden|button|submit)$/i.test(em.type)) continue;  // "contact by: Email" radio (lindenhurstlibrary.org 11-04)
     const sc = scopeOf(em);
     if (!sc || sc === document.body || sc === document.documentElement) continue;
     if (sc.querySelector('textarea, input[type=password], input[type=search], select[name*=country i][required]')) continue;
