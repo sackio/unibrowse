@@ -18,7 +18,7 @@ disjoint, a pod is never retried (a retry would re-send its rows), and harvest
 appends only keys the file does not hold yet. The results file has one writer:
 harvest, on the host.
 """
-import argparse, csv, datetime, json, os, subprocess, sys, time, zoneinfo
+import argparse, csv, datetime, json, os, re, subprocess, sys, time, urllib.parse, zoneinfo
 
 COLS = ["url", "address", "first", "last", "key", "town"]
 
@@ -64,11 +64,44 @@ def pick(a):
         rows = [r for r in read_tsv(a.queue) if r["key"] in want]   # explicit keys: the caller's call
     seen = set()  # the queue carries exact-duplicate rows; run() sends every row it
     rows = [r for r in rows if not (r["key"] in seen or seen.add(r["key"]))]  # is handed, so one key twice = two sends. Dedupe by key, keep order.
+    if a.limit and not a.keys and not a.no_mix_cap:
+        rows = mix_cap(rows, a.limit)
     rows = rows[: a.limit] if a.limit else rows
     w = csv.DictWriter(sys.stdout, COLS, delimiter="\t", extrasaction="ignore", lineterminator="\n")
     w.writeheader()
     w.writerows(rows)
     print(f"picked {len(rows)} row(s)", file=sys.stderr)
+
+
+# Batch mix caps (business 2026-11-04 09:01): Squarespace (49% blocked since 11-03)
+# and Duda are each held to 10% of a batch, and pb rows to under 50%, so a tier
+# refill cannot tilt a batch onto the platforms that block. Platform and brand come
+# from data/drover-formcheck.tsv by domain; a domain it lacks is uncapped.
+# --no-mix-cap lifts it.
+FORMCHECK = "/mnt/nas/data/code/business/outreach/data/drover-formcheck.tsv"
+CAPS = {"squarespace": 0.10, "duda": 0.10}
+PB_CAP = 0.50
+
+
+def mix_cap(rows, limit):
+    try:
+        fc = {r["domain"].lower(): r for r in read_tsv(FORMCHECK)}
+    except OSError:
+        return rows
+    dom = lambda u: re.sub(r"^www\.", "", urllib.parse.urlsplit(u).netloc.lower())
+    n, pb, out = {}, 0, []
+    for r in rows:
+        f = fc.get(dom(r.get("url") or ""), {})
+        plat = (f.get("platform") or "").lower()
+        is_pb = (r.get("key") or "").startswith("pb|") or f.get("brand") == "pb"
+        if plat in CAPS and n.get(plat, 0) + 1 > CAPS[plat] * limit:
+            continue
+        if is_pb and pb + 1 >= PB_CAP * limit:
+            continue
+        n[plat] = n.get(plat, 0) + 1; pb += is_pb; out.append(r)
+        if len(out) >= limit:
+            break
+    return out
 
 
 WINDOWS = ((datetime.time(8, 30), datetime.time(11, 30)), (datetime.time(13, 0), datetime.time(15, 30)))
@@ -141,6 +174,7 @@ def main():
     p = sp.add_parser("pick"); p.add_argument("--queue", required=True); p.add_argument("--results", required=True)
     p.add_argument("--limit", type=int); p.add_argument("--keys", help="comma-separated keys, ignoring results (dry timing runs)")
     p.add_argument("--retry", action="store_true", help="the once-only retry set (see retryable)")
+    p.add_argument("--no-mix-cap", action="store_true", help="lift the Squarespace/Duda/pb batch caps (mix_cap)")
     p = sp.add_parser("run"); p.add_argument("--rows", required=True); p.add_argument("--config", required=True)
     p.add_argument("--dry", action="store_true"); p.add_argument("--row-wall", type=int, default=420)
     p.add_argument("--worker", default="/opt/drover/worker/drover_worker.py")
