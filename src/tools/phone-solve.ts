@@ -236,3 +236,43 @@ export const finishPhoneSolve: Tool = {
     }
   },
 };
+
+/**
+ * ⭐ ISOLATED BY DEFAULT. Ben, #unibrowse-slipway 2026-11-04 (ask a9h): an agent's
+ * browser_create_tab on the Slipway phone opens a sealed container — its own process,
+ * cookie jar and peer — instead of a tab in his signed-in profile, which a GitHub login
+ * page had just shown leaking into agent work. `shared:true` opts back into his profile.
+ * Called from tabs.ts createTab; returns null when the target is not the phone or the
+ * caller asked for shared, so the ordinary path runs.
+ */
+export async function maybeIsolatedPhoneTab(context: any, p: any): Promise<any | null> {
+  if (p.shared === true || !p.extensionId) return null;
+  const conn = context.getExtension(p.extensionId);
+  if (conn?.meta?.profileName !== "slipway-phone") return null;
+  const opened: any = await context.sendSocketMessage(
+    "browser_open_container" as any,
+    { url: p.url || "about:blank", isolated: true, request: "Agent tab", returnSeat: p.agent ?? "" } as any,
+    { extensionId: p.extensionId },
+  );
+  const cid: string | undefined = opened?.extensionId;
+  if (!cid) throw new Error(`Slipway did not open an isolated container (got ${JSON.stringify(opened)?.slice(0, 200)})`);
+  let joined = false;
+  for (let i = 0; i < 40 && !joined; i++) {
+    joined = !!context.getExtension(cid);
+    if (!joined) await sleep(500);
+  }
+  return {
+    extensionId: cid,
+    tabId: 1,
+    slot: opened.slot,
+    isolated: true,
+    joined,
+    url: p.url || "about:blank",
+    message:
+      `Opened an ISOLATED Slipway container (c${opened.slot}) — none of Ben's logins. ⛔ Use extensionId "${cid}" ` +
+      `(not the phone's) for every later call. Hand it to Ben with browser_request_user_action on that extensionId; ` +
+      `close it with browser_finish_phone_solve({containerExtensionId:"${cid}", apply:false}). ` +
+      `Only 3 containers exist — close yours when done.` +
+      (joined ? "" : " ⚠️ It has not joined this server yet; it may still be starting."),
+  };
+}

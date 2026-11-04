@@ -12,6 +12,8 @@ import {
 import type { Context } from "@/context";
 import { textResponse, jsonResponse, errorResponse } from "@/utils/response-helpers";
 
+import { maybeIsolatedPhoneTab } from "./phone-solve";
+
 import type { Tool } from "./tool";
 
 // ⛔ NO TOOL IN THIS FILE MAY CALL ensureAttachedFromParams().
@@ -121,6 +123,8 @@ export const createTab: Tool = {
     const sentAt = Date.now();
     try {
       const validatedParams = CreateTabTool.shape.arguments.parse(params);
+      const isolated = await maybeIsolatedPhoneTab(context, validatedParams);
+      if (isolated) return jsonResponse(isolated, true, max_tokens);
       const result: any = await context.sendSocketMessage(
         "browser_create_tab",
         validatedParams

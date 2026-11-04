@@ -292,6 +292,7 @@ export const CreateTabTool = z.object({
     focus: z.boolean().optional().describe("Bring the new tab to front and focus it (default: false — opens in background so user flow isn't disrupted)."),
     agent: z.string().optional().describe("Your agent identifier; if supplied, the newly-created tab is reserved to you so other agents can't drive it without passing takeover:true."),
     takeover: z.boolean().optional().describe("Used together with agent: if the new tab's id collides with an existing reservation (rare), set true to forcibly take ownership."),
+    shared: z.boolean().optional().describe("SLIPWAY PHONE ONLY. By default a tab created on the Slipway phone (profile 'slipway-phone') opens in its own ISOLATED container — a separate browser with a NEW extensionId and none of Ben's logins — and the response gives that extensionId to use for every later call. Pass shared:true ONLY when the flow needs Ben's own signed-in session on the phone (an OAuth Agree as him, a site he is already signed into). Close an isolated one with browser_finish_phone_solve({containerExtensionId, apply:false}). Ignored for every other browser."),
   }).merge(ExtensionIdSchema).merge(MaxTokensSchema),
 });
 
