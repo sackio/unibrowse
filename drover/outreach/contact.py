@@ -384,7 +384,7 @@ MATHCAPTCHA = r"""(() => {
 # required/aria-required VISIBLE empty control in the chosen form from the
 # persona; the caller then skips the solve and ends the row `noform-required` if
 # one is still empty, rather than paying to fail. A field with no persona value
-# (a phone -- the lane row carries none) stays empty and triggers that skip.
+# stays empty and triggers that skip. Phone uses the forms number (values['phone']).
 # Generic and persona-driven, no per-site config. JS-fill (native setter + input
 # /change) because these are fields the hand-typed path never marked; a required
 # checkbox is consent/terms, so it is ticked. Scope is the marked email field's
@@ -526,7 +526,11 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
               "full": (row["first"] + " " + row["last"]).strip(),
               "subject": (row.get("subject") or cfg["SUBJECT"]).replace("\\n", "\n"),
               "message": (row.get("message") or cfg["MSG_TMPL"].replace("{address}", row["address"])
-                          .replace("{town}", town)).replace("\\n", "\n")}
+                          .replace("{town}", town)).replace("\\n", "\n"),
+              # Required phone fields (FILL_REQUIRED only): the designated Pushbuild
+              # forms number, every brand -- never Ben's (memo 730c660a; business
+              # 2026-11-04 08:53). A row may override it.
+              "phone": row.get("phone") or "(857) 410-6988"}
     # WPForms math captcha (see MATHCAPTCHA): a required arithmetic field drover
     # otherwise leaves empty -> "This field is required". Contact lane only.
     if not signup:
