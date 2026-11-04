@@ -390,6 +390,9 @@ MATHCAPTCHA = r"""(() => {
 # /change) because these are fields the hand-typed path never marked; a required
 # checkbox is consent/terms, so it is ticked. Scope is the marked email field's
 # form, falling back to the document when the fields are not wrapped in a <form>.
+BRAND_NAME = {"pushbuild.com": "Pushbuild", "tripathand.app": "Trip at Hand", "ourtownstore.com": "Our Town Store",
+              "inklingbook.com": "Inkling", "returnedequity.com": "Returned Equity", "journeyfolio.app": "JourneyFolio",
+              "katamacreek.com": "Katama Creek"}
 FILL_REQUIRED = r"""((vals) => {
   const seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -411,6 +414,11 @@ FILL_REQUIRED = r"""((vals) => {
     const h = ((e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' '
       + (e.getAttribute('aria-label') || '') + ' '
       + ((e.labels && e.labels[0] && e.labels[0].textContent) || '')).toLowerCase();
+    if (/company|organi[sz]ation|business.?name|\bfirm\b/.test(h)) return 'company';
+    if (/zip|postal/.test(h)) return 'zip';
+    if (/\bcity\b|\btown\b/.test(h)) return 'city';
+    if (/\bstate\b|province|region/.test(h)) return 'state';
+    if (/address|street/.test(h) && !/e-?mail|web|site|url|ip/.test(h)) return 'address';
     if (/first.?name|fname|given/.test(h)) return 'first';
     if (/last.?name|lname|surname|family/.test(h)) return 'last';
     if (e.type === 'email' || /e-?mail/.test(h)) return 'email';
@@ -446,7 +454,9 @@ FILL_REQUIRED = r"""((vals) => {
     if (e.tagName === 'SELECT') {
       const ph = e.selectedOptions[0] && /^\s*(select|choose|please|--|none)/i.test(e.selectedOptions[0].textContent || '');
       if (e.value && !ph) continue;             // already a real choice
-      const opt = [...e.options].find(o => o.value && !o.disabled
+      const want = keyOf(e) === 'state' && vals.state
+        && [...e.options].find(o => o.value && new RegExp('^\\s*(' + vals.state + '|' + (vals.state_name || '-') + ')\\s*$', 'i').test(o.textContent || o.value));
+      const opt = want || [...e.options].find(o => o.value && !o.disabled
         && !/^\s*(select|choose|please|--|none)/i.test(o.textContent || ''));
       if (opt) { setVal(e, opt.value); if (e.value === opt.value) { filled.push('select'); continue; } }
       remaining.push({t: 'select', label: (e.name || e.id || '').slice(0, 40)});
@@ -542,7 +552,14 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
               # Required phone fields (FILL_REQUIRED only): the designated Pushbuild
               # forms number, every brand -- never Ben's (memo 730c660a; business
               # 2026-11-04 08:53). A row may override it.
-              "phone": row.get("phone") or "(857) 410-6988"}
+              "phone": row.get("phone") or "(857) 410-6988",
+              # Required company/address fields (FILL_REQUIRED only; business 2026-11-04
+              # 10:53): the brand's own name as company, the Grandville mailing address.
+              "company": row.get("company") or BRAND_NAME.get(row["address"].rsplit("@", 1)[-1].split(".", 1)[-1]
+                                                              if row["address"].count(".") > 1 and row["address"].rsplit("@", 1)[-1].startswith("mail.")
+                                                              else row["address"].rsplit("@", 1)[-1], "Pushbuild"),
+              "address": "2885 Sanford Ave SW #13488", "city": "Grandville", "state": "MI",
+              "state_name": "Michigan", "zip": "49418"}
     # WPForms math captcha (see MATHCAPTCHA): a required arithmetic field drover
     # otherwise leaves empty -> "This field is required". Contact lane only.
     if not signup:
