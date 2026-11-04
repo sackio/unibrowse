@@ -433,6 +433,9 @@ FILL_REQUIRED = r"""((vals) => {
     }
     if (t === 'checkbox') {
       if (e.checked) continue;
+      // Wix renders its reCAPTCHA as a hidden required "Captcha…__checkbox"; it is the
+      // captcha path's to clear, not consent (Cinco Books 2026-11-04).
+      if (/captcha/i.test((e.className || '') + ' ' + (e.name || '') + ' ' + (e.id || ''))) continue;
       e.checked = true;                         // a required checkbox is consent/terms
       e.dispatchEvent(new Event('click', {bubbles: true}));
       e.dispatchEvent(new Event('change', {bubbles: true}));
@@ -449,6 +452,14 @@ FILL_REQUIRED = r"""((vals) => {
       continue;
     }
     if ((e.value || '').trim()) continue;       // already filled (typed path or a default)
+    // A hand-rolled arithmetic check ("Quick check: what is 3 + 4?", MerryHill Books
+    // 2026-11-04): read the sum off the field's own label and answer it.
+    const lt = ((e.labels && e.labels[0] && e.labels[0].textContent) || e.placeholder || '');
+    const mm = lt.match(/(\d+)\s*([-+x×*])\s*(\d+)\s*(=|\?|$)/i);
+    if (mm && /what|check|human|answer|solve|sum|=/i.test(lt)) {
+      const x = +mm[1], y = +mm[3], ans = mm[2] === '+' ? x + y : mm[2] === '-' ? x - y : x * y;
+      setVal(e, String(ans)); if ((e.value || '').trim()) { filled.push('math'); continue; }
+    }
     const k = keyOf(e), v = k && vals[k];
     if (v) { setVal(e, v); if ((e.value || '').trim()) { filled.push(k); continue; } }
     remaining.push({t, k: k || '?', label: (e.name || e.id || e.placeholder || '').slice(0, 40)});
