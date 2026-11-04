@@ -418,7 +418,7 @@ FILL_REQUIRED = r"""((vals) => {
     if (/zip|postal/.test(h)) return 'zip';
     if (/\bcity\b|\btown\b/.test(h)) return 'city';
     if (/\bstate\b|province|region/.test(h)) return 'state';
-    if (/address|street/.test(h) && !/e-?mail|web|site|url|ip/.test(h)) return 'address';
+    if (/address|street/.test(h) && !/e-?mail|web|site|url|\bip\b/.test(h)) return 'address';
     if (/first.?name|fname|given/.test(h)) return 'first';
     if (/last.?name|lname|surname|family/.test(h)) return 'last';
     if (e.type === 'email' || /e-?mail/.test(h)) return 'email';
