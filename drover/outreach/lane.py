@@ -80,7 +80,7 @@ def pick(a):
 # --no-mix-cap lifts it.
 FORMCHECK = "/mnt/nas/data/code/business/outreach/data/drover-formcheck.tsv"
 CAPS = {"squarespace": 0.10, "duda": 0.10}
-PB_CAP = 0.50
+PB_CAP = 1.01  # pb cap lifted 2026-11-04: it held only until the 2Captcha top-up (09:04), and Ben 10:46 wants pb at full speed
 
 
 def mix_cap(rows, limit):

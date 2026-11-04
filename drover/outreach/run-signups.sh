@@ -42,7 +42,13 @@ rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # itself replaced a jf-first sort; both tried to de-serialise, a shuffle does it
 # without a position bias.)
 import random
-random.shuffle(rows)
+# Brand weights (Ben, #business-outreach 2026-11-04 10:46): full speed on pb, then jf,
+# then ots; sh no longer outbounds (dropped); ink/re need less. A weighted shuffle
+# (key = u**(1/w), Efraimidis-Spirakis) keeps the anti-starvation property above
+# while giving each brand a share of the first-N picks in proportion to w.
+W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5}
+rows = [r for r in rows if W.get(r["brand"], 0) > 0]
+rows.sort(key=lambda r: -random.random() ** (1 / W[r["brand"]]))
 O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
