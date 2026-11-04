@@ -2487,3 +2487,42 @@ export const HumanKeyTool = z.object({
     repeat: z.number().optional().describe("How many times (default: 1)"),
   }).merge(TabTargetSchema).merge(MaxTokensSchema),
 });
+
+// ⭐ "Solve on phone" — Ben, #unibrowse-slipway 2026-11-04. See src/tools/phone-solve.ts.
+export const SolveOnPhoneTool = z.object({
+  name: z.literal("browser_solve_on_phone"),
+  description: z.literal(
+    "Hand a captcha / challenge to Ben's phone in a SEALED Slipway container: copies the source tab's URL, " +
+    "user agent, cookies and localStorage/sessionStorage into a fresh phone browser process (own cookie jar, " +
+    "own VPN, joins this server as its own extension), and notifies Ben. He solves it natively — no relay lag. " +
+    "Returns at once; you get an ATC DM starting [slipway-solved] when a captcha answer appears or he taps Done, " +
+    "then call browser_finish_phone_solve. ⭐ Prefer this over browser_request_captcha_solve for anything Ben " +
+    "must solve. ⚠️ The SESSION moves, not the live page: the page reloads on the phone. ⚠️ Pass `proxy` = the " +
+    "vpn-proxy exit your source browser uses, so a Cloudflare clearance matches your IP; the exits only answer " +
+    "on home Wi-Fi, and off it the container says so and uses his normal IP."
+  ),
+  arguments: z.object({
+    extensionId: z.string().describe("The SOURCE browser — the one stuck on the captcha."),
+    tabTarget: z.union([z.number(), z.string()]).optional().describe("The source tab (label or id)."),
+    request: z.string().describe("What Ben should do, in a few words, e.g. 'Tick the captcha on the Etsy signup'."),
+    agent: z.string().describe("Your seat id — the [slipway-solved] DM goes here."),
+    proxy: z.string().optional().describe("VPN exit URL your source browser egresses through (from `vpn-proxy lease`). Omit for his home IP."),
+    phoneExtensionId: z.string().optional().describe("Slipway's main peer. Defaults to the connected browser with profile 'slipway-phone'."),
+  }).merge(MaxTokensSchema),
+});
+
+export const FinishPhoneSolveTool = z.object({
+  name: z.literal("browser_finish_phone_solve"),
+  description: z.literal(
+    "Carry a phone solve back to the source tab, then wipe and close the container. Reads the captcha answer " +
+    "(reCAPTCHA / hCaptcha / Turnstile response) and the container's cookies, writes changed cookies (e.g. " +
+    "cf_clearance) into the source browser, fills the answer into the source page's response fields and calls the " +
+    "widget's data-callback. Values never enter your context — you get names and lengths. Then submit the source " +
+    "form yourself. ⚠️ A captcha answer expires (~2 min for reCAPTCHA), so call this as soon as the DM arrives."
+  ),
+  arguments: z.object({
+    containerExtensionId: z.string().describe("From browser_solve_on_phone / the [slipway-solved] DM."),
+    apply: z.boolean().optional().describe("Write the result into the source tab (default true)."),
+    close: z.boolean().optional().describe("Wipe and close the container afterwards (default true)."),
+  }).merge(MaxTokensSchema),
+});

@@ -25,6 +25,7 @@ import * as bookmarks from "@/tools/bookmarks";
 import * as clipboard from "@/tools/clipboard";
 import * as common from "@/tools/common";
 import * as cookies from "@/tools/cookies";
+import * as phoneSolve from "@/tools/phone-solve";
 import * as custom from "@/tools/custom";
 import * as captchaTools from "@/tools/captcha";
 import * as slipwayTools from "@/tools/slipway";
@@ -263,6 +264,8 @@ const interactionTools: Tool[] = [
 const cookieTools: Tool[] = [
   cookies.getCookies,
   cookies.captureSession,
+  phoneSolve.solveOnPhone,
+  phoneSolve.finishPhoneSolve,
   cookies.setCookie,
   cookies.deleteCookie,
   cookies.clearCookies,
