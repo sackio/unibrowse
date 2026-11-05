@@ -764,7 +764,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                         break
                     time.sleep(1.5)
                 g = net_grade(b)
-                return done(*g) if g else done("unsure", f"{kind}: {why}")
+                # Measured 2026-11-05 (r48): every graded hang so far sent NO
+                # request -- the token landed but the widget callback never
+                # posted. Nothing went out, so pressing submit ourselves cannot
+                # double-send; carry on to the normal submit path with the token.
+                try:
+                    landed = bool(g and g[1].startswith("net:no-request")
+                                  and any(b.eval(TOKEN + f"({json.dumps(f)})", timeout=8) for *_, f in WIDGETS))
+                except (RuntimeError, TimeoutError):
+                    landed = False
+                if not landed:
+                    return done(*g) if g else done("unsure", f"{kind}: {why}")
+                token, kind = True, kind + "+late"
             if not token and (why.startswith("no reCAPTCHA widget to solve")
                               or why == "no sitekey on the page"):
                 # Score-only reCAPTCHA (v3): nothing to press or buy; the page
