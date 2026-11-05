@@ -125,7 +125,7 @@ export const openSlipway: Tool = {
             // seat's own name — which resolves — rather than riding a name
             // measured to divert. The response reports which was used.
             from: sendAs,
-            subject: "Slipway is open",
+            subject: "Remote-drive link is open",
             // ⛔ SAME MENTION, SAME REASON, AND IT APPLIES HERE BY THE SAME
             // TEST: a Slipway notice exists only because a human has to drive
             // something, so if it does not ring it has failed. `atc` scoped

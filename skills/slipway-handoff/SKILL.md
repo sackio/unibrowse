@@ -1,0 +1,118 @@
+---
+name: slipway-handoff
+description: Hand a browser task to Ben's phone when it needs HIS real hands or identity, then get the signal back automatically. You (a fleet seat) drive the setup on the Slipway phone browser, Slipway pings Ben's phone with the tab already open, he finishes the one human step and taps the green ✓ Done bar, and you receive a `[slipway-done]` ATC DM and pick up from there. Use when an automated/stealth flow hits a wall only a human can clear while signed in as Ben: an OAuth consent/"Agree", a login Ben must perform himself, a 2FA/step-up prompt, a CAPTCHA that can't be relayed, accepting terms, or any "I need you to click this as yourself" moment. Trigger phrases "open X in Slipway", "open it in slipway", "put it on my phone", "have Ben do it on Slipway", "hand this to his phone", "I'll drive, you tap Done", "slipway hand-off", "needs his hands", "he has to sign in himself", "OAuth agree on his phone", "done button loop". Built + proven 2026-10-30 (Gixen↔eBay link). Requires Slipway APK v0.6.0+ (the Done bar).
+---
+
+# slipway-handoff — drive the setup, Ben taps Done, you get the signal
+
+## ⛔ "Open X in Slipway" — what Ben means (Ben, 2026-11-05)
+
+It means **the Slipway browser APP on his Android phone**, with the page open and him
+signed in, so he and you can both work in that tab. It does **NOT** mean:
+- `browser_open_slipway` — despite the name, that is the old remote-drive LINK for a
+  desktop browser (a screenshot page). Ben retired it for hand-offs. Sending it makes him
+  say "that's not slipway" (measured: #business-ads 2026-11-05).
+- the captcha relay link (`browser_request_captcha_solve`) — also retired for him.
+
+**The right calls:**
+1. Find the phone peer: `curl -s localhost:9010/extensions` → the `connected` entry with
+   `profileName: "slipway-phone"`. Absent ⇒ his phone is off home Wi-Fi/VPN (the socket is
+   LAN-only); tell him "open Slipway with the VPN on", don't fall back to another browser.
+2. **Needs his signed-in session** (Google, Ads, banks): open the page in a desktop browser
+   that IS signed in as the right account (e.g. his MacBook Chrome `ext_b39cdd9f`, or a
+   drover profile), then `browser_solve_on_phone({extensionId, tabTarget, request, agent})`.
+   That copies cookies + storage into a sealed container on the phone and notifies him.
+   ⚠️ Google may still ask him to confirm; it blocks password sign-in inside WebViews, so
+   copying the session beats asking him to sign in there.
+3. **Doesn't need his session:** `browser_create_tab` on the phone peer. Default is an
+   ISOLATED container (pass `agent`, use the returned `extensionId`); `shared:true` opens it
+   in his own Slipway profile instead.
+4. Then `browser_request_user_action` with `[[from:<your-seat>]]` when his hands are needed;
+   the `[slipway-done]` DM comes back to you.
+
+**The problem this solves:** some browser steps cannot be automated, not because
+of a selector but because they require Ben's *real human action while signed in as
+himself* — an OAuth "Agree", a fresh login, a 2FA/step-up code on his device, a
+CAPTCHA, accepting terms. Stealth automation (drover) that tries to *be* him on
+these often errors (the trigger case: eBay's `prompt=login` OAuth threw a server
+error under automation but worked instantly when Ben did the sign-in himself).
+
+**The pattern:** you do everything up to the human step on the Slipway phone
+browser, hand the exact tab to Ben with a notification, he does the one thing and
+taps **✓ Done**, and the app messages you back out-of-band. He never has to find
+the tab, type a URL, or tell you he's finished — the loop closes itself.
+
+## The Slipway peer
+
+Slipway is an Android WebView browser (the super-agent `:slipway` module) that
+joins the fleet `mcp-server` on **:9010 as an ordinary peer**, so you drive it with
+the same `browser_*` tools as any browser.
+
+- Peer identity: `ext_ea841696-207b-471f-9263-d6e2de9a0f00` (device SM-F976U,
+  profile `slipway-phone`). ⚠️ **An extension label is not identity** —
+  `curl -s localhost:9010/extensions` and confirm this id is the one present
+  before you drive it, so you don't drive someone else's browser.
+- ⛔ **It is a REDUCED peer.** Working handlers: `navigate`, `evaluate`,
+  `realistic_type`, `realistic_click`, `create_tab`, `switch_tab`,
+  `set_tab_label`, `get_cookies`, `request_user_action`. Assume the rich
+  unibrowse tool/macro set is NOT there.
+- ⛔ **Protocol limits (measured):** there is **no peer→server event channel** and
+  a **30s per-request socket timeout**. The peer only ever sends a
+  `messageResponse`. So the Done signal cannot ride the drive socket — it comes
+  back through ATC instead (below). A reg/login session does **not** reliably
+  persist between separate drive runs; finish a flow in one go where you can.
+
+## The flow
+
+1. **Set the tab up.** Create/navigate the tab on the Slipway peer and fill
+   everything you can — get Ben to the exact screen where only his action remains
+   (the signed-in OAuth consent page, the login card, the terms dialog). Use
+   `browser_set_tab_label` to give it a human name he'll recognise in the app.
+
+2. **Hand it off** with `browser_request_user_action`, and **put a
+   `[[from:<your-seat>]]` token in the request text** — e.g.
+   `"Sign in as <account> and tap Agree to link eBay  [[from:unibrowse]]"`. That
+   token is how the Done signal gets routed back to *you*; with no token it
+   defaults to the `unibrowse` seat.
+   - This **stamps the tab pending** and **fires a notification to Ben's phone**.
+   - ⚠️ **Known quirk — do not treat it as failure:** the mcp-server tool often
+     returns `"Invalid time value"` for the Slipway peer (it's built to block for
+     an in-band completion the reduced peer can't send, and mis-formats a date).
+     **The notification + pending-stamp fire anyway.** Proceed and wait for the
+     ATC DM; the tool error is cosmetic. (Deferred server fix: tolerate the peer's
+     response shape and return right after `{notified:true}` — needs a guarded
+     :9010 restart, so it's pending, not done.)
+
+3. **Ben does the one step and taps ✓ Done.** The green Done bar at the top of the
+   tab (Slipway v0.6.0+) POSTs **out-of-band to the ATC broker** —
+   `POST http://192.168.1.168:3030/messages`, `durable:true` — with content like
+   `[slipway-done] Ben finished on Slipway — <request>  (tab N · host)`, addressed
+   to the seat from the `[[from:]]` token. It then clears the pending stamp and
+   cancels the phone notification.
+
+4. **You receive `[slipway-done]` as an ATC DM** and continue — verify the result
+   on the tab (`get_cookies` / a read), then carry on with the task.
+
+## Rules
+
+- ⛔ **Never restart mcp-server on :9010 to "fix" a Slipway hiccup** — it's shared
+  LAN-wide; every seat's browser work dies with it. Heads-up zone `sessions` and
+  run `scripts/unibrowse-restart-guard.sh` first, and only for a real need.
+- ⛔ The notification interrupts a real person on his real phone. Hand off a tab
+  **only when the task genuinely needs his hands**, and only when he's expecting
+  it or has asked for this. Don't queue up a pile of Done-bar taps.
+- ⚠️ If the Done DM doesn't come back, it's almost always that the APK predates
+  v0.6.0 (no Done bar) or the `[[from:]]` seat was wrong. Confirm the token and
+  the installed version before re-driving; don't spam `request_user_action`.
+- Credential/cookie **values** stay in your own tool-call context (reading via
+  `get_cookies`/`evaluate` is the designed path). Never propagate them to Slack,
+  memo, a commit, or another seat.
+
+## Deeper protocol facts
+
+The peer handler set, the `request_user_action` → pending/returnSeat wiring, and
+the ATC POST shape live in the super-agent `:slipway` module
+(`HereTabs.kt`, `SlipwayActivity.kt`). The `[[from:seat]]` regex, `DEFAULT_RETURN_SEAT
+= "unibrowse"`, and the `ATC_MESSAGES_URL` constant are there. Proven end-to-end
+2026-10-30 (Gixen `pushbuildsnipe` ↔ eBay OAuth link: I drove the Gixen reg, handed
+the eBay-Agree tab to Ben, he tapped Done, I got the signal and verified the link).

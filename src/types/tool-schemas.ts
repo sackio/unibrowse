@@ -1205,7 +1205,8 @@ export const CancelCaptchaSolveTool = z.object({
 export const OpenSlipwayTool = z.object({
   name: z.literal("browser_open_slipway"),
   description: z.literal(
-    "Open a Slipway session: a phone-sized page that drives ONE attached browser — pick any of its attached tabs, see a live screenshot, send real taps (with press-and-hold), typing, scrolling and Enter, and start or stop a session recording. " +
+    "⛔ NOT THE SLIPWAY APP, despite the name. When Ben says \"open X in Slipway\" he means the Slipway browser app on his Android phone: use browser_create_tab on the connected peer with profileName 'slipway-phone' (isolated container by default; shared:true for his own Slipway profile), or browser_solve_on_phone to carry a signed-in source tab's session (cookies + storage) into a sealed phone tab, then browser_request_user_action when his hands are needed. Ben retired this link for hand-offs (2026-11-05); use it only when someone explicitly asks to remote-drive a desktop browser from a page. " +
+    "Opens a remote-drive page: a phone-sized page that drives ONE attached browser — pick any of its attached tabs, see a live screenshot, send real taps (with press-and-hold), typing, scrolling and Enter, and start or stop a session recording. " +
     "Published as an ATC artifact so it works off-LAN with no VPN, and the link is sent to whoever will use it. " +
     "⚠️ THE LINK IS THE CREDENTIAL AND IT IS BROADER THAN A CAPTCHA LINK: its holder can read and drive EVERY tab OPEN IN the named browser (the picker lists them all and attaches on select) until it expires (default 8h) or you close it. It is bounded to that one browser and to that TTL, and to nothing else — no single-use, no rect clamp. Treat it accordingly and prefer a short ttlSeconds when the job is short. " +
     "⭐ PASS `agent`: the link notice is then sent AS you, so it appears in YOUR channel or thread rather than a bare DM. " +
