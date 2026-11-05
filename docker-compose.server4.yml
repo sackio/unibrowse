@@ -41,6 +41,9 @@ services:
     command: ["mongod", "--wiredTigerCacheSizeGB", "1.5"]
     mem_limit: 4g
     memswap_limit: 4g   # EQUAL to mem_limit = no swap allowance
+    # cpu cap 2026-11-05 at cluster's audit (live ~0.7%). Applied live with
+    # `docker update --cpus 2` — no restart.
+    cpus: 2
   mcp-server:
     environment:
       # ⛔ THE URL WE HAND TO OTHER PEOPLE. docker-compose.yml defaults this to
@@ -118,9 +121,12 @@ services:
       # direction. Resolve it per host.
       - /mnt/nas/data/files/unibrowse-fetched:/app/fetched
     # mem cap added 2026-10-29 (was uncapped; live RSS ~133 MiB, so 1g is ample).
-    # Applied live with `docker update --memory 1g` — no restart. ⛔ cpus left
-    # UNCAPPED deliberately: this is the shared LAN-wide :9010 service and CPU
-    # throttling it would degrade every seat's browser work under load.
+    # Applied live with `docker update --memory 1g` — no restart.
+    # cpu cap 2026-11-05 at cluster's audit: 4 cpus against a measured ~0.2%,
+    # deliberately generous — this is the shared LAN-wide :9010 service and a
+    # tight cap would throttle every seat's browser work under load. Applied
+    # live with `docker update --cpus 4` — no restart.
+    cpus: 4
     mem_limit: 1g
     memswap_limit: 1g   # EQUAL to mem_limit = no swap allowance
   chromium-host:

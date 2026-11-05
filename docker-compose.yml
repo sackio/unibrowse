@@ -25,6 +25,10 @@ version: '3.8'
 #     docker network connect --alias chromium-host-chrome \
 #       unibrowse_unibrowse-network unibrowse-chfwd-chrome-net
 #
+# ⚠️ Those two forwarders are capped `--cpus 1 --memory 128m --memory-swap 128m`
+# (server4, applied live 2026-11-05 at cluster's audit; they use ~2 MiB).
+# compose does not own them, so a recreate by hand must repeat those flags.
+#
 # ⭐ WHY THE DRIFT WAS INVISIBLE: the containers had been running for months
 # from a config this file no longer described, so nothing disagreed until the
 # first recreate. A running stack is NOT evidence that the compose file would
