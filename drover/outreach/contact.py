@@ -32,6 +32,47 @@ def fit(v, n):
         return head[:cut + 1]
     return head[:head.rfind(" ")] if " " in head else head
 
+# Third-party traffic that is never the form's own submission: captcha
+# verification, analytics, tag managers, chat widgets, error reporters.
+NET_IGNORE = re.compile(
+    r"google\.com/recaptcha|recaptcha\.net|gstatic\.com|hcaptcha\.com|challenges\.cloudflare\.com"
+    r"|google-analytics|googletagmanager|doubleclick|googleadservices|facebook\.com/tr|connect\.facebook"
+    r"|/collect\b|/g/collect|hotjar|clarity\.ms|sentry|segment\.(io|com)|mixpanel|newrelic|nr-data"
+    r"|intercom|drift\.com|tawk\.to|crisp\.chat|bat\.bing|tiktok|pinterest|linkedin|cloudflareinsights"
+    r"|matomo|piwik|plausible|fullstory|amplitude|heap(analytics)?\.|bugsnag|datadoghq|/wp-json/wp-statistics"
+    r"|frontend_log|/rum\b|/beacon|/ping\b|/track\b|/events?\b", re.I)
+NET_REFUSAL = re.compile(r'"(success|ok)"\s*:\s*false|"status"\s*:\s*"(error|fail|mail_failed|validation_failed|spam)"'
+                         r'|"errors?"\s*:\s*(\{\s*"|\[\s*["{]|"[^"])|invalid|captcha|spam|required', re.I)
+
+
+def net_grade(b):
+    """Grade a submit by its own network traffic (Ben, #unibrowse-v2 2026-11-05:
+    a submit we cannot confirm is a bug; sniff the network). Returns
+    (status, note) or None when the log cannot settle it (watch never started,
+    or the POST is still in flight). A 2xx/3xx answer whose body is not a
+    refusal is a send; a 4xx/5xx, a failed request or a refusal body is a
+    rejection; NO candidate POST at all means the page never sent anything."""
+    log = getattr(b, "net", None)
+    if log is None:
+        return None
+    posts = [(rid, q) for rid, q in list(log.items())
+             if q.get("type") not in ("Ping", "Preflight", "CSPViolationReport") and not NET_IGNORE.search(q.get("url", ""))]
+    if not posts:
+        return ("blocked", "net:no-request — nothing was sent")
+    host = lambda q: re.sub(r"^https?://([^/]+).*", r"\1", q.get("url", ""))
+    for rid, q in posts:
+        st = q.get("status")
+        if st and st < 400:
+            body = b.net_body(rid) if q.get("type") in ("XHR", "Fetch") else ""
+            if body and NET_REFUSAL.search(body):
+                return ("blocked", f"net:{q['method']} {st} {host(q)} refused: {body[:120]!r}")
+            return ("submitted", f"net:{q['method']} {st} {host(q)}")
+    if any(not q.get("status") and not q.get("failed") for _, q in posts):
+        return None                                   # still in flight: cannot say
+    rid, q = posts[-1]
+    return ("blocked", f"net:{q['method']} {q.get('status') or q.get('failed')} {host(q)}")
+
+
 def paid_solve(b, url, kind, cfg):
     """Ask the host's solve broker (outreach/solve_broker.py) for a token and
     write it in with the lane's own INJECT. The broker holds the 2Captcha key,
@@ -659,6 +700,8 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             names = ", ".join((f.get("label") or f.get("k") or f.get("t") or "?") for f in rem)
             return done("noform-required", f"required field(s) empty, solve not bought: {names}")
     kind = "none"
+    if not dry and hasattr(b, "net_watch"):
+        b.net_watch()
     url_form = b.eval("location.href")  # baseline: a nav away from here after a
     # bought token means the form submitted. paid_solve's write can hang BECAUSE
     # the widget callback submitted and then navigated, which was logged `unsure`
@@ -720,7 +763,8 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                     if time.time() >= deadline:
                         break
                     time.sleep(1.5)
-                return done("unsure", f"{kind}: {why}")
+                g = net_grade(b)
+                return done(*g) if g else done("unsure", f"{kind}: {why}")
             if not token and (why.startswith("no reCAPTCHA widget to solve")
                               or why == "no sitekey on the page"):
                 # Score-only reCAPTCHA (v3): nothing to press or buy; the page
@@ -768,6 +812,8 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     sub = {"ok": True, "label": found.get("label", "")} if signup else json.loads(b.eval(SUBMIT_CONTACT) or "{}")
     if not sub.get("ok"):
         return done("blocked", f"{kind}: no submit control found")
+    if getattr(b, "net", None) is not None:
+        b.net.clear()                               # grade only what the press sends
     try:
         hands.click("[data-ub-f='submit']")
     except RuntimeError as e:
@@ -839,9 +885,15 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         if time.time() >= deadline:
             break
     if not read_ok:
-        return done("unsure", f"{kind}: submit pressed, page unreadable after")
+        g = net_grade(b)
+        return done(*g) if g else done("unsure", f"{kind}: submit pressed, page unreadable after")
     # Weakest signal, and only after the full settle window so a transient mid-poll
     # redraw cannot trip it: innerText changed with no confirmation phrase or nav.
     if after != before:
         return done("submitted", f"{kind}|{s}|page-changed")
-    return done("blocked", f"{kind}|{s}|no confirmation")
+    g = net_grade(b)
+    if g:
+        return done(g[0], f"{kind}|{s}|{g[1]}")
+    if getattr(b, "net", None) is None:
+        return done("blocked", f"{kind}|{s}|no confirmation")
+    return done("unsure", f"{kind}|{s}|no confirmation, POST still in flight")

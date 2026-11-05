@@ -516,9 +516,43 @@ class Browser:
         """Runs on the pipe read thread (see Pipe.on_event). Keep it to
         fire-and-forget writes only -- it must never call self.send(), which
         would wait for a reply on the very pipe this thread drains."""
-        if msg.get("method") == "Page.javascriptDialogOpening":
+        m = msg.get("method") or ""
+        if m == "Page.javascriptDialogOpening":
             self.cdp.fire("Page.handleJavaScriptDialog", {"accept": True, "promptText": ""},
                           session=msg.get("sessionId") or self.session)
+        elif m.startswith("Network.") and getattr(self, "net", None) is not None:
+            p, rid = msg.get("params") or {}, (msg.get("params") or {}).get("requestId")
+            if m == "Network.requestWillBeSent":
+                rq = p.get("request") or {}
+                if rq.get("method", "GET") != "GET":
+                    self.net[rid] = {"method": rq.get("method"), "url": rq.get("url", ""),
+                                     "type": p.get("type", ""), "status": None, "failed": None, "mime": ""}
+            elif rid in self.net:
+                if m == "Network.responseReceived":
+                    r = p.get("response") or {}
+                    self.net[rid].update(status=r.get("status"), mime=r.get("mimeType", ""))
+                elif m == "Network.loadingFailed":
+                    self.net[rid]["failed"] = p.get("errorText") or "failed"
+
+    def net_watch(self):
+        """Start recording non-GET requests (a form's POST and its response
+        status) so a submit can be graded by the server's answer rather than by
+        what the page shows after (Ben, #unibrowse-v2 2026-11-05: "we need to
+        consider that a bug when we can't confirm"). Network.enable is not
+        visible to page script, unlike Runtime.enable. Clears any earlier log."""
+        self.net = {}
+        try:
+            self.send("Network.enable", {"maxPostDataSize": 0})
+        except RuntimeError:
+            self.net = None
+
+    def net_body(self, rid, limit=600):
+        """First `limit` chars of a recorded response body, or '' if gone."""
+        try:
+            r = self.send("Network.getResponseBody", {"requestId": rid}, timeout=5)
+        except RuntimeError:
+            return ""
+        return "" if r.get("base64Encoded") else (r.get("body") or "")[:limit]
 
     @staticmethod
     def _same_site(a, b):
