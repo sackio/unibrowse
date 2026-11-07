@@ -65,10 +65,21 @@ def convert(names, everything):
         m = r["macro"]
         d = os.path.join(HUMAN, slug(m.get("site")))
         os.makedirs(d, exist_ok=True)
-        r["converted_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-        with open(os.path.join(d, slug(m.get("name")) + ".json"), "w") as fh:
-            json.dump(r, fh, indent=1)
+        path = os.path.join(d, slug(m.get("name")) + ".json")
         tally[r["status"]] = tally.get(r["status"], 0) + 1
+        # skip the write when only converted_at would change (Ben, #code ask a2w)
+        try:
+            with open(path) as fh:
+                old = json.load(fh)
+            old.pop("converted_at", None)
+            if old == r:
+                tally["unchanged"] = tally.get("unchanged", 0) + 1
+                continue
+        except (OSError, ValueError):
+            pass
+        r["converted_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        with open(path, "w") as fh:
+            json.dump(r, fh, indent=1)
     print(json.dumps({"converted": len(out), **tally}))
 
 
