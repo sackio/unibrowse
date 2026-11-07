@@ -20,7 +20,7 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
-python3 - "$O/drover-signups.tsv" > "$W/queue.tsv" <<'EOF'
+python3 - "$O/drover-signups.tsv" "$L" > "$W/queue.tsv" <<'EOF'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # Round-robin across brands so no brand starves. The old jf-first-then-file-order
@@ -46,14 +46,18 @@ import random
 # then ots; sh no longer outbounds (dropped); ink/re need less. A weighted shuffle
 # (key = u**(1/w), Efraimidis-Spirakis) keeps the anti-starvation property above
 # while giving each brand a share of the first-N picks in proportion to w.
+# The weight is a brand's share of the PICKS, not a per-row weight: per-row, ink's 164 untried rows
+# against pb's tens of thousands drew ~0 picks (business-2 11-06: ink 0 signups in 24h). Each row
+# gets W[brand]/pickable_rows(brand), so a brand's rows together weigh W[brand]; rows lane.py has
+# already done are dropped first so they do not dilute the count.
 W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5}
-rows = [r for r in rows if W.get(r["brand"], 0) > 0]
-rows.sort(key=lambda r: -random.random() ** (1 / W[r["brand"]]))
 O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
-print("url\taddress\tfirst\tlast\tkey\ttown")
+done = {l.split("\t", 1)[0] for l in open(sys.argv[2])}
+out = []
 for r in rows:
+    if W.get(r["brand"], 0) <= 0: continue
     first, _, last = r["persona"].partition(" ")
     if r["persona"].startswith("Our Town Store "):   # ots rows: brand + town, not a person
         first, last = "Our Town Store", r["persona"][15:]
@@ -63,7 +67,13 @@ for r in rows:
     url, brand = f"https://{r['domain']}/", r["brand"]
     if brand == "ots" and r["domain"] in NL: url = NL[r["domain"]]
     if brand == "ots" and r["domain"] in NOFORM: brand = "ots-nl"
-    print("\t".join([url, r["address"], first, last, f"{brand}|{r['domain']}|{r['address']}", ""]))
+    key = f"{brand}|{r['domain']}|{r['address']}"
+    if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
+n = {}
+for b, _ in out: n[b] = n.get(b, 0) + 1
+out.sort(key=lambda x: -random.random() ** (n[x[0]] / W[x[0]]))
+print("url\taddress\tfirst\tlast\tkey\ttown")
+for _, f in out: print("\t".join(f))
 EOF
 python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" > "$W/rows.tsv" || exit 1
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
