@@ -2087,6 +2087,27 @@ def job_session(b, url, steps, out, shot):
                                    "chars": len(val), "wrote": str(dest),
                                    "httpOnly": hit[0].get("httpOnly"),
                                    "expires": hit[0].get("expires")})
+            elif do == "dumpsession":
+                # Session transplant OUT of a drover profile (Ben, 2026-11-07: move a session
+                # between drover, unibrowse and Slipway in any direction). The inverse of
+                # setcookies + setstorage: every cookie whose domain contains `domain`, plus
+                # the CURRENT page's localStorage/sessionStorage, written to a 600 file
+                # (`write`). ⛔ Values go to disk only; the row carries counts and names.
+                # ⚠️ Storage is per-origin: nav to the site first. `eval` here is a READ.
+                dom = st.get("domain") or ""
+                cookies = [c for c in b.cookies() if dom in (c.get("domain") or "")]
+                raw = b.eval("JSON.stringify({origin:location.origin,"
+                             "local:Object.assign({},localStorage),session:Object.assign({},sessionStorage)})")
+                try:
+                    storage = json.loads(raw) if isinstance(raw, str) else (raw or {})
+                except Exception:
+                    storage = {}
+                dest = pathlib.Path(st["write"])
+                dest.touch(mode=0o600, exist_ok=True)
+                os.chmod(dest, 0o600)
+                dest.write_text(json.dumps({"cookies": cookies, "storage": storage}))
+                note(i, st, "ok", {"cookies": len(cookies), "storageKeys": len((storage.get("local") or {})) + len((storage.get("session") or {})),
+                                   "names": sorted({c.get("name") or "" for c in cookies})[:40]})
             elif do == "setcookies":
                 # ⛔ VALUES NEVER THROUGH THE LOG, SAME RULE AS `cookie`. The
                 # cookies come from a file (`from`, a 600 file in the mounted
