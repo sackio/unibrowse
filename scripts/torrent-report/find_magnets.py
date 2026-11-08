@@ -9,14 +9,34 @@ closely the release name fits the query, then by seeders. A listing whose
 files are executables or archives with no video is flagged FAKE: those are
 malware bait riding the title, not copies of the work.
 
+TV: season packs and episodes are parsed from the release name and, where a
+file list exists, counted from it (S01E01 ... in file names). Audio and
+subtitle languages come from name tags (ENG, MULTi, iTA, VOSTFR, ESub ...) and
+from subtitle files in the list (.en.srt, English.srt, Subs/Spanish.ass).
+
   find_magnets.py "you can see everything" --year 2026
+  find_magnets.py "severance" --season 2 --pack --subs --lang en
   find_magnets.py "title" --min-score 0.8 --json out.json --html out.html
 """
+from concurrent.futures import ThreadPoolExecutor
 import argparse, datetime as dt, html, json, re, sys, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/128 Safari/537.36"
 VIDEO = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm")
 BAIT = (".exe", ".msi", ".scr", ".bat", ".cmd", ".lnk", ".zip", ".rar", ".7z", ".iso")
+SUBS = (".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup")
+# Name/file tokens -> ISO 639-1. Only tokens that are unambiguous in release names.
+LANGS = {
+    "en": ("eng", "english"), "es": ("spa", "spanish", "esp", "espanol", "latino", "castellano"),
+    "fr": ("fre", "fra", "french", "vff", "vf", "truefrench", "vostfr"), "de": ("ger", "deu", "german"),
+    "it": ("ita", "italian"), "pt": ("por", "portuguese", "ptbr", "dublado"), "ru": ("rus", "russian"),
+    "ja": ("jpn", "japanese"), "ko": ("kor", "korean"), "zh": ("chi", "chs", "cht", "chinese", "mandarin"),
+    "hi": ("hin", "hindi"), "ar": ("ara", "arabic"), "nl": ("dut", "nld", "dutch"), "pl": ("pol", "polish"),
+    "tr": ("tur", "turkish"), "sv": ("swe", "swedish"), "da": ("dan", "danish"), "no": ("nor", "norwegian"),
+    "fi": ("fin", "finnish"), "he": ("heb", "hebrew"), "uk": ("ukr", "ukrainian"),
+}
+TOKEN_LANG = {t: code for code, toks in LANGS.items() for t in toks}
+SUB_TAGS = {"subs", "subbed", "esub", "esubs", "msub", "msubs", "multisub", "multisubs", "hardsub", "softsub", "vostfr", "subtitles"}
 TRACKERS = ["udp://tracker.opentrackr.org:1337/announce", "udp://open.stealth.si:80/announce",
             "udp://tracker.torrent.eu.org:451/announce", "udp://exodus.desync.com:6969/announce"]
 
@@ -44,6 +64,58 @@ def score(query, year, name):
     if year:
         s += 0.1 if str(year) in n else -0.4
     return round(max(0.0, min(1.0, s)), 2)
+
+
+def tv_info(name):
+    """Seasons and episode named in a release title, and whether it is a pack."""
+    n = name.lower()
+    eps = re.findall(r"s(\d{1,2})[ ._-]?e(\d{1,3})", n)
+    rng = re.search(r"s(\d{1,2})[ ._-]*(?:-|to)[ ._-]*s?(\d{1,2})\b", n) or \
+          re.search(r"seasons?[ ._-]*(\d{1,2})[ ._-]*(?:-|to|and|&)[ ._-]*(\d{1,2})", n)
+    if rng:
+        seasons = list(range(int(rng.group(1)), int(rng.group(2)) + 1))
+    else:
+        seasons = sorted({int(x) for x in re.findall(r"\bs(\d{1,2})(?!\d)(?![ ._-]?e\d)", n)}
+                         | {int(x) for x in re.findall(r"season[ ._-]*(\d{1,2})", n)}
+                         | {int(a) for a, _ in eps})
+    complete = bool(re.search(r"\bcomplete\b|\bintegrale\b|\bcollection\b", n))
+    single_ep = len(eps) == 1 and not rng
+    return {"seasons": seasons, "episode": int(eps[0][1]) if single_ep else None,
+            "pack": bool(seasons or complete) and not single_ep, "complete": complete}
+
+
+def languages(name, files):
+    """Audio tags in the name, subtitle languages from name tags and subtitle files."""
+    toks = words(name)
+    audio = sorted({TOKEN_LANG[t] for t in toks if t in TOKEN_LANG and t != "vostfr"})
+    multi = any(t in ("multi", "dual", "dualaudio") for t in toks)
+    subs = set()
+    if "vostfr" in toks:
+        subs.add("fr")
+    sub_files = 0
+    for f, _ in files or []:
+        fl = f.lower()
+        if not fl.endswith(SUBS):
+            continue
+        sub_files += 1
+        for t in words(fl.rsplit(".", 1)[0]):
+            if t in TOKEN_LANG or t in LANGS:
+                subs.add(TOKEN_LANG.get(t, t if t in LANGS else None))
+    subs.discard(None)
+    tagged = any(t in SUB_TAGS for t in toks) or bool(re.search(r"\be[ ._-]?subs?\b", name.lower()))
+    return {"audio": audio, "multi_audio": multi, "subs": sorted(subs), "sub_files": sub_files,
+            "subs_evident": bool(sub_files or tagged or subs)}
+
+
+def file_episodes(files):
+    """(season, episode) pairs present as video files."""
+    out = set()
+    for f, _ in files or []:
+        if f.lower().endswith(VIDEO):
+            m = re.search(r"s(\d{1,2})[ ._-]?e(\d{1,3})", f.lower()) or re.search(r"\b(\d{1,2})x(\d{2})\b", f.lower())
+            if m:
+                out.add((int(m.group(1)), int(m.group(2))))
+    return sorted(out)
 
 
 def knaben(opener, query):
@@ -126,6 +198,7 @@ def write_html(path, query, rows, checked_at):
         cards.append(f"""<section class="{'fake' if r['verdict'] == 'FAKE' else ''}">
 <h2>{html.escape(r['name'])}</h2><dl>
 <dt>Verdict</dt><dd>{r['verdict']} · match {r['score']}</dd>
+{f"<dt>Content</dt><dd>{html.escape(r['summary'])}</dd>" if r.get('summary') else ''}
 <dt>Infohash</dt><dd><code>{r['hash']}</code></dd>
 <dt>Size</dt><dd>{r['bytes']/1e9:.2f} GB · S {r['seeders']} / L {r['leechers']}</dd>
 <dt>Sites</dt><dd>{html.escape(', '.join(sorted(r['sites'])))}</dd>
@@ -147,7 +220,7 @@ dt{{color:var(--mut)}}dd{{margin:0;word-break:break-all}}ul{{font-size:13px;marg
 textarea{{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:6px}}
 button{{margin-top:6px;padding:8px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;font-weight:600}}
 </style><h1>Torrent listings: {html.escape(query)}</h1>
-<p class=m>Checked {checked_at} over a VPN exit from public index data. Nothing was downloaded, so the content of each file is unverified. "FAKE" means the file list holds executables or archives and no video.</p>
+<p class=m>Checked {checked_at} over a VPN exit from public index data. Nothing was downloaded, so the content of each file is unverified. "FAKE" means the file list holds executables or archives and no video. Episode counts and subtitle files come from the listing's file list (The Pirate Bay only); languages otherwise come from tags in the release name.</p>
 {''.join(cards) or '<p>No matches.</p>'}
 <section><h2>All non-fake magnets</h2><textarea readonly rows=6>{html.escape(real)}</textarea>
 <button onclick="cp(this.previousElementSibling,this)">Copy all</button></section>
@@ -162,6 +235,11 @@ def main():
     ap.add_argument("--proxy", default="http://127.0.0.1:18888", help="VPN exit proxy (vpn-proxy list)")
     ap.add_argument("--min-score", type=float, default=0.6, help="drop matches below this (0-1)")
     ap.add_argument("--limit", type=int, default=25)
+    ap.add_argument("--season", type=int, help="TV: keep releases covering this season")
+    ap.add_argument("--episode", type=int, help="TV: with --season, keep that episode or a pack holding it")
+    ap.add_argument("--pack", action="store_true", help="TV: season/complete packs only, no single episodes")
+    ap.add_argument("--lang", action="append", default=[], help="require this language in audio or subs, ISO 639-1 (en, es, fr...); repeatable")
+    ap.add_argument("--subs", action="store_true", help="require evidence of subtitles (sub files or a SUBS/ESub tag)")
     ap.add_argument("--include-fake", action="store_true", help="keep FAKE listings in the output")
     ap.add_argument("--json", help="write the full result as JSON")
     ap.add_argument("--html", help="write a copy-button report page")
@@ -184,6 +262,20 @@ def main():
         r["score"] = score(a.query, a.year, r["name"])
     rows = [r for r in merge(rows) if r["score"] >= a.min_score]
 
+    # Name-only pass first: season/episode/pack need no network, and file lists
+    # cost one request each, so fetch them only for the leading candidates.
+    def keep_name(r):
+        tv = r["tv"] = tv_info(r["name"])
+        if a.season is not None:
+            if a.season not in tv["seasons"] and not (tv["complete"] and not tv["seasons"]):
+                return False
+            if a.episode is not None and not tv["pack"] and tv["episode"] != a.episode:
+                return False
+        return not (a.pack and not tv["pack"])
+    rows = [r for r in rows if keep_name(r)]
+    rows.sort(key=lambda r: (-r["score"], -r["seeders"]))
+    rows = rows[: a.limit * (6 if a.subs or a.lang else 3)]
+
     # TPB file lists: the only source that shows what a listing actually contains.
     tpb_ids = {r["hash"]: r["tpb_id"] for r in rows if r.get("tpb_id")}
     if rows and len(tpb_ids) < len(rows):
@@ -192,19 +284,51 @@ def main():
                 tpb_ids.setdefault(t["hash"], t["tpb_id"])
         except Exception:
             pass
-    for r in rows:
-        r["files"] = tpb_files(opener, tpb_ids[r["hash"]]) if r["hash"] in tpb_ids else None
-        r["verdict"] = verdict(r["files"])
+    with ThreadPoolExecutor(8) as pool:
+        lists = pool.map(lambda r: tpb_files(opener, tpb_ids[r["hash"]]) if r["hash"] in tpb_ids else None, rows)
+    for r, files in zip(rows, lists):
+        r["files"] = files
+        r["verdict"] = verdict(files)
         r["magnet"] = magnet(r)
+        r["tv"]["files_episodes"] = file_episodes(files)
+        r["lang"] = languages(r["name"], files)
     if not a.include_fake:
         rows = [r for r in rows if r["verdict"] != "FAKE"]
-    rows.sort(key=lambda r: (-r["score"], r["verdict"] != "video", -r["seeders"]))
+
+    def keep(r):
+        tv, lg = r["tv"], r["lang"]
+        if a.season is not None and a.episode is not None and tv["pack"] and tv["files_episodes"] and \
+                (a.season, a.episode) not in tv["files_episodes"]:
+            return False
+        if a.subs and not lg["subs_evident"]:
+            return False
+        return all(code in lg["audio"] or code in lg["subs"] for code in a.lang)
+    rows = [r for r in rows if keep(r)]
+    rows.sort(key=lambda r: (-r["score"], r["verdict"] != "video", -len(r["tv"]["files_episodes"]), -r["seeders"]))
     rows = rows[: a.limit]
 
     checked_at = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    def describe(r):
+        tv, lg = r["tv"], r["lang"]
+        bits = []
+        if tv["episode"] is not None:
+            bits.append(f"S{tv['seasons'][0]:02d}E{tv['episode']:02d}")
+        elif tv["pack"]:
+            bits.append(("complete " if tv["complete"] else "") +
+                        ("S" + ",".join(f"{x:02d}" for x in tv["seasons"]) if tv["seasons"] else "pack"))
+        if tv["files_episodes"]:
+            bits.append(f"{len(tv['files_episodes'])} eps in files")
+        if lg["audio"] or lg["multi_audio"]:
+            bits.append("audio " + "/".join(lg["audio"] + (["multi"] if lg["multi_audio"] else [])))
+        if lg["subs_evident"]:
+            bits.append("subs " + ("/".join(lg["subs"]) if lg["subs"] else "yes") +
+                        (f" ({lg['sub_files']} files)" if lg["sub_files"] else ""))
+        return " · ".join(bits)
     for r in rows:
+        r["summary"] = describe(r)
         print(f"{r['score']:.2f} {r['verdict']:9} S{r['seeders']:<5} {r['bytes']/1e9:6.2f}GB "
-              f"{r['added']} {r['name']}\n     {r['hash']}  {', '.join(sorted(r['sites']))}")
+              f"{r['added']} {r['name']}\n     {r['hash']}  {', '.join(sorted(r['sites']))}"
+              + (f"\n     {r['summary']}" if r["summary"] else ""))
     if not rows:
         print("no matches at or above --min-score")
     for e in errors:

@@ -23,7 +23,7 @@ See `.claude/skills/browser/MACRO_LEARNING.md` for complete workflow.
 **Why these are kept**: Infrastructure operations (backups) are appropriate for scripts. Application operations (CRUD) must use MCP tools.
 
 ### Torrent reporting
-- `torrent-report/find-magnets "<title>" [--year N] [--html /out/report.html]` - search public torrent indexes over a VPN exit, rank matches, flag `.exe` bait, emit magnet links for an infringement report. Lists only, never downloads.
+- `torrent-report/find-magnets "<title>" [--year N] [--season N [--episode N]] [--pack] [--subs] [--lang xx] [--html /out/report.html]` - search public torrent indexes over a VPN exit, rank matches, flag `.exe` bait, emit magnet links for an infringement report. Lists only, never downloads.
 
 ## Removed Scripts
 
