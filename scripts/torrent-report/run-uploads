@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Process CSVs submitted on the bulk-search upload page (ATC artifact).
 #   run-uploads <artifact-id>
-# Each new csv_batch record runs through find-magnets --csv; the report is
+# Each new csv_batch record (pasted/uploaded) or csv_url record (a link to a CSV) runs through find-magnets --csv; the report is
 # published as its own ATC artifact and its URL printed, one per line.
 # Already-processed records are remembered by timestamp in a host-local file.
 set -euo pipefail
@@ -12,15 +12,53 @@ done_file="$state/$id.done"; touch "$done_file"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 curl -sSf "http://192.168.1.168:3031/artifact/$id/data" > "$work/data.json"
 python3 -I - "$work/data.json" "$done_file" "$work" <<'PY'
-import json, sys, os
+import json, sys, os, re, socket, ipaddress, urllib.request, urllib.parse
 data, done, work = sys.argv[1:]
+
+def fetch_csv(url, cap=60_000):
+    """A shared link to a CSV: Google Sheets/Dropbox/OneDrive rewritten to their raw-download form.
+    Public hosts only, so a submitted link can't make this box fetch something on the LAN."""
+    u = urllib.parse.urlsplit(url.strip())
+    if u.scheme not in ("http", "https") or not u.hostname:
+        raise ValueError("not an http(s) link")
+    m = re.match(r"/spreadsheets/d/([\w-]+)", u.path)
+    if u.hostname == "docs.google.com" and m:
+        gid = re.search(r"gid=(\d+)", u.fragment + "&" + u.query)
+        url = f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=csv" + (f"&gid={gid.group(1)}" if gid else "")
+    elif u.hostname.endswith("dropbox.com"):
+        q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query) if k != "dl"] + [("dl", "1")]
+        url = urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode(q)))
+    elif u.hostname in ("1drv.ms", "onedrive.live.com") and "download=1" not in u.query:
+        url += ("&" if u.query else "?") + "download=1"
+    for info in socket.getaddrinfo(urllib.parse.urlsplit(url).hostname, None):
+        if not ipaddress.ip_address(info[4][0]).is_global:
+            raise ValueError("link points at a private address")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as resp:
+        body = resp.read(cap + 1)
+        ctype = resp.headers.get("Content-Type", "")
+    if len(body) > cap:
+        raise ValueError("over 60 KB")
+    if "html" in ctype:
+        raise ValueError("got a web page, not a CSV (is the file shared as 'anyone with the link'?)")
+    name = os.path.basename(urllib.parse.urlsplit(url).path) or "linked.csv"
+    return body.decode("utf-8-sig", "replace"), (name if name.endswith(".csv") else "linked.csv")
 seen = set(open(done).read().split())
 for r in json.load(open(data))["records"]:
-    if r.get("event") == "csv_batch" and r["at"] not in seen:
-        d = r["data"]
-        n = len([x for x in os.listdir(work) if x.endswith(".csv")])
-        open(f"{work}/{n:03d}.csv", "w").write(d["csv"])
-        open(f"{work}/{n:03d}.meta", "w").write(json.dumps({"at": r["at"], "filename": d.get("filename", "upload.csv")}))
+    if r.get("event") not in ("csv_batch", "csv_url") or r["at"] in seen:
+        continue
+    d = r["data"] or {}
+    n = len([x for x in os.listdir(work) if x.endswith(".csv")])
+    if r["event"] == "csv_url":
+        try:
+            text, name = fetch_csv(d.get("url", ""))
+        except Exception as e:
+            print(f"{d.get('url')} FETCH FAILED: {e}", file=sys.stderr)
+            open(done, "a").write(r["at"] + "\n")
+            continue
+    else:
+        text, name = d["csv"], d.get("filename", "upload.csv")
+    open(f"{work}/{n:03d}.csv", "w").write(text)
+    open(f"{work}/{n:03d}.meta", "w").write(json.dumps({"at": r["at"], "filename": name}))
 PY
 shopt -s nullglob
 for c in "$work"/*.csv; do

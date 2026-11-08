@@ -20,13 +20,16 @@ input[type=file]{margin:6px 0 10px;max-width:100%}
 <h1>Bulk magnet search</h1>
 <p class=m>Upload a CSV with one title per row. Each row runs through <code>find-magnets</code> over the NordVPN → Mullvad double tunnel, and you get back a report page with a copy button for every magnet. Nothing is downloaded.</p>
 
-<h2>1 · Upload or paste a CSV</h2>
+<h2>1 · Upload, paste, or link a CSV</h2>
 <input type=file id=file accept=".csv,text/csv,text/plain">
 <textarea id=text placeholder="…or paste CSV here"></textarea>
 <p><button id=check>Check</button> <a class=btn id=tmpl download="magnet-search-template.csv">Download template</a></p>
 <div id=report></div>
 <div class=wrap id=preview></div>
 <p><button id=send disabled>Submit for search</button></p>
+<p class=m style="margin-top:18px">…or paste a link to a CSV. A Google Sheets link works if the sheet is shared as "Anyone with the link"; Dropbox and OneDrive share links work too. The file is checked when it is fetched; if it can't be read you'll be told why.</p>
+<input type=url id=url placeholder="https://…" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--fg);font:14px system-ui">
+<p><button id=sendurl>Submit link</button></p>
 <div id=status></div>
 
 <h2>2 · CSV format</h2>
@@ -109,10 +112,13 @@ function check(){
 $("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{$("text").value=r.result;ready&&(ready.filename=f.name);check()};r.readAsText(f)});
 $("check").addEventListener("click",check);
+$("sendurl").addEventListener("click",()=>{const u=$("url").value.trim();
+  if(!/^https?:\/\/[^\s\/]+\.[^\s]+$/i.test(u)){$("status").innerHTML='<span class=err>That doesn\'t look like a web link (it should start with https://).</span>';return}
+  $("sendurl").disabled=true;$("status").textContent="Sending…";window.atc.record("csv_url",{url:u})});
 $("text").addEventListener("input",()=>{ready=null;$("send").disabled=true});
 $("send").addEventListener("click",()=>{if(!ready)return;
   const f=$("file").files[0];ready.filename=f?f.name:"pasted.csv";
   $("send").disabled=true;$("status").textContent="Sending…";
   window.atc.record("csv_batch",ready)});
-document.addEventListener("atc:recorded",()=>{$("status").innerHTML='<span class=ok>Submitted. The report link will come to you in #unibrowse-torrent, usually within a few minutes.</span>'});
+document.addEventListener("atc:recorded",()=>{$("sendurl").disabled=false;$("status").innerHTML='<span class=ok>Submitted. The report link will come to you in #unibrowse-torrent, usually within a few minutes.</span>'});
 </script>
