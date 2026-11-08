@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Process CSVs submitted on the bulk-search upload page (ATC artifact).
+#   run-uploads <artifact-id>
+# Each new csv_batch record runs through find-magnets --csv; the report is
+# published as its own ATC artifact and its URL printed, one per line.
+# Already-processed records are remembered by timestamp in a host-local file.
+set -euo pipefail
+id=${1:?usage: run-uploads <artifact-id>}
+here=$(cd "$(dirname "$0")" && pwd)
+state=${XDG_STATE_HOME:-$HOME/.local/state}/torrent-report; mkdir -p "$state"
+done_file="$state/$id.done"; touch "$done_file"
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+curl -sSf "http://192.168.1.168:3031/artifact/$id/data" > "$work/data.json"
+python3 -I - "$work/data.json" "$done_file" "$work" <<'PY'
+import json, sys, os
+data, done, work = sys.argv[1:]
+seen = set(open(done).read().split())
+for r in json.load(open(data))["records"]:
+    if r.get("event") == "csv_batch" and r["at"] not in seen:
+        d = r["data"]
+        n = len([x for x in os.listdir(work) if x.endswith(".csv")])
+        open(f"{work}/{n:03d}.csv", "w").write(d["csv"])
+        open(f"{work}/{n:03d}.meta", "w").write(json.dumps({"at": r["at"], "filename": d.get("filename", "upload.csv")}))
+PY
+shopt -s nullglob
+for c in "$work"/*.csv; do
+  meta=${c%.csv}.meta; at=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["at"])' "$meta")
+  name=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["filename"])' "$meta")
+  (cd "$work" && "$here/find-magnets" --csv "/out/$(basename "$c")" --html "/out/$(basename "${c%.csv}").html" >/dev/null)
+  url=$(python3 -I - "${c%.csv}.html" "$name" <<'PY'
+import json, sys, urllib.request
+page, name = sys.argv[1:]
+body = json.dumps({"html": open(page).read(), "owner": "thread-unibrowse-1",
+                   "title": f"Magnet report: {name}"}).encode()
+req = urllib.request.Request("http://192.168.1.168:3031/artifact", body, {"Content-Type": "application/json"})
+print(json.load(urllib.request.urlopen(req))["url_public"])
+PY
+)
+  echo "$at" >> "$done_file"
+  echo "$name $url"
+done

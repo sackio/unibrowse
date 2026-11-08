@@ -1,0 +1,118 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Bulk magnet search</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--bd:#ddd;--ac:#0b5cad;--bad:#b3261e;--ok:#1b6e3a;--code:#f3f3f3}
+@media(prefers-color-scheme:dark){:root{--bg:#151515;--fg:#eee;--mut:#aaa;--bd:#333;--ac:#6aaefc;--bad:#f2b8b5;--ok:#8fd6a6;--code:#222}}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0;padding:16px;max-width:780px}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:16px;margin:26px 0 8px}p.m{color:var(--mut);margin:0 0 14px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--bd);padding:6px 8px 6px 0;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}code,pre{font:12.5px ui-monospace,monospace;background:var(--code);border-radius:4px}code{padding:1px 4px}
+pre{padding:10px;overflow-x:auto;white-space:pre}
+.wrap{overflow-x:auto}
+button,.btn{display:inline-block;padding:9px 16px;border:0;border-radius:6px;background:var(--ac);color:#fff;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+button[disabled]{opacity:.45;cursor:default}
+textarea{width:100%;box-sizing:border-box;min-height:120px;font:12.5px ui-monospace,monospace;background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:8px}
+input[type=file]{margin:6px 0 10px;max-width:100%}
+.err{color:var(--bad)}.ok{color:var(--ok)}ul{padding-left:18px}
+#status{margin:10px 0;font-weight:600}
+</style>
+
+<h1>Bulk magnet search</h1>
+<p class=m>Upload a CSV with one title per row. Each row runs through <code>find-magnets</code> over the NordVPN → Mullvad double tunnel, and you get back a report page with a copy button for every magnet. Nothing is downloaded.</p>
+
+<h2>1 · Upload or paste a CSV</h2>
+<input type=file id=file accept=".csv,text/csv,text/plain">
+<textarea id=text placeholder="…or paste CSV here"></textarea>
+<p><button id=check>Check</button> <a class=btn id=tmpl download="magnet-search-template.csv">Download template</a></p>
+<div id=report></div>
+<div class=wrap id=preview></div>
+<p><button id=send disabled>Submit for search</button></p>
+<div id=status></div>
+
+<h2>2 · CSV format</h2>
+<p>The first line must be a header. Only <code>query</code> is required; columns can be in any order, and any column you don't need can be left out entirely or left blank.</p>
+<div class=wrap><table>
+<tr><th>Column</th><th>What it does</th><th>Values</th></tr>
+<tr><td><code>query</code></td><td>The title to search for. <b>Required.</b></td><td>text, e.g. <code>severance</code></td></tr>
+<tr><td><code>year</code></td><td>Release year. Names with it rank higher; names without it are pushed down.</td><td>4 digits, e.g. <code>2026</code></td></tr>
+<tr><td><code>season</code></td><td>TV: only releases covering this season (single episodes or packs).</td><td>number, e.g. <code>2</code></td></tr>
+<tr><td><code>episode</code></td><td>TV: that episode, or a season pack whose file list contains it. Needs <code>season</code>.</td><td>number, e.g. <code>3</code></td></tr>
+<tr><td><code>pack</code></td><td>TV: season and complete-series packs only.</td><td><code>yes</code> or blank</td></tr>
+<tr><td><code>subs</code></td><td>Only releases with evidence of subtitles: subtitle files in the list, or a SUBS/ESub tag in the name.</td><td><code>yes</code> or blank</td></tr>
+<tr><td><code>lang</code></td><td>Require these languages in audio tags or subtitle files. Several codes separated by <code>;</code>.</td><td>ISO codes: <code>en</code>, <code>es</code>, <code>fr</code>, <code>de</code>, <code>it</code>, <code>pt</code>, <code>ru</code>, <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>hi</code>…</td></tr>
+<tr><td><code>min_score</code></td><td>How closely the release name must match the query. Default 0.6.</td><td><code>0</code> to <code>1</code></td></tr>
+<tr><td><code>limit</code></td><td>Most results to keep for this row. Default 25.</td><td>number</td></tr>
+<tr><td><code>include_fake</code></td><td>Keep listings whose files are executables or archives with no video (malware bait). Hidden by default.</td><td><code>yes</code> or blank</td></tr>
+</table></div>
+<p>Notes:</p>
+<ul>
+<li>Save as plain <b>CSV (UTF-8)</b>. Excel and Google Sheets both export it.</li>
+<li>Put quotes around a title that contains a comma: <code>"Love, Death &amp; Robots"</code>.</li>
+<li>For <code>yes</code> columns, <code>yes</code>, <code>y</code>, <code>true</code>, <code>1</code> and <code>x</code> all count; anything else means no.</li>
+<li>A row whose query starts with <code>#</code> is skipped, so you can keep notes in the file.</li>
+<li>Up to 200 rows and 60 KB per upload.</li>
+<li><b>Subtitles and languages are a weak signal.</b> Most releases build subtitles into the video file, where a file list can't show them, so <code>subs</code> and <code>lang</code> filters can miss releases that do have them.</li>
+</ul>
+<p>Example:</p>
+<pre id=example>query,year,season,episode,pack,subs,lang,min_score,limit,include_fake
+you can see everything,2026,,,,,,,10,
+severance,,2,,yes,,,,5,
+severance,,1,3,,,,,5,
+"Love, Death & Robots",,,,yes,,en;es,,5,
+# notes like this row are skipped,,,,,,,,,</pre>
+
+<script>
+const COLS=["query","year","season","episode","pack","subs","lang","min_score","limit","include_fake"];
+const INTS=["year","season","episode","limit"], BOOLS=["pack","subs","include_fake"];
+const $=id=>document.getElementById(id);
+$("tmpl").href="data:text/csv;charset=utf-8,"+encodeURIComponent($("example").textContent+"\n");
+let ready=null;
+
+function parse(t){ // RFC 4180-ish: quotes, doubled quotes, CRLF
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){row.push(f);f=""}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=""}
+    else f+=c}
+  if(f!==""||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function check(){
+  ready=null;$("send").disabled=true;$("status").textContent="";
+  let t=$("text").value.replace(/^﻿/,"");const errs=[];
+  if(!t.trim()){$("report").innerHTML='<p class=err>No CSV yet.</p>';$("preview").innerHTML="";return}
+  if(new Blob([t]).size>60000)errs.push("File is over 60 KB; split it into smaller uploads.");
+  const rows=parse(t);const head=(rows.shift()||[]).map(h=>h.trim().toLowerCase());
+  if(!head.includes("query"))errs.push("The header must include a <code>query</code> column.");
+  const unknown=head.filter(h=>h&&!COLS.includes(h));
+  if(unknown.length)errs.push("Unknown columns: "+unknown.map(u=>"<code>"+esc(u)+"</code>").join(", ")+". Allowed: "+COLS.join(", ")+".");
+  const jobs=[];
+  rows.forEach((r,i)=>{const line=i+2,o={};head.forEach((h,k)=>o[h]=(r[k]||"").trim());
+    if(!o.query||o.query.startsWith("#"))return;
+    INTS.forEach(k=>{if(o[k]&&!/^\d+$/.test(o[k]))errs.push(`Line ${line}: <code>${k}</code> must be a whole number (got "${esc(o[k])}").`)});
+    if(o.min_score&&!(/^\d*\.?\d+$/.test(o.min_score)&&+o.min_score<=1))errs.push(`Line ${line}: <code>min_score</code> must be between 0 and 1.`);
+    if(o.episode&&!o.season)errs.push(`Line ${line}: <code>episode</code> needs a <code>season</code>.`);
+    if(o.lang&&!/^[a-z]{2}([;|/ ]+[a-z]{2})*$/i.test(o.lang))errs.push(`Line ${line}: <code>lang</code> should be two-letter codes separated by ";" (got "${esc(o.lang)}").`);
+    jobs.push(o)});
+  if(!jobs.length)errs.push("No rows with a query.");
+  if(jobs.length>200)errs.push(`${jobs.length} rows; the limit is 200 per upload.`);
+  if(errs.length){$("report").innerHTML='<p class=err>Fix these first:</p><ul class=err><li>'+errs.join("</li><li>")+"</li></ul>";$("preview").innerHTML="";return}
+  const used=COLS.filter(c=>head.includes(c));
+  $("preview").innerHTML="<table><tr>"+used.map(c=>"<th>"+c+"</th>").join("")+"</tr>"+
+    jobs.map(o=>"<tr>"+used.map(c=>"<td>"+esc(BOOLS.includes(c)&&o[c]?(/^(1|y|yes|true|x)$/i.test(o[c])?"yes":"no"):o[c]||"")+"</td>").join("")+"</tr>").join("")+"</table>";
+  $("report").innerHTML=`<p class=ok>${jobs.length} search${jobs.length>1?"es":""} ready.</p>`;
+  ready={csv:t,rows:jobs.length};$("send").disabled=false;
+}
+$("file").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{$("text").value=r.result;ready&&(ready.filename=f.name);check()};r.readAsText(f)});
+$("check").addEventListener("click",check);
+$("text").addEventListener("input",()=>{ready=null;$("send").disabled=true});
+$("send").addEventListener("click",()=>{if(!ready)return;
+  const f=$("file").files[0];ready.filename=f?f.name:"pasted.csv";
+  $("send").disabled=true;$("status").textContent="Sending…";
+  window.atc.record("csv_batch",ready)});
+document.addEventListener("atc:recorded",()=>{$("status").innerHTML='<span class=ok>Submitted. The report link will come to you in #unibrowse-torrent, usually within a few minutes.</span>'});
+</script>

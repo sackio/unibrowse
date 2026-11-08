@@ -18,9 +18,10 @@ from subtitle files in the list (.en.srt, English.srt, Subs/Spanish.ass).
   find_magnets.py "you can see everything" --year 2026
   find_magnets.py "severance" --season 2 --pack --subs --lang en
   find_magnets.py "title" --min-score 0.8 --json out.json --html out.html
+  find_magnets.py --csv titles.csv --html report.html      # bulk: one search per row
 """
 from concurrent.futures import ThreadPoolExecutor
-import argparse, datetime as dt, html, json, re, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, html, json, re, sys, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/128 Safari/537.36"
 VIDEO = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm")
@@ -191,79 +192,67 @@ def merge(rows):
     return list(by.values())
 
 
-def write_html(path, query, rows, checked_at):
-    cards = []
-    for r in rows:
-        files = "".join(f"<li>{html.escape(n)} · {s/1e9:.2f} GB</li>" for n, s in (r.get("files") or []))
-        pages = "".join(f"<li>{html.escape(p)}</li>" for p in sorted(r["pages"]))
-        cards.append(f"""<section class="{'fake' if r['verdict'] == 'FAKE' else ''}">
-<h2>{html.escape(r['name'])}</h2><dl>
-<dt>Verdict</dt><dd>{r['verdict']} · match {r['score']}</dd>
-{f"<dt>Content</dt><dd>{html.escape(r['summary'])}</dd>" if r.get('summary') else ''}
-<dt>Infohash</dt><dd><code>{r['hash']}</code></dd>
-<dt>Size</dt><dd>{r['bytes']/1e9:.2f} GB · S {r['seeders']} / L {r['leechers']}</dd>
-<dt>Sites</dt><dd>{html.escape(', '.join(sorted(r['sites'])))}</dd>
-<dt>Added</dt><dd>{r['added']}{' by ' + html.escape(r['uploader']) if r.get('uploader') else ''}</dd>
-</dl>{'<p>Listing pages:</p><ul>' + pages + '</ul>' if pages else ''}
-{'<p>Files:</p><ul>' + files + '</ul>' if files else ''}
-<textarea readonly rows=3>{html.escape(r['magnet'])}</textarea>
-<button onclick="cp(this.previousElementSibling,this)">Copy magnet</button></section>""")
-    real = "\n".join(r["magnet"] for r in rows if r["verdict"] != "FAKE")
+def write_html(path, groups, checked_at):
+    """groups: [(label, rows)]. One heading per label; one 'copy all' across them."""
+    cards, every = [], []
+    for label, rows in groups:
+      cards.append(f"<h1 class=q>{html.escape(label)}</h1>" + ('' if rows else '<p class=m>No matches.</p>'))
+      every += rows
+      for r in rows:
+          files = "".join(f"<li>{html.escape(n)} · {s/1e9:.2f} GB</li>" for n, s in (r.get("files") or []))
+          pages = "".join(f"<li>{html.escape(p)}</li>" for p in sorted(r["pages"]))
+          cards.append(f"""<section class="{'fake' if r['verdict'] == 'FAKE' else ''}">
+  <h2>{html.escape(r['name'])}</h2><dl>
+  <dt>Verdict</dt><dd>{r['verdict']} · match {r['score']}</dd>
+  {f"<dt>Content</dt><dd>{html.escape(r['summary'])}</dd>" if r.get('summary') else ''}
+  <dt>Infohash</dt><dd><code>{r['hash']}</code></dd>
+  <dt>Size</dt><dd>{r['bytes']/1e9:.2f} GB · S {r['seeders']} / L {r['leechers']}</dd>
+  <dt>Sites</dt><dd>{html.escape(', '.join(sorted(r['sites'])))}</dd>
+  <dt>Added</dt><dd>{r['added']}{' by ' + html.escape(r['uploader']) if r.get('uploader') else ''}</dd>
+  </dl>{'<p>Listing pages:</p><ul>' + pages + '</ul>' if pages else ''}
+  {'<p>Files:</p><ul>' + files + '</ul>' if files else ''}
+  <textarea readonly rows=3>{html.escape(r['magnet'])}</textarea>
+  <button onclick="cp(this.previousElementSibling,this)">Copy magnet</button></section>""")
+    real = "\n".join(dict.fromkeys(r["magnet"] for r in every if r["verdict"] != "FAKE"))
     doc = f"""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Torrent report</title><style>
 :root{{--bg:#fff;--fg:#1a1a1a;--mut:#666;--bd:#ddd;--ac:#0b5cad;--bad:#b3261e}}
 @media(prefers-color-scheme:dark){{:root{{--bg:#151515;--fg:#eee;--mut:#aaa;--bd:#333;--ac:#6aaefc;--bad:#f2b8b5}}}}
 body{{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;margin:0;padding:16px;max-width:780px}}
-h1{{font-size:20px;margin:0 0 4px}}p.m{{color:var(--mut);margin:0 0 16px}}
+h1{{font-size:20px;margin:0 0 4px}}h1.q{{font-size:17px;margin:22px 0 8px}}p.m{{color:var(--mut);margin:0 0 16px}}
 section{{border:1px solid var(--bd);border-radius:8px;padding:12px;margin:0 0 14px}}section.fake{{border-color:var(--bad)}}
 h2{{font-size:15px;margin:0 0 8px;word-break:break-all}}dl{{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0 0 8px;font-size:13px}}
 dt{{color:var(--mut)}}dd{{margin:0;word-break:break-all}}ul{{font-size:13px;margin:4px 0 8px;padding-left:18px;word-break:break-all}}
 textarea{{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;background:transparent;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:6px}}
 button{{margin-top:6px;padding:8px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;font-weight:600}}
-</style><h1>Torrent listings: {html.escape(query)}</h1>
-<p class=m>Checked {checked_at} over a VPN exit from public index data. Nothing was downloaded, so the content of each file is unverified. "FAKE" means the file list holds executables or archives and no video. Episode counts and subtitle files come from the listing's file list (The Pirate Bay only); languages otherwise come from tags in the release name.</p>
-{''.join(cards) or '<p>No matches.</p>'}
+</style><h1>Torrent listings</h1>
+<p class=m>Checked {checked_at} over a VPN from public index data. Nothing was downloaded, so the content of each file is unverified. "FAKE" means the file list holds executables or archives and no video. Episode counts and subtitle files come from the listing's file list (The Pirate Bay only); languages otherwise come from tags in the release name.</p>
+{''.join(cards)}
 <section><h2>All non-fake magnets</h2><textarea readonly rows=6>{html.escape(real)}</textarea>
 <button onclick="cp(this.previousElementSibling,this)">Copy all</button></section>
 <script>function cp(t,b){{t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand('copy')).finally(()=>b.textContent='Copied')}}</script>"""
     open(path, "w").write(doc)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("query")
-    ap.add_argument("--year", type=int, help="release year; a name carrying it ranks higher")
-    ap.add_argument("--proxy", default="http://127.0.0.1:18888",
-                    help="VPN exit proxy (vpn-proxy list), or 'none' when already inside the Mullvad tunnel")
-    ap.add_argument("--min-score", type=float, default=0.6, help="drop matches below this (0-1)")
-    ap.add_argument("--limit", type=int, default=25)
-    ap.add_argument("--season", type=int, help="TV: keep releases covering this season")
-    ap.add_argument("--episode", type=int, help="TV: with --season, keep that episode or a pack holding it")
-    ap.add_argument("--pack", action="store_true", help="TV: season/complete packs only, no single episodes")
-    ap.add_argument("--lang", action="append", default=[], help="require this language in audio or subs, ISO 639-1 (en, es, fr...); repeatable")
-    ap.add_argument("--subs", action="store_true", help="require evidence of subtitles (sub files or a SUBS/ESub tag)")
-    ap.add_argument("--include-fake", action="store_true", help="keep FAKE listings in the output")
-    ap.add_argument("--json", help="write the full result as JSON")
-    ap.add_argument("--html", help="write a copy-button report page")
-    a = ap.parse_args()
+def describe(r):
+    tv, lg = r["tv"], r["lang"]
+    bits = []
+    if tv["episode"] is not None:
+        bits.append(f"S{tv['seasons'][0]:02d}E{tv['episode']:02d}")
+    elif tv["pack"]:
+        bits.append(("complete " if tv["complete"] else "") +
+                    ("S" + ",".join(f"{x:02d}" for x in tv["seasons"]) if tv["seasons"] else "pack"))
+    if tv["files_episodes"]:
+        bits.append(f"{len(tv['files_episodes'])} eps in files")
+    if lg["audio"] or lg["multi_audio"]:
+        bits.append("audio " + "/".join(lg["audio"] + (["multi"] if lg["multi_audio"] else [])))
+    if lg["subs_evident"]:
+        bits.append("subs " + ("/".join(lg["subs"]) if lg["subs"] else "yes") +
+                    (f" ({lg['sub_files']} files)" if lg["sub_files"] else ""))
+    return " · ".join(bits)
 
-    if a.proxy == "none":
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        try:
-            ip = fetch(opener, "https://am.i.mullvad.net/json", timeout=20)
-        except Exception as e:
-            sys.exit(f"cannot confirm the Mullvad tunnel ({e}); refusing to search")
-        if not ip.get("mullvad_exit_ip"):
-            sys.exit(f"egress {ip.get('ip')} is not a Mullvad exit; refusing to search")
-        print(f"egress {ip['ip']} {ip.get('country')} via Mullvad {ip.get('mullvad_exit_ip_hostname')}", file=sys.stderr)
-    else:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": a.proxy, "https": a.proxy}))
-        try:
-            ip = fetch(opener, "https://ipinfo.io/json", timeout=15)
-            print(f"egress {ip.get('ip')} {ip.get('country')} {ip.get('org')}", file=sys.stderr)
-        except Exception as e:
-            sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
 
+def search(opener, a):
     rows, errors = [], []
     for name, fn in (("knaben", knaben), ("apibay", apibay)):
         try:
@@ -319,39 +308,132 @@ def main():
     rows.sort(key=lambda r: (-r["score"], r["verdict"] != "video", -len(r["tv"]["files_episodes"]), -r["seeders"]))
     rows = rows[: a.limit]
 
-    checked_at = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    def describe(r):
-        tv, lg = r["tv"], r["lang"]
-        bits = []
-        if tv["episode"] is not None:
-            bits.append(f"S{tv['seasons'][0]:02d}E{tv['episode']:02d}")
-        elif tv["pack"]:
-            bits.append(("complete " if tv["complete"] else "") +
-                        ("S" + ",".join(f"{x:02d}" for x in tv["seasons"]) if tv["seasons"] else "pack"))
-        if tv["files_episodes"]:
-            bits.append(f"{len(tv['files_episodes'])} eps in files")
-        if lg["audio"] or lg["multi_audio"]:
-            bits.append("audio " + "/".join(lg["audio"] + (["multi"] if lg["multi_audio"] else [])))
-        if lg["subs_evident"]:
-            bits.append("subs " + ("/".join(lg["subs"]) if lg["subs"] else "yes") +
-                        (f" ({lg['sub_files']} files)" if lg["sub_files"] else ""))
-        return " · ".join(bits)
     for r in rows:
         r["summary"] = describe(r)
+    return rows, errors
+
+
+
+CSV_COLUMNS = ("query", "year", "season", "episode", "pack", "subs", "lang", "min_score", "limit", "include_fake")
+
+
+def csv_jobs(path, base):
+    """One argparse-like namespace per CSV row; blank cells inherit the command line."""
+    truthy = {"1", "y", "yes", "true", "x"}
+    jobs = []
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        rd = csv.DictReader(f)
+        cols = {c.strip().lower() for c in rd.fieldnames or []}
+        if "query" not in cols:
+            sys.exit(f"{path}: needs a 'query' header column (got {sorted(cols)})")
+        unknown = cols - set(CSV_COLUMNS)
+        if unknown:
+            sys.exit(f"{path}: unknown columns {sorted(unknown)}; allowed: {', '.join(CSV_COLUMNS)}")
+        for n, raw in enumerate(rd, start=2):
+            row = {k.strip().lower(): (v or "").strip() for k, v in raw.items() if k}
+            if not row.get("query") or row["query"].startswith("#"):
+                continue
+            j = argparse.Namespace(**vars(base))
+            j.query = row["query"]
+            try:
+                for k in ("year", "season", "episode", "limit"):
+                    if row.get(k):
+                        setattr(j, k, int(row[k]))
+                if row.get("min_score"):
+                    j.min_score = float(row["min_score"])
+            except ValueError as e:
+                sys.exit(f"{path} line {n}: {e}")
+            for k in ("pack", "subs", "include_fake"):
+                if row.get(k):
+                    setattr(j, k, row[k].lower() in truthy)
+            if row.get("lang"):
+                j.lang = [c.strip().lower() for c in re.split(r"[;|/ ]+", row["lang"]) if c.strip()]
+            if j.episode is not None and j.season is None:
+                sys.exit(f"{path} line {n}: episode needs a season")
+            jobs.append(j)
+    return jobs
+
+
+def label(a):
+    bits = [a.query] + ([str(a.year)] if a.year else [])
+    if a.season is not None:
+        bits.append(f"S{a.season:02d}" + (f"E{a.episode:02d}" if a.episode is not None else ""))
+    if a.pack: bits.append("packs")
+    if a.subs: bits.append("subs")
+    if a.lang: bits.append("lang " + "/".join(a.lang))
+    return " · ".join(bits)
+
+
+def print_rows(rows):
+    for r in rows:
         print(f"{r['score']:.2f} {r['verdict']:9} S{r['seeders']:<5} {r['bytes']/1e9:6.2f}GB "
               f"{r['added']} {r['name']}\n     {r['hash']}  {', '.join(sorted(r['sites']))}"
               + (f"\n     {r['summary']}" if r["summary"] else ""))
     if not rows:
         print("no matches at or above --min-score")
-    for e in errors:
-        print("source failed:", e, file=sys.stderr)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("query", nargs="?", help="title to search; omit with --csv")
+    ap.add_argument("--csv", help="bulk: one search per row (columns: " + ", ".join(CSV_COLUMNS) + ")")
+    ap.add_argument("--year", type=int, help="release year; a name carrying it ranks higher")
+    ap.add_argument("--proxy", default="http://127.0.0.1:18888",
+                    help="VPN exit proxy (vpn-proxy list), or 'none' when already inside the Mullvad tunnel")
+    ap.add_argument("--min-score", type=float, default=0.6, help="drop matches below this (0-1)")
+    ap.add_argument("--limit", type=int, default=25)
+    ap.add_argument("--season", type=int, help="TV: keep releases covering this season")
+    ap.add_argument("--episode", type=int, help="TV: with --season, keep that episode or a pack holding it")
+    ap.add_argument("--pack", action="store_true", help="TV: season/complete packs only, no single episodes")
+    ap.add_argument("--lang", action="append", default=[], help="require this language in audio or subs, ISO 639-1 (en, es, fr...); repeatable")
+    ap.add_argument("--subs", action="store_true", help="require evidence of subtitles (sub files or a SUBS/ESub tag)")
+    ap.add_argument("--include-fake", action="store_true", help="keep FAKE listings in the output")
+    ap.add_argument("--json", help="write the full result as JSON")
+    ap.add_argument("--html", help="write a copy-button report page")
+    a = ap.parse_args()
+    if bool(a.query) == bool(a.csv):
+        ap.error("give a query or --csv, not both")
+    jobs = csv_jobs(a.csv, a) if a.csv else [a]
+    if not jobs:
+        sys.exit(f"{a.csv}: no rows with a query")
+
+
+    if a.proxy == "none":
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            ip = fetch(opener, "https://am.i.mullvad.net/json", timeout=20)
+        except Exception as e:
+            sys.exit(f"cannot confirm the Mullvad tunnel ({e}); refusing to search")
+        if not ip.get("mullvad_exit_ip"):
+            sys.exit(f"egress {ip.get('ip')} is not a Mullvad exit; refusing to search")
+        print(f"egress {ip['ip']} {ip.get('country')} via Mullvad {ip.get('mullvad_exit_ip_hostname')}", file=sys.stderr)
+    else:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": a.proxy, "https": a.proxy}))
+        try:
+            ip = fetch(opener, "https://ipinfo.io/json", timeout=15)
+            print(f"egress {ip.get('ip')} {ip.get('country')} {ip.get('org')}", file=sys.stderr)
+        except Exception as e:
+            sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
+
+    checked_at = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    groups, report = [], []
+    for j in jobs:
+        rows, errors = search(opener, j)
+        if a.csv:
+            print(f"\n== {label(j)}")
+        print_rows(rows)
+        for e in errors:
+            print("source failed:", e, file=sys.stderr)
+        groups.append((label(j), rows))
+        report.append({"query": j.query, "year": j.year, "season": j.season, "episode": j.episode,
+                       "pack": j.pack, "subs": j.subs, "lang": j.lang, "errors": errors,
+                       "results": [dict(r, sites=sorted(r["sites"]), pages=sorted(r["pages"])) for r in rows]})
 
     if a.json:
-        out = [dict(r, sites=sorted(r["sites"]), pages=sorted(r["pages"])) for r in rows]
-        json.dump({"query": a.query, "year": a.year, "checked_at": checked_at,
-                   "errors": errors, "results": out}, open(a.json, "w"), indent=2)
+        json.dump({"checked_at": checked_at, "searches": report} if a.csv else dict(report[0], checked_at=checked_at),
+                  open(a.json, "w"), indent=2)
     if a.html:
-        write_html(a.html, a.query, rows, checked_at)
+        write_html(a.html, groups, checked_at)
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ See `.claude/skills/browser/MACRO_LEARNING.md` for complete workflow.
 
 ### Torrent reporting
 - `torrent-report/find-magnets "<title>" [--year N] [--season N [--episode N]] [--pack] [--subs] [--lang xx] [--html /out/report.html]` - search public torrent indexes over a VPN exit, rank matches, flag `.exe` bait, emit magnet links for an infringement report. Lists only, never downloads.
+- `torrent-report/upload.html` + `torrent-report/run-uploads <artifact-id>` - bulk: the ATC upload page (published as up-feee4d6a01c4f284ab89bc5871cb288c) collects CSVs; run-uploads searches each new one and publishes a report page.
 
 ## Removed Scripts
 
