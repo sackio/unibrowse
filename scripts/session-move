@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""session-move — move a signed-in session between a unibrowse browser, the Slipway
+phone and a kept drover profile, in any direction.
+
+Ben, #unibrowse-slipway 2026-11-07: "a lot of times I'm going to have to do things on my
+phone and slipway it'll have to get transplanted to another location like drover or
+unibrowse". This is the one front door for that.
+
+  session-move --url https://www.amazon.com/ --from phone          --to drover:amazon
+  session-move --url https://www.amazon.com/ --from drover:amazon  --to phone
+  session-move --url https://github.com/     --from ext:ext_b39c…  --to phone
+  session-move --url https://github.com/     --from phone          --to ext:ext_b39c…
+
+Ends:
+  phone                       Ben's Slipway, his own profile (ext_ea841696…)
+  ext:<extensionId>[@<tab>]   any unibrowse-connected browser (a tab label or id after @)
+  drover:<profile>            a kept drover profile (`drover profiles` lists them)
+
+What moves: every cookie for the site (HttpOnly included where the source can read it)
+plus the source tab's localStorage + sessionStorage for the site's origin. A source
+browser must already have a tab open on the site; the script picks it by host.
+
+⛔ VALUES NEVER REACH STDOUT, ARGV OR AN AGENT. They pass MCP → this process → MCP, or
+through a 600 file in the drover profile's .run/share dir that is deleted in a finally.
+Only names and counts are printed.
+"""
+import argparse, json, os, pathlib, shutil, sys, time, urllib.parse, urllib.request
+
+MCP = os.environ.get("UNIBROWSE_MCP", "http://127.0.0.1:9010/mcp")
+PHONE = "ext_ea841696-207b-471f-9263-d6e2de9a0f00"
+SEAT = os.environ.get("ATC_SUBSCRIBER_ID", "unibrowse")
+DROVER_FLOWS = "/mnt/nas/data/code/drover/drover/flows"
+
+
+# ---- unibrowse MCP -------------------------------------------------------
+
+def mcp(tool, args, timeout=60):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                       "params": {"name": tool, "arguments": dict(args, max_tokens=5000000)}}).encode()
+    req = urllib.request.Request(MCP, data=body, headers={
+        "Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+    raw = urllib.request.urlopen(req, timeout=timeout).read().decode()
+    for line in raw.splitlines():
+        line = line[5:].strip() if line.startswith("data:") else (line if line.startswith("{") else "")
+        try:
+            j = json.loads(line, strict=False)
+        except Exception:
+            continue
+        if j.get("id") == 1 and "result" in j:
+            text = j["result"]["content"][0]["text"]
+            if j["result"].get("isError"):
+                raise SystemExit("⛔ %s failed: %s" % (tool, text[:300]))
+            try:
+                return json.loads(text, strict=False)
+            except ValueError:
+                return text
+    raise SystemExit("⛔ MCP returned no result for " + tool)
+
+
+def host_of(u):
+    return (urllib.parse.urlparse(u).hostname or "").lower()
+
+
+def site_of(host):
+    """Registrable-ish domain: the last two labels. Good enough to match a site's cookies."""
+    parts = host.split(".")
+    return ".".join(parts[-2:]) if len(parts) >= 2 else host
+
+
+def parse_end(s):
+    if s == "phone":
+        return ("ext", PHONE, None)
+    if s.startswith("ext:"):
+        ext, _, tab = s[4:].partition("@")
+        return ("ext", ext, tab or None)
+    if s.startswith("drover:"):
+        return ("drover", s[7:], None)
+    raise SystemExit("⛔ unknown end %r — use phone, ext:<id>[@tab] or drover:<profile>" % s)
+
+
+def find_tab(ext, url):
+    """The source tab on the site: an explicit one, else the first whose host shares the site."""
+    tabs = mcp("browser_list_tabs", {"extensionId": ext}).get("tabs", [])
+    want = site_of(host_of(url))
+    for t in tabs:
+        if site_of(host_of(t.get("url", ""))) == want:
+            return t.get("tabId")
+    raise SystemExit("⛔ %s has no tab open on %s — open the site there first." % (ext, want))
+
+
+# ---- capture -----------------------------------------------------------
+
+STORAGE_JS = ("JSON.stringify({origin:location.origin,url:location.href,"
+              "local:Object.assign({},localStorage),session:Object.assign({},sessionStorage)})")
+
+
+def capture_ext(ext, tab, url):
+    tab = tab or find_tab(ext, url)
+    try:
+        cap = mcp("browser_capture_session", {"extensionId": ext, "tabTarget": tab, "urls": [url]})
+        if isinstance(cap, dict):
+            return {"cookies": cap.get("cookies", []), "storage": cap.get("storage") or {}}
+    except SystemExit as e:
+        # Only Slipway implements capture_session; the desktop extension answers
+        # "Unknown message type". Its native cookie read + a storage read is the same data.
+        if "Unknown message type" not in str(e):
+            raise
+    page = mcp("browser_evaluate", {"extensionId": ext, "tabTarget": tab, "expression": STORAGE_JS})
+    page = json.loads(page, strict=False) if isinstance(page, str) else (page or {})
+    got = mcp("browser_get_cookies", {"extensionId": ext, "tabTarget": tab, "url": page.get("url") or url})
+    return {"cookies": got.get("cookies", []) if isinstance(got, dict) else [],
+            "storage": {k: page.get(k) for k in ("origin", "local", "session")}}
+
+
+def drover_mods():
+    sys.path.insert(0, DROVER_FLOWS)
+    import _drover, _lock  # noqa: E402
+    return _drover, _lock
+
+
+def run_drover(name, steps, share_files=None, timeout=300):
+    """Run steps in a drover profile with a private share dir; returns (result, share-dir
+    contents read back as JSON by filename). Takes and drops a reservation like `drover run`."""
+    _drover, _lock = drover_mods()
+    prof = _lock.profile_path(name)
+    if not os.path.isdir(prof):
+        raise SystemExit("⛔ no drover profile %r. `drover profiles` lists them." % name)
+    if _lock.reserved_by_other(name, SEAT):
+        raise SystemExit("⛔ drover:%s is reserved by %s." % (name, _lock.reservation(name).get("seat")))
+    ok, msg = _lock.reserve(name, SEAT, ttl_min=max(timeout // 60 + 2, 5), steal=False)
+    if not ok:
+        raise SystemExit("⛔ " + msg)
+    share = pathlib.Path(prof + ".run", "share")
+    out = prof + "-shots"
+    os.makedirs(out, exist_ok=True)
+    try:
+        if share.exists():
+            shutil.rmtree(share)
+        share.mkdir(mode=0o777, parents=True)
+        for fname, data in (share_files or {}).items():
+            f = share / fname
+            f.touch(mode=0o600)
+            os.chmod(str(f), 0o600)
+            f.write_text(json.dumps(data))
+        os.chmod(str(pathlib.Path(prof + ".run")), 0o711)
+        r = _drover.run_session(prof, steps, timeout=timeout, share=str(share), out=out)
+        back = {}
+        for f in share.glob("*.out.json"):
+            back[f.name] = json.loads(f.read_text(), strict=False)
+        return r, back, out
+    finally:
+        shutil.rmtree(share, ignore_errors=True)
+        try:
+            os.chmod(str(pathlib.Path(prof + ".run")), 0o700)
+        except OSError:
+            pass
+        _lock.release(name, seat=SEAT)
+
+
+def capture_drover(name, url):
+    steps = [{"do": "nav", "url": url}, {"do": "wait", "seconds": 4},
+             {"do": "dumpsession", "domain": site_of(host_of(url)), "write": "/share/session.out.json"}]
+    r, back, _ = run_drover(name, steps)
+    cap = back.get("session.out.json")
+    if not cap:
+        raise SystemExit("⛔ drover:%s produced no session dump: %s" % (name, json.dumps(r.get("steps", []))[:400]))
+    return cap
+
+
+# ---- apply -------------------------------------------------------------
+
+SAMESITE = {"lax": "lax", "strict": "strict", "none": "no_restriction", "no_restriction": "no_restriction"}
+
+
+def cookie_args(c, url):
+    dom = c.get("domain") or host_of(url)
+    a = {"url": "https://%s%s" % (dom.lstrip("."), c.get("path") or "/"),
+         "name": c.get("name", ""), "value": c.get("value", ""),
+         "path": c.get("path") or "/", "secure": bool(c.get("secure", True)),
+         "httpOnly": bool(c.get("httpOnly", False))}
+    if dom.startswith(".") or not c.get("hostOnly", True):
+        a["domain"] = dom
+    ss = SAMESITE.get(str(c.get("sameSite", "")).lower())
+    if ss:
+        a["sameSite"] = ss
+    exp = c.get("expirationDate") or (c.get("expires") if (c.get("expires") or -1) > 0 else None)
+    if exp:
+        a["expirationDate"] = float(exp)
+    return a
+
+
+def storage_js(storage):
+    obj = json.dumps({"local": storage.get("local") or {}, "session": storage.get("session") or {}})
+    return ("(function(){var o=" + obj + ";for(var k in o.local)localStorage.setItem(k,o.local[k]);"
+            "for(var k2 in o.session)sessionStorage.setItem(k2,o.session[k2]);"
+            "return Object.keys(o.local).length+Object.keys(o.session).length})()")
+
+
+def apply_ext(ext, tab, cap, url):
+    set_n = 0
+    for c in cap["cookies"]:
+        mcp("browser_set_cookie", dict(cookie_args(c, url), extensionId=ext))
+        set_n += 1
+    origin = (cap.get("storage") or {}).get("origin") or "https://" + host_of(url)
+    if tab is None:
+        try:
+            tab = find_tab(ext, url)
+        except SystemExit:
+            args = {"extensionId": ext, "url": origin}
+            if ext == PHONE:
+                args["shared"] = True   # Ben's own Slipway profile, not an isolated container
+            made = mcp("browser_create_tab", args)
+            tab = made.get("tabId") if isinstance(made, dict) else None
+    mcp("browser_navigate", {"extensionId": ext, "tabTarget": tab, "url": origin})
+    keys = mcp("browser_evaluate", {"extensionId": ext, "tabTarget": tab,
+                                    "expression": storage_js(cap.get("storage") or {})})
+    mcp("browser_navigate", {"extensionId": ext, "tabTarget": tab, "url": url})
+    time.sleep(4)
+    state = mcp("browser_evaluate", {"extensionId": ext, "tabTarget": tab,
+                                     "expression": "document.title+' | '+(document.body.innerText||'').replace(/\\s+/g,' ').slice(0,200)"})
+    print("applied to %s tab %s: %d cookies, %s storage keys" % (ext, tab, set_n, keys))
+    print("STATE:", str(state)[:300])
+
+
+def apply_drover(name, cap, url):
+    storage = cap.get("storage") or {}
+    origin = storage.get("origin") or "https://" + host_of(url)
+    steps = [{"do": "setcookies", "from": "/share/cookies.json"},
+             {"do": "nav", "url": origin},
+             {"do": "setstorage", "from": "/share/storage.json"},
+             {"do": "nav", "url": url}, {"do": "wait", "seconds": 6},
+             {"do": "eval", "js": "document.title+' | '+(document.body.innerText||'').replace(/\\s+/g,' ').slice(0,200)",
+              "as": "state"},
+             {"do": "shot", "path": "/out/session-move_verify.png"}]
+    r, _, out = run_drover(name, steps, {"cookies.json": cap["cookies"], "storage.json": storage})
+    for s in r.get("steps", []):
+        print(" ", s.get("i"), s.get("do"), s.get("status"), {k: v for k, v in s.items() if k in ("set", "keys", "error")})
+    print("STATE:", (r.get("reads") or {}).get("state"))
+    print("SHOT:", out + "/session-move_verify.png")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--url", required=True, help="the site page to land on, e.g. https://www.amazon.com/")
+    ap.add_argument("--from", dest="src", required=True)
+    ap.add_argument("--to", dest="dst", required=True)
+    a = ap.parse_args()
+    sk, sid, stab = parse_end(a.src)
+    dk, did, dtab = parse_end(a.dst)
+    cap = capture_ext(sid, stab, a.url) if sk == "ext" else capture_drover(sid, a.url)
+    st = cap.get("storage") or {}
+    print("captured from %s: %d cookies (%s); storage origin=%s local=%d session=%d" % (
+        a.src, len(cap["cookies"]), ", ".join(sorted({c.get("name", "") for c in cap["cookies"]}))[:400],
+        st.get("origin", ""), len(st.get("local") or {}), len(st.get("session") or {})))
+    if dk == "ext":
+        apply_ext(did, dtab, cap, a.url)
+    else:
+        apply_drover(did, cap, a.url)
+
+
+if __name__ == "__main__":
+    main()
