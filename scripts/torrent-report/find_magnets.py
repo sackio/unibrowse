@@ -21,7 +21,7 @@ from subtitle files in the list (.en.srt, English.srt, Subs/Spanish.ass).
   find_magnets.py --csv titles.csv --html report.html      # bulk: one search per row
 """
 from concurrent.futures import ThreadPoolExecutor
-import argparse, csv, datetime as dt, html, json, re, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, html, io, json, re, sys, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/128 Safari/537.36"
 VIDEO = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm")
@@ -317,11 +317,37 @@ def search(opener, a):
 CSV_COLUMNS = ("query", "year", "season", "episode", "pack", "subs", "lang", "min_score", "limit", "include_fake")
 
 
-def csv_jobs(path, base):
-    """One argparse-like namespace per CSV row; blank cells inherit the command line."""
+def csv_link(opener, url, cap=2_000_000):
+    """Text of a shared CSV link: Google Sheets/Dropbox/OneDrive rewritten to their raw-download form."""
+    u = urllib.parse.urlsplit(url.strip())
+    m = re.match(r"/spreadsheets/d/([\w-]+)", u.path)
+    if u.hostname == "docs.google.com" and m:
+        gid = re.search(r"gid=(\d+)", u.fragment + "&" + u.query)
+        url = f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=csv" + (f"&gid={gid.group(1)}" if gid else "")
+    elif (u.hostname or "").endswith("dropbox.com"):
+        q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query) if k != "dl"] + [("dl", "1")]
+        url = urllib.parse.urlunsplit(u._replace(query=urllib.parse.urlencode(q)))
+    elif u.hostname in ("1drv.ms", "onedrive.live.com") and "download=1" not in u.query:
+        url += ("&" if u.query else "?") + "download=1"
+    with opener.open(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=60) as resp:
+        body, ctype = resp.read(cap + 1), resp.headers.get("Content-Type", "")
+    if len(body) > cap:
+        sys.exit(f"{url}: over {cap // 1_000_000} MB")
+    if "html" in ctype:
+        sys.exit(f"{url}: got a web page, not a CSV (is it shared as 'anyone with the link'?)")
+    return body.decode("utf-8-sig", "replace")
+
+
+def csv_jobs(path, base, opener=None):
+    """One argparse-like namespace per CSV row; blank cells inherit the command line.
+    `path` is a file, or an http(s) link to one (fetched through `opener`, i.e. the VPN)."""
     truthy = {"1", "y", "yes", "true", "x"}
     jobs = []
-    with open(path, newline="", encoding="utf-8-sig") as f:
+    if re.match(r"https?://", path):
+        f = io.StringIO(csv_link(opener, path), newline="")
+    else:
+        f = open(path, newline="", encoding="utf-8-sig")
+    with f:
         rd = csv.DictReader(f)
         cols = {c.strip().lower() for c in rd.fieldnames or []}
         if "query" not in cols:
@@ -376,7 +402,7 @@ def print_rows(rows):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query", nargs="?", help="title to search; omit with --csv")
-    ap.add_argument("--csv", help="bulk: one search per row (columns: " + ", ".join(CSV_COLUMNS) + ")")
+    ap.add_argument("--csv", help="bulk: a CSV file or a link to one (Google Sheets, Dropbox, OneDrive, any URL); one search per row (columns: " + ", ".join(CSV_COLUMNS) + ")")
     ap.add_argument("--year", type=int, help="release year; a name carrying it ranks higher")
     ap.add_argument("--proxy", default="http://127.0.0.1:18888",
                     help="VPN exit proxy (vpn-proxy list), or 'none' when already inside the Mullvad tunnel")
@@ -395,10 +421,6 @@ def main():
     a = ap.parse_args()
     if bool(a.query) == bool(a.csv):
         ap.error("give a query or --csv, not both")
-    jobs = csv_jobs(a.csv, a) if a.csv else [a]
-    if not jobs:
-        sys.exit(f"{a.csv}: no rows with a query")
-
 
     if a.proxy == "none":
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -417,6 +439,9 @@ def main():
         except Exception as e:
             sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
 
+    jobs = csv_jobs(a.csv, a, opener) if a.csv else [a]
+    if not jobs:
+        sys.exit(f"{a.csv}: no rows with a query")
     checked_at = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
     groups, report = [], []
     for j in jobs:
