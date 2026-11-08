@@ -21,7 +21,7 @@ from subtitle files in the list (.en.srt, English.srt, Subs/Spanish.ass).
   find_magnets.py --csv titles.csv --html report.html      # bulk: one search per row
 """
 from concurrent.futures import ThreadPoolExecutor
-import argparse, csv, datetime as dt, html, io, json, re, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, html, io, json, re, sys, threading, time, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/128 Safari/537.36"
 VIDEO = (".mkv", ".mp4", ".avi", ".m4v", ".mov", ".wmv", ".ts", ".webm")
@@ -43,12 +43,82 @@ TRACKERS = ["udp://tracker.opentrackr.org:1337/announce", "udp://open.stealth.si
             "udp://tracker.torrent.eu.org:451/announce", "udp://exodus.desync.com:6969/announce"]
 
 
-def fetch(opener, url, data=None, timeout=30):
+class UI:
+    """Live progress on stderr (--progress). Plain ANSI, no dependencies; silent when off."""
+    on = False
+    C = {"dim": "2", "b": "1", "g": "32", "r": "31", "y": "33", "c": "36", "m": "35"}
+    t0 = time.time()
+    stats = {"retries": 0, "failed": 0, "magnets": 0, "fake": 0, "empty": 0, "done": 0}
+    total = 0
+    status_shown = False
+
+    @classmethod
+    def c(cls, color, text):
+        return f"\033[{cls.C[color]}m{text}\033[0m" if cls.on else str(text)
+
+    @classmethod
+    def log(cls, text):
+        if not cls.on:
+            return
+        with LOCK:
+            sys.stderr.write("\r\033[K" + text + "\n")
+            cls._status()
+
+    @classmethod
+    def status(cls, text=None):
+        if not cls.on:
+            return
+        with LOCK:
+            if text is not None:
+                cls.current = text
+            cls._status()
+
+    @classmethod
+    def _status(cls):
+        n, t = cls.stats["done"], max(cls.total, 1)
+        el = time.time() - cls.t0
+        eta = (el / n * (t - n)) if n else 0
+        w = 24
+        bar = "█" * (w * n // t) + "░" * (w - w * n // t)
+        s = cls.stats
+        line = (f"{cls.c('c', bar)} {n}/{cls.total}  {fmt_t(el)} elapsed" + (f", ~{fmt_t(eta)} left" if n else "")
+                + f"  │ {cls.c('g', str(s['magnets']) + ' magnets')}  {cls.c('y', str(s['retries']) + ' retries')}"
+                + f"  {cls.c('r', str(s['failed']) + ' failed')}  │ " + cls.c("dim", getattr(cls, "current", ""))[:200])
+        sys.stderr.write("\r\033[K" + line)
+        sys.stderr.flush()
+
+    @classmethod
+    def end(cls):
+        if cls.on:
+            sys.stderr.write("\r\033[K")
+            sys.stderr.flush()
+
+
+LOCK = threading.Lock()
+
+
+def fmt_t(sec):
+    sec = int(sec)
+    return f"{sec // 60}m{sec % 60:02d}s" if sec >= 60 else f"{sec}s"
+
+
+def fetch(opener, url, data=None, timeout=30, tries=3, what=None):
+    """GET/POST JSON with retries (backoff 2s, 5s); each retry is shown in the progress UI."""
     req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    with opener.open(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    what = what or urllib.parse.urlsplit(url).hostname
+    for attempt in range(1, tries + 1):
+        try:
+            with opener.open(req, timeout=timeout) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except Exception as e:
+            if attempt == tries:
+                raise
+            with LOCK:
+                UI.stats["retries"] += 1
+            UI.log(UI.c("y", f"    ↻ {what}: {str(e)[:80]} — retry {attempt + 1}/{tries}"))
+            time.sleep((2, 5)[attempt - 1] if attempt <= 2 else 5)
 
 
 def words(s):
@@ -154,7 +224,7 @@ def apibay(opener, query):
 
 def tpb_files(opener, tpb_id):
     try:
-        return [(f["name"][0], f["size"][0]) for f in fetch(opener, f"https://apibay.org/f.php?id={tpb_id}")]
+        return [(f["name"][0], f["size"][0]) for f in fetch(opener, f"https://apibay.org/f.php?id={tpb_id}", tries=2, what="file list")]
     except Exception:
         return None
 
@@ -255,13 +325,19 @@ def describe(r):
 def search(opener, a):
     rows, errors = [], []
     for name, fn in (("knaben", knaben), ("apibay", apibay)):
+        UI.status(f"{label(a)} · asking {name}")
         try:
-            rows += fn(opener, a.query)
+            got = fn(opener, a.query)
+            rows += got
+            UI.log(f"    {name:7} {len(got):4} listings")
         except Exception as e:
             errors.append(f"{name}: {e}")
+            UI.log(UI.c("r", f"    {name:7} FAILED: {str(e)[:100]}"))
     for r in rows:
         r["score"] = score(a.query, a.year, r["name"])
-    rows = [r for r in merge(rows) if r["score"] >= a.min_score]
+    merged = merge(rows)
+    rows = [r for r in merged if r["score"] >= a.min_score]
+    UI.log(UI.c("dim", f"    {len(merged)} unique, {len(rows)} match the title (score ≥ {a.min_score})"))
 
     # Name-only pass first: season/episode/pack need no network, and file lists
     # cost one request each, so fetch them only for the leading candidates.
@@ -285,8 +361,15 @@ def search(opener, a):
                 tpb_ids.setdefault(t["hash"], t["tpb_id"])
         except Exception:
             pass
+    checked = [0]
+    def files_for(r):
+        out = tpb_files(opener, tpb_ids[r["hash"]]) if r["hash"] in tpb_ids else None
+        with LOCK:
+            checked[0] += 1
+        UI.status(f"{label(a)} · checking file lists {checked[0]}/{len(rows)}")
+        return out
     with ThreadPoolExecutor(8) as pool:
-        lists = pool.map(lambda r: tpb_files(opener, tpb_ids[r["hash"]]) if r["hash"] in tpb_ids else None, rows)
+        lists = list(pool.map(files_for, rows))
     for r, files in zip(rows, lists):
         r["files"] = files
         r["verdict"] = verdict(files)
@@ -310,6 +393,19 @@ def search(opener, a):
 
     for r in rows:
         r["summary"] = describe(r)
+    fake = sum(r["verdict"] == "FAKE" for r in rows)
+    with LOCK:
+        UI.stats["magnets"] += len(rows); UI.stats["fake"] += fake; UI.stats["empty"] += not rows
+        UI.stats["failed"] += bool(errors)
+    if rows:
+        UI.log(UI.c("g", f"    ✓ {len(rows)} magnets") + (UI.c("r", f" ({fake} FAKE)") if fake else "")
+               + UI.c("dim", f" · top seeders {max(r['seeders'] for r in rows)}"))
+        for r in rows[:3]:
+            UI.log(UI.c("dim", f"      {r['seeders']:>5} seeds  {r['bytes'] / 1e9:5.1f} GB  {r['name'][:90]}"))
+        if len(rows) > 3:
+            UI.log(UI.c("dim", f"      … and {len(rows) - 3} more"))
+    else:
+        UI.log(UI.c("y", "    ∅ nothing found"))
     return rows, errors
 
 
@@ -418,7 +514,9 @@ def main():
     ap.add_argument("--json", help="write the full result as JSON")
     ap.add_argument("--html", help="write a copy-button report page")
     ap.add_argument("--csv-out", help="write every result as CSV, one magnet per row")
+    ap.add_argument("--progress", action="store_true", help="live progress on stderr: each search, sources, retries, findings")
     a = ap.parse_args()
+    UI.on = a.progress
     if bool(a.query) == bool(a.csv):
         ap.error("give a query or --csv, not both")
 
@@ -439,13 +537,20 @@ def main():
         except Exception as e:
             sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
 
+    if a.csv:
+        UI.log(f"reading list: {a.csv}")
     jobs = csv_jobs(a.csv, a, opener) if a.csv else [a]
+    UI.log(f"{len(jobs)} searches queued\n")
     if not jobs:
         sys.exit(f"{a.csv}: no rows with a query")
     checked_at = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
     groups, report = [], []
-    for j in jobs:
+    UI.total, UI.t0 = len(jobs), time.time()
+    for i, j in enumerate(jobs, 1):
+        UI.log(UI.c("b", f"[{i}/{len(jobs)}] {label(j)}"))
         rows, errors = search(opener, j)
+        UI.stats["done"] += 1
+        UI.status("")
         if a.csv:
             print(f"\n== {label(j)}")
         print_rows(rows)
@@ -456,6 +561,13 @@ def main():
                        "pack": j.pack, "subs": j.subs, "lang": j.lang, "errors": errors,
                        "results": [dict(r, sites=sorted(r["sites"]), pages=sorted(r["pages"])) for r in rows]})
 
+    if UI.on:
+        st = UI.stats
+        UI.end()
+        sys.stderr.write(UI.c("b", f"\nDone in {fmt_t(time.time() - UI.t0)}: ") + f"{len(jobs)} searches, "
+                         + UI.c("g", f"{st['magnets']} magnets") + f" ({st['fake']} FAKE), "
+                         + UI.c("y", f"{st['empty']} with nothing found") + f", {st['retries']} retries, "
+                         + UI.c("r", f"{st['failed']} with a source failure") + "\n")
     if a.json:
         json.dump({"checked_at": checked_at, "searches": report} if a.csv else dict(report[0], checked_at=checked_at),
                   open(a.json, "w"), indent=2)

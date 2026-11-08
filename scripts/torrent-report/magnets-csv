@@ -12,6 +12,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$(dirname "$out")"; out=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 if [[ $src =~ ^https?:// ]]; then arg=$src; else cp "$src" "$work/in.csv"; arg=/out/in.csv; fi
-(cd "$work" && "$here/find-magnets" --csv "$arg" --csv-out /out/result.csv "$@" >/dev/null)
+prog=(); [ -t 2 ] && prog=(--progress)
+(cd "$work" && "$here/find-magnets" --csv "$arg" --csv-out /out/result.csv "${prog[@]}" "$@" >/dev/null)
 cp "$work/result.csv" "$out"
 echo "saved $out ($(( $(wc -l < "$out") - 1 )) rows)"
