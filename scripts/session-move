@@ -248,6 +248,15 @@ def main():
     sk, sid, stab = parse_end(a.src)
     dk, did, dtab = parse_end(a.dst)
     cap = capture_ext(sid, stab, a.url) if sk == "ext" else capture_drover(sid, a.url)
+    # Slipway's cookie read (CookieManager) carries no expiry. Set as-is, every cookie would
+    # become a session cookie and die when the target browser closes — at the end of every
+    # drover run. Give those 30 days instead; the site still expires its own session.
+    keep = time.time() + 30 * 86400
+    for c in cap["cookies"]:
+        if not c.get("expirationDate") and not ((c.get("expires") or -1) > 0):
+            c["expirationDate"] = keep
+            c["expires"] = keep
+            c["session"] = False
     st = cap.get("storage") or {}
     print("captured from %s: %d cookies (%s); storage origin=%s local=%d session=%d" % (
         a.src, len(cap["cookies"]), ", ".join(sorted({c.get("name", "") for c in cap["cookies"]}))[:400],
