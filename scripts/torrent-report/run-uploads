@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # Process CSVs submitted on the bulk-search upload page (ATC artifact).
 #   run-uploads <artifact-id>
-# Each new csv_batch record (pasted/uploaded) or csv_url record (a link to a CSV) runs through find-magnets --csv; the report is
-# published as its own ATC artifact and its URL printed, one per line.
+# Each new csv_batch record (pasted/uploaded) or csv_url record (a link to a CSV) runs
+# through find-magnets --csv, and the results are saved as a CSV in $OUT_DIR. A "result"
+# record (submission id + saved path, or the error) is posted back to the page, which shows
+# it to the submitter. No agent is told: the artifact's owner is a dead-letter id.
 # Already-processed records are remembered by timestamp in a host-local file.
+# Cron (office): * * * * * flock -n /tmp/torrent-report-uploads.lock run-uploads <id>
 set -euo pipefail
 id=${1:?usage: run-uploads <artifact-id>}
 here=$(cd "$(dirname "$0")" && pwd)
 state=${XDG_STATE_HOME:-$HOME/.local/state}/torrent-report; mkdir -p "$state"
 done_file="$state/$id.done"; touch "$done_file"
+out_dir=${OUT_DIR:-/mnt/nas/data/files/takedown/client-a}; mkdir -p "$out_dir"
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 curl -sSf "http://192.168.1.168:3031/artifact/$id/data" > "$work/data.json"
 python3 -I - "$work/data.json" "$done_file" "$work" <<'PY'
@@ -53,27 +57,39 @@ for r in json.load(open(data))["records"]:
             text, name = fetch_csv(d.get("url", ""))
         except Exception as e:
             print(f"{d.get('url')} FETCH FAILED: {e}", file=sys.stderr)
-            open(done, "a").write(r["at"] + "\n")
+            open(f"{work}/{n:03d}.err", "w").write(json.dumps({"at": r["at"], "sid": d.get("sid", ""),
+                                                             "error": f"Couldn't read that link: {e}"}))
             continue
     else:
         text, name = d["csv"], d.get("filename", "upload.csv")
     open(f"{work}/{n:03d}.csv", "w").write(text)
-    open(f"{work}/{n:03d}.meta", "w").write(json.dumps({"at": r["at"], "filename": name}))
+    open(f"{work}/{n:03d}.meta", "w").write(json.dumps({"at": r["at"], "filename": name, "sid": d.get("sid", "")}))
 PY
 shopt -s nullglob
+post() {  # post a result record back to the page (public collect path; LAN has no route to it)
+  python3 -I -c 'import json,sys,urllib.request
+rec={"event":"result","data":json.loads(sys.argv[2])}
+urllib.request.urlopen(urllib.request.Request(sys.argv[1],json.dumps(rec).encode(),{"Content-Type":"application/json"}),timeout=20).read()' \
+    "https://atc.sack.io/f/$id/__collect" "$1"
+}
+for e in "$work"/*.err; do
+  post "$(cat "$e")"
+  python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["at"])' "$e" >> "$done_file"
+done
 for c in "$work"/*.csv; do
-  meta=${c%.csv}.meta; at=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["at"])' "$meta")
-  name=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["filename"])' "$meta")
-  (cd "$work" && "$here/find-magnets" --csv "/out/$(basename "$c")" --html "/out/$(basename "${c%.csv}").html" >/dev/null)
-  url=$(python3 -I - "${c%.csv}.html" "$name" <<'PY'
-import json, sys, urllib.request
-page, name = sys.argv[1:]
-body = json.dumps({"html": open(page).read(), "owner": "thread-unibrowse-1",
-                   "title": f"Magnet report: {name}"}).encode()
-req = urllib.request.Request("http://192.168.1.168:3031/artifact", body, {"Content-Type": "application/json"})
-print(json.load(urllib.request.urlopen(req))["url_public"])
-PY
-)
+  meta=${c%.csv}.meta
+  read -r at sid name < <(python3 -I -c 'import json,sys;m=json.load(open(sys.argv[1]));print(m["at"],m["sid"] or "-",m["filename"])' "$meta")
+  base=$(printf '%s' "${name%.csv}" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-60)
+  dest="$out_dir/$(date +%Y%m%d-%H%M%S)-${base}-magnets.csv"
+  if (cd "$work" && "$here/find-magnets" --csv "/out/$(basename "$c")" --csv-out "/out/$(basename "${c%.csv}").out.csv" >/dev/null 2>"${c%.csv}.log"); then
+    cp "${c%.csv}.out.csv" "$dest"
+    rows=$(( $(wc -l < "$dest") - 1 ))
+    post "$(python3 -I -c 'import json,sys;print(json.dumps({"sid":sys.argv[1],"path":sys.argv[2],"rows":int(sys.argv[3])}))' "$sid" "$dest" "$rows")"
+    echo "$at $dest ($rows rows)"
+  else
+    msg=$(tail -1 "${c%.csv}.log" | sed "s#^/out/[0-9]*\.csv: ##" | cut -c1-200)
+    post "$(python3 -I -c 'import json,sys;print(json.dumps({"sid":sys.argv[1],"error":"The search could not run: "+sys.argv[2]}))' "$sid" "$msg")"
+    echo "$at FAILED $msg" >&2
+  fi
   echo "$at" >> "$done_file"
-  echo "$name $url"
 done

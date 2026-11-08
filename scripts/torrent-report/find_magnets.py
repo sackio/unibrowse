@@ -391,6 +391,7 @@ def main():
                     help="keep FAKE listings in the output (default on; --no-include-fake hides them)")
     ap.add_argument("--json", help="write the full result as JSON")
     ap.add_argument("--html", help="write a copy-button report page")
+    ap.add_argument("--csv-out", help="write every result as CSV, one magnet per row")
     a = ap.parse_args()
     if bool(a.query) == bool(a.csv):
         ap.error("give a query or --csv, not both")
@@ -435,6 +436,20 @@ def main():
                   open(a.json, "w"), indent=2)
     if a.html:
         write_html(a.html, groups, checked_at)
+    if a.csv_out:
+        with open(a.csv_out, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["query", "year", "season", "episode", "name", "magnet", "info_hash",
+                        "size_gb", "seeders", "leechers", "verdict", "score", "checked_at"])
+            for q in report:
+                if not q["results"]:
+                    w.writerow([q["query"], q["year"] or "", "" if q["season"] is None else q["season"],
+                                "" if q["episode"] is None else q["episode"], "(no results)"] + [""] * 7 + [checked_at])
+                for r in q["results"]:
+                    w.writerow([q["query"], q["year"] or "", "" if q["season"] is None else q["season"],
+                                "" if q["episode"] is None else q["episode"], r["name"], r["magnet"], r["hash"],
+                                f"{r['bytes'] / 1e9:.2f}", r["seeders"], r.get("leechers", ""),
+                                r["verdict"], r["score"], checked_at])
 
 
 if __name__ == "__main__":
