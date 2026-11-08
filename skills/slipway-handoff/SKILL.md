@@ -93,6 +93,26 @@ the same `browser_*` tools as any browser.
 4. **You receive `[slipway-done]` as an ATC DM** and continue — verify the result
    on the tab (`get_cookies` / a read), then carry on with the task.
 
+## Moving a session between the phone, drover and unibrowse (Ben, 2026-11-07)
+
+Ben often starts on his phone and needs the session to continue in drover or a unibrowse
+browser, or the reverse. One command, any direction (office):
+
+```
+/mnt/nas/data/code/unibrowse/scripts/session-move --url <site page> --from <end> --to <end>
+#   ends: phone | ext:<extensionId>[@tab] | drover:<profile>
+```
+
+- Moves every cookie for the site (HttpOnly included) plus the source tab's
+  localStorage/sessionStorage. The SOURCE must already have a tab open on the site.
+- Values never reach stdout or your context; it prints names and counts plus a page
+  readout of the target.
+- Measured 2026-11-07 on a test site: phone↔drover, drover↔desktop, drover→drover, and a
+  phone session still present in a later, separate drover run. Not yet run on a real
+  login.
+- `--to phone` writes into Ben's OWN Slipway profile (needs Slipway 0.11.14+). For a
+  throwaway phone copy, use browser_solve_on_phone (an isolated container) instead.
+
 ## Rules
 
 - ⛔ **Never restart mcp-server on :9010 to "fix" a Slipway hiccup** — it's shared
