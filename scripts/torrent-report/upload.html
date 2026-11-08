@@ -40,9 +40,9 @@ input[type=file]{margin:6px 0 10px;max-width:100%}
 <tr><td><code>pack</code></td><td>TV: season and complete-series packs only.</td><td><code>yes</code> or blank</td></tr>
 <tr><td><code>subs</code></td><td>Only releases with evidence of subtitles: subtitle files in the list, or a SUBS/ESub tag in the name.</td><td><code>yes</code> or blank</td></tr>
 <tr><td><code>lang</code></td><td>Require these languages in audio tags or subtitle files. Several codes separated by <code>;</code>.</td><td>ISO codes: <code>en</code>, <code>es</code>, <code>fr</code>, <code>de</code>, <code>it</code>, <code>pt</code>, <code>ru</code>, <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>hi</code>…</td></tr>
-<tr><td><code>min_score</code></td><td>How closely the release name must match the query. Default 0.6.</td><td><code>0</code> to <code>1</code></td></tr>
-<tr><td><code>limit</code></td><td>Most results to keep for this row. Default 25.</td><td>number</td></tr>
-<tr><td><code>include_fake</code></td><td>Keep listings whose files are executables or archives with no video (malware bait). Hidden by default.</td><td><code>yes</code> or blank</td></tr>
+<tr><td><code>min_score</code></td><td>How closely the release name must match the query. Default 0.5.</td><td><code>0</code> to <code>1</code></td></tr>
+<tr><td><code>limit</code></td><td>Most results to keep for this row. Default 100.</td><td>number</td></tr>
+<tr><td><code>include_fake</code></td><td>Keep listings whose files are executables or archives with no video (malware bait). Kept by default; <code>no</code> hides them.</td><td><code>no</code> or blank</td></tr>
 </table></div>
 <p>Notes:</p>
 <ul>

@@ -380,14 +380,15 @@ def main():
     ap.add_argument("--year", type=int, help="release year; a name carrying it ranks higher")
     ap.add_argument("--proxy", default="http://127.0.0.1:18888",
                     help="VPN exit proxy (vpn-proxy list), or 'none' when already inside the Mullvad tunnel")
-    ap.add_argument("--min-score", type=float, default=0.6, help="drop matches below this (0-1)")
-    ap.add_argument("--limit", type=int, default=25)
+    ap.add_argument("--min-score", type=float, default=0.5, help="drop matches below this (0-1)")
+    ap.add_argument("--limit", type=int, default=100)
     ap.add_argument("--season", type=int, help="TV: keep releases covering this season")
     ap.add_argument("--episode", type=int, help="TV: with --season, keep that episode or a pack holding it")
     ap.add_argument("--pack", action="store_true", help="TV: season/complete packs only, no single episodes")
     ap.add_argument("--lang", action="append", default=[], help="require this language in audio or subs, ISO 639-1 (en, es, fr...); repeatable")
     ap.add_argument("--subs", action="store_true", help="require evidence of subtitles (sub files or a SUBS/ESub tag)")
-    ap.add_argument("--include-fake", action="store_true", help="keep FAKE listings in the output")
+    ap.add_argument("--include-fake", action=argparse.BooleanOptionalAction, default=True,
+                    help="keep FAKE listings in the output (default on; --no-include-fake hides them)")
     ap.add_argument("--json", help="write the full result as JSON")
     ap.add_argument("--html", help="write a copy-button report page")
     a = ap.parse_args()
