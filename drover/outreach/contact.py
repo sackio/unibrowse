@@ -336,6 +336,14 @@ CONTACT_LINK = r"""(() => {
 })()"""
 
 
+# A contact form hosted by a form provider, embedded as an iframe.
+FORM_IFRAME = r"""(() => { const f = [...document.querySelectorAll('iframe[src]')].find(f =>
+  /jotform\.com|typeform\.com|hsforms\.(net|com)|share\.hsforms|forms\.zohopublic|cognitoforms\.com|wufoo\.com|formstack\.com|docs\.google\.com\/forms|forms\.office\.com|tally\.so|paperform\.co/i.test(f.src));
+  return f ? f.src : null; })()"""
+
+CHALLENGE = re.compile(r"just a moment|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
+
+
 # ⛔ The v1 source's SUBMIT_RECT (cfg["SUBMIT_RECT"]) searches the WHOLE document
 # for a send/submit/contact button, with a bare `cands[0]` fallback. On a town
 # page that grabs a header "Contact" nav button or a "Submit Search" box -- a
@@ -551,15 +559,26 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     except Exception as e:
         return done("error", f"navigate: {e}")
     # Forms render late (JS builders, consent walls): ask again for ~20 s.
-    found = {}
-    for _ in range(10):
+    def discover(polls=10):
+        f = {}
+        for _ in range(polls):
+            try:
+                f = json.loads(b.eval(DISCOVER_SIGNUP if signup else cfg["DISCOVER_CONTACT"]) or "{}")
+            except Exception as e:
+                f = {"ok": False, "why": f"discover failed: {e}"}
+            if f.get("ok"):
+                break
+            time.sleep(2)
+        return f
+
+    def go(u, polls=10):
         try:
-            found = json.loads(b.eval(DISCOVER_SIGNUP if signup else cfg["DISCOVER_CONTACT"]) or "{}")
+            b.navigate(u, settle=2.0)
+            return discover(polls)
         except Exception as e:
-            found = {"ok": False, "why": f"discover failed: {e}"}
-        if found.get("ok"):
-            break
-        time.sleep(2)
+            return {"ok": False, "why": f"{u}: {e}"}
+
+    found = discover()
     if not found.get("ok") and not signup:
         # Rows often carry only a homepage: follow the site's own Contact link
         # once and look again (r8 2026-10-26: 5/7 homepages ended `noform`).
@@ -568,19 +587,40 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         except Exception:
             href = None
         if href:
+            found = go(href)
+        # No Contact link, or none that held a form: the conventional paths
+        # (business 11-08 false-noform list: Shopify /pages/contact, WP /contact-us).
+        if not found.get("ok"):
             try:
-                b.navigate(href, settle=2.0)
-                for _ in range(10):
-                    try:
-                        found = json.loads(b.eval(cfg["DISCOVER_CONTACT"]) or "{}")
-                    except Exception as e:
-                        found = {"ok": False, "why": f"discover failed: {e}"}
-                    if found.get("ok"):
-                        break
-                    time.sleep(2)
-            except Exception as e:
-                found = {"ok": False, "why": f"contact link {href}: {e}"}
+                origin = b.eval("location.origin")
+            except Exception:
+                origin = None
+            for path in ("/contact", "/contact-us", "/pages/contact"):
+                if not origin or found.get("ok"):
+                    break
+                if href and href.rstrip("/").endswith(path):
+                    continue
+                f = go(origin + path, polls=4)  # a guessed path: ~8 s, not 20
+                if f.get("ok") or "discover failed" not in f.get("why", ""):
+                    found = f
+        # A form-provider iframe (Typeform, Jotform, HubSpot, Google Forms...) is
+        # cross-origin, so DISCOVER_CONTACT cannot see into it: open its src.
+        if not found.get("ok"):
+            try:
+                src = b.eval(FORM_IFRAME)
+            except Exception:
+                src = None
+            if src:
+                found = go(src)
     if not found.get("ok"):
+        # A bot challenge has no form either; call it what it is so it counts as
+        # blocked, not noform (peace4kids.org 11-08 served "Just a moment...").
+        try:
+            title = b.eval("document.title") or ""
+        except Exception:
+            title = ""
+        if CHALLENGE.search(title):
+            return done("blocked", f"challenge: {title[:60]}")
         return done("noform", found.get("why", "no form"))
     town = row.get("town") or row["address"].split("@")[0]
     # A row may carry its own subject and message (per-recipient text, e.g. the
