@@ -228,7 +228,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     try:
         pathlib.Path(td, "steps.json").write_text(json.dumps(steps))
         cmd = [
-            "docker", "run", "--rm", "--shm-size=512m",
+            "docker", "run", "--rm", "--init", "--shm-size=512m",
             # ⛔ Without unconfined seccomp Chrome dies at startup and the only
             # symptom is "RuntimeError: browser went away" -- it names nothing.
             # This is the docker equivalent of the pod's seccompProfile.

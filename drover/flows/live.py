@@ -65,7 +65,7 @@ class Live:
         os.chmod(out, 0o777)
         self.port = _free_port()
         self.cname = "drover-live-%s-%d" % (self.name, self.port)
-        cmd = ["docker", "run", "--rm", "--name", self.cname, "--shm-size=512m",
+        cmd = ["docker", "run", "--rm", "--init", "--name", self.cname, "--shm-size=512m",
                "--security-opt", "seccomp=unconfined",
                "-e", "DROVER_PROFILE=/prof", "-e", "DROVER_SERVE_HOST=0.0.0.0",
                "-v", f"{self.path}:/prof", "-v", f"{out}:/out",

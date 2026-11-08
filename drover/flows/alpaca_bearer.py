@@ -260,7 +260,7 @@ def main():
     plan = STEPS + (TOKEN_STEPS if a.probe_token else []) + NAME_PROBE
     (steps / "steps.json").write_text(json.dumps(plan))
     try:
-        cmd = ["docker", "run", "--rm", "--shm-size=512m",
+        cmd = ["docker", "run", "--rm", "--init", "--shm-size=512m",
                # ⛔ Without this Chrome dies at startup and the only symptom is
                # "browser went away", which names nothing.
                "--security-opt", "seccomp=unconfined",
