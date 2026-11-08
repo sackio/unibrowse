@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Run find_magnets.py in a throwaway container. Host networking so it can reach
+# the VPN exit's proxy on 127.0.0.1; the current directory is mounted at /out,
+# so pass output paths as /out/<file>.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+exec docker run --rm --network host -u "$(id -u):$(id -g)" \
+  -v "$here":/app:ro -v "$PWD":/out -w /out python:3.12-slim \
+  python -I /app/find_magnets.py "$@"
