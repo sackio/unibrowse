@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Find public torrent listings for a title and emit magnet links for an
 infringement report. Lists only: nothing is downloaded, and every request
-goes through a VPN exit's HTTP proxy (vpn-proxy), never the house IP.
+goes through a VPN, never the house IP: by default the NordVPN -> Mullvad
+double tunnel (see the find-magnets wrapper), or one NordVPN exit's proxy.
 
 Sources: Knaben (aggregates TPB, 1337x, TGx, Nyaa, ...) and apibay (TPB's
 API, which also gives each listing's file list). Matches are ranked by how
@@ -232,7 +233,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query")
     ap.add_argument("--year", type=int, help="release year; a name carrying it ranks higher")
-    ap.add_argument("--proxy", default="http://127.0.0.1:18888", help="VPN exit proxy (vpn-proxy list)")
+    ap.add_argument("--proxy", default="http://127.0.0.1:18888",
+                    help="VPN exit proxy (vpn-proxy list), or 'none' when already inside the Mullvad tunnel")
     ap.add_argument("--min-score", type=float, default=0.6, help="drop matches below this (0-1)")
     ap.add_argument("--limit", type=int, default=25)
     ap.add_argument("--season", type=int, help="TV: keep releases covering this season")
@@ -245,12 +247,22 @@ def main():
     ap.add_argument("--html", help="write a copy-button report page")
     a = ap.parse_args()
 
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": a.proxy, "https": a.proxy}))
-    try:
-        ip = fetch(opener, "https://ipinfo.io/json", timeout=15)
-        print(f"egress {ip.get('ip')} {ip.get('country')} {ip.get('org')}", file=sys.stderr)
-    except Exception as e:
-        sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
+    if a.proxy == "none":
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+            ip = fetch(opener, "https://am.i.mullvad.net/json", timeout=20)
+        except Exception as e:
+            sys.exit(f"cannot confirm the Mullvad tunnel ({e}); refusing to search")
+        if not ip.get("mullvad_exit_ip"):
+            sys.exit(f"egress {ip.get('ip')} is not a Mullvad exit; refusing to search")
+        print(f"egress {ip['ip']} {ip.get('country')} via Mullvad {ip.get('mullvad_exit_ip_hostname')}", file=sys.stderr)
+    else:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({"http": a.proxy, "https": a.proxy}))
+        try:
+            ip = fetch(opener, "https://ipinfo.io/json", timeout=15)
+            print(f"egress {ip.get('ip')} {ip.get('country')} {ip.get('org')}", file=sys.stderr)
+        except Exception as e:
+            sys.exit(f"proxy {a.proxy} is not answering ({e}); refusing to search without the VPN")
 
     rows, errors = [], []
     for name, fn in (("knaben", knaben), ("apibay", apibay)):

@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
-# Run find_magnets.py in a throwaway container. Host networking so it can reach
-# the VPN exit's proxy on 127.0.0.1; the current directory is mounted at /out,
-# so pass output paths as /out/<file>.
+# Run find_magnets.py in a throwaway container. Output paths are /out/<file>
+# (the current directory).
+#
+# Default: inside the torrent-poc double tunnel, house -> NordVPN (torrent-vpn)
+# -> Mullvad (torrent-vpn2), by joining hop 2's network namespace. The script
+# itself refuses to run unless Mullvad reports its egress as a Mullvad exit.
+# VPN=single uses one NordVPN exit's HTTP proxy instead (vpn-proxy, :18888).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-exec docker run --rm --network host -u "$(id -u):$(id -g)" \
-  -v "$here":/app:ro -v "$PWD":/out -w /out python:3.12-slim \
-  python -I /app/find_magnets.py "$@"
+run=(docker run --rm -u "$(id -u):$(id -g)" -v "$here":/app:ro -v "$PWD":/out -w /out)
+if [ "${VPN:-double}" = single ]; then
+  exec "${run[@]}" --network host python:3.12-slim python -I /app/find_magnets.py "$@"
+fi
+for c in torrent-vpn torrent-vpn2; do
+  h=$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null || echo missing)
+  [ "$h" = healthy ] || { echo "double tunnel hop $c is $h; start it with /mnt/nas/data/code/torrent-poc/up, or VPN=single" >&2; exit 3; }
+done
+exec "${run[@]}" --network container:torrent-vpn2 python:3.12-slim \
+  python -I /app/find_magnets.py --proxy none "$@"
