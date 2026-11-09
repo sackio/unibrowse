@@ -341,6 +341,40 @@ FORM_IFRAME = r"""(() => { const f = [...document.querySelectorAll('iframe[src]'
   /jotform\.com|typeform\.com|hsforms\.(net|com)|share\.hsforms|forms\.zohopublic|cognitoforms\.com|wufoo\.com|formstack\.com|docs\.google\.com\/forms|forms\.office\.com|tally\.so|paperform\.co/i.test(f.src));
   return f ? f.src : null; })()"""
 
+
+# A contact form that exists but is hidden -- in a modal, popup, collapsed panel or
+# tab -- fails DISCOVER_CONTACT's visibility test (crawler 11-08: the common false
+# noform, e.g. jmbconcreteconstruction.com <form id="contactModal">). Find a hidden
+# email input whose form/container also holds a textarea; press the page's own opener
+# for it (href="#id", data-(bs-)target, aria-controls), and if that does not show it,
+# un-hide the ancestors directly. The form's action is not checked, so a form posting
+# to a third-party URL is kept.
+REVEAL_FORM = r"""(() => {
+  const shown = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 &&
+    getComputedStyle(e).visibility !== 'hidden'; };
+  const em = [...document.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i]")]
+    .filter(e => !/^(radio|checkbox|hidden|button|submit)$/i.test(e.type) && !shown(e))
+    .find(e => { const c = e.closest('form') || e.parentElement.closest('div,section');
+                 return c && c.querySelector('textarea'); });
+  if (!em) return null;
+  const ids = []; for (let a = em; a; a = a.parentElement) if (a.id) ids.push(a.id);
+  for (const id of ids) {
+    const q = CSS.escape(id);
+    const op = [...document.querySelectorAll(`a[href="#${q}"],[data-target="#${q}"],[data-bs-target="#${q}"],` +
+      `[aria-controls="${q}"],[data-open="${q}"],[data-modal="${q}"],[data-micromodal-trigger="${q}"]`)].find(shown);
+    if (op && !window.__ubOpened) { window.__ubOpened = 1; op.click(); return 'opener'; }  // next call forces
+  }
+  for (let a = em; a && a !== document.body; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.display === 'none') a.style.setProperty('display', 'block', 'important');
+    if (cs.visibility === 'hidden') a.style.setProperty('visibility', 'visible', 'important');
+    if (cs.opacity === '0') a.style.setProperty('opacity', '1', 'important');
+    if (a.tagName === 'DETAILS') a.open = true;
+    a.removeAttribute('hidden'); a.removeAttribute('aria-hidden'); a.removeAttribute('inert');
+  }
+  return 'forced';
+})()"""
+
 CHALLENGE = re.compile(r"just a moment|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
 
 
@@ -560,7 +594,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         return done("error", f"navigate: {e}")
     # Forms render late (JS builders, consent walls): ask again for ~20 s.
     def discover(polls=10):
-        f = {}
+        f = {}; revealed = []  # one reveal attempt per page
         for _ in range(polls):
             try:
                 f = json.loads(b.eval(DISCOVER_SIGNUP if signup else cfg["DISCOVER_CONTACT"]) or "{}")
@@ -568,6 +602,14 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 f = {"ok": False, "why": f"discover failed: {e}"}
             if f.get("ok"):
                 break
+            if f.get("why") == "no-email-input" and len(revealed) < 2 and (not revealed or revealed[-1] == "opener"):
+                try:
+                    revealed.append(b.eval(REVEAL_FORM))
+                    if revealed[-1]:
+                        time.sleep(1.5)
+                        continue
+                except Exception:
+                    revealed.append(None)
             time.sleep(2)
         return f
 
