@@ -261,7 +261,8 @@ DISCOVER_SIGNUP = r"""(() => {
     if (sc.querySelector('textarea, input[type=password], input[type=search], select[name*=country i][required]')) continue;
     const others = [...sc.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image])")]
       .filter(e => vis(e) && e !== em && !/first|last|name/i.test(e.name + e.id + (e.placeholder || '')));
-    if (others.some(e => e.required || e.type === 'tel')) continue;      // asks for more than an email and a name
+    // A required extra (phone, zip, company...) no longer disqualifies: FILL_REQUIRED fills it with the
+    // approved brand values, as on contact forms (business-2 11-09: such forms were most jf signup noforms).
     const blob = (sc.getAttribute('action') || '') + ' ' + (sc.className || '') + ' ' + (sc.id || '') + ' ' + (sc.innerText || '').slice(0, 600);
     if (BAD.test(blob) && !NEWS.test(blob)) continue;
     const btn = [...sc.querySelectorAll(SUB)].filter(vis)
@@ -801,7 +802,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     # one is still empty. The lane bought 258 tokens that then hit "This field is
     # required" (business 2026-11-03); a required phone has no persona value, so
     # such a form ends here instead of at a paid-and-failed submit.
-    if not signup:
+    if True:  # signups too (11-09)
         try:
             req_fill = json.loads(b.eval(FILL_REQUIRED + "(" + json.dumps(values) + ")") or "{}")
         except Exception:
