@@ -20,7 +20,7 @@ W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
-python3 - "$O/drover-signups.tsv" "$L" > "$W/queue.tsv" <<'EOF'
+python3 - "$O/drover-signups.tsv" "$L" "$O/drover-signups-retry.keys" > "$W/queue.tsv" <<'EOF'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # Round-robin across brands so no brand starves. The old jf-first-then-file-order
@@ -55,6 +55,10 @@ O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
 done = {l.split("\t", 1)[0] for l in open(sys.argv[2])}
+# Keys queued for a re-run stay in the queue although results hold them (11-09: the noform retry
+# keys were filtered out here, so pick --keys found 0 rows and the loop exited "queue empty").
+try: done -= set(open(sys.argv[3]).read().split())
+except OSError: pass
 out = []
 for r in rows:
     if W.get(r["brand"], 0) <= 0: continue
