@@ -1,0 +1,16 @@
+mailboxforwarding.com (Pushbuild mailbox) — read-only inventory replay, headless via drover.
+
+  set -a; . /mnt/nas/data/.secrets/mailboxforwarding-pushbuild.env; set +a
+  /mnt/nas/data/code/drover/drover/flows/drover run mailboxforwarding --seat <seat> \
+      --steps /mnt/nas/data/code/unibrowse/scripts/mailboxforwarding/inventory.steps.json
+
+READ[items] = JSON [{id, date, status, type, pdf, envelope}] for the Inbox.
+⚠️ drover truncates a READ line at ~620 chars; for >4 items slice the JSON across several evals
+   or drive it with flows/live.py (Live.read returns the full value).
+
+Actions (NOT in the steps file; each needs its owner's explicit go-ahead):
+  form `statusChange` POSTs to /manage/index.php with hidden `action` = scan | forward | shred |
+  returntosender | rescan | addcontents | deposit, and the ticked checkboxes `mail[]=<id>`.
+  The page's own JS is submitForm('<action>'); the green Scan/Forward/Shred/Other buttons open
+  confirm panels (showContent('shredInfo') then Confirm → submitForm('shred')).
+  A scanned item's PDF: /manage/pdfview.php?id=<id>  (&save to download).

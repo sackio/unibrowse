@@ -1,0 +1,41 @@
+[
+ {
+  "do": "nav",
+  "url": "https://www.mailboxforwarding.com/manage/login.php"
+ },
+ {
+  "do": "wait",
+  "seconds": 5
+ },
+ {
+  "do": "click",
+  "sel": "input[name=email]"
+ },
+ {
+  "do": "type",
+  "env": "LOGIN",
+  "sel": "input[name=email]"
+ },
+ {
+  "do": "click",
+  "sel": "input[name=password]"
+ },
+ {
+  "do": "type",
+  "env": "PASSWORD",
+  "sel": "input[name=password]"
+ },
+ {
+  "do": "click",
+  "sel": "input[type=submit]"
+ },
+ {
+  "do": "wait",
+  "seconds": 8
+ },
+ {
+  "do": "eval",
+  "as": "items",
+  "js": "(()=>{try{return JSON.stringify(Array.from(document.querySelectorAll('tr')).filter(r=>/Status:/.test(r.innerText)&&r.querySelector('input[name=\"mail[]\"]')).map(r=>{const t=r.innerText.replace(/\\s+/g,' ');return {id:r.querySelector('input[name=\"mail[]\"]').value,date:(t.match(/\\d\\d\\/\\d\\d\\/\\d\\d/)||[''])[0],status:(t.match(/Status: (\\w+)/)||['',''])[1],type:(t.match(/Type: (\\w+)/)||['',''])[1],pdf:!!r.querySelector('a[href*=pdfview]'),envelope:((r.querySelector('img[src*=\"/files/\"]')||{}).src||'')}}))}catch(e){return 'E '+e}})()"
+ }
+]
