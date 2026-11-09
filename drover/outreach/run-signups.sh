@@ -75,7 +75,15 @@ out.sort(key=lambda x: -random.random() ** (n[x[0]] / W[x[0]]))
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
 EOF
+# Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
+# results file takes them once more; a key leaves $RQ when its chunk is launched.
+RQ=$O/drover-signups-retry.keys; RK=
+if [ -s "$RQ" ]; then
+  head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
+  python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --keys "@$RK" > "$W/rows.tsv" || exit 1
+else
 python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" > "$W/rows.tsv" || exit 1
+fi
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
 python3 "$HERE/extract_config.py" | python3 -c 'import json,sys;d=json.load(sys.stdin);d["MODE"]="signup";json.dump(d,sys.stdout)' > "$W/config.json" || exit 1
 $K delete job drover-signups --ignore-not-found --wait=true >/dev/null
@@ -95,7 +103,7 @@ until $K get job drover-signups -o jsonpath='{.status.conditions[*].type}' | gre
 $K logs -l job-name=drover-signups --tail=-1 --max-log-requests=40 > "$W/logs"
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
-  python3 "$HERE/lane.py" harvest --results "$L" < "$W/logs"
+  python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs"
   python3 - "$W/rows.jsonl" >> "$DONE" <<'EOF'
 import json, sys, time
 for l in open(sys.argv[1]):
