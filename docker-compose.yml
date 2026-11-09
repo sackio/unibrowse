@@ -702,7 +702,7 @@ services:
     # every container sidecar without touching a single profile. Host desktop
     # browsers store a real IP and still need their options page.
     extra_hosts:
-      - "mcp-server:192.168.1.199"
+      - "mcp-server:192.168.1.168"
     # ⛔ BOUND TO LOOPBACK. :9020 spawns a browser for anyone who can reach it
     # and has no authentication of its own; the launch calls are made on server3
     # over ssh. ⛔ Do not publish it on the LAN address "for convenience".
