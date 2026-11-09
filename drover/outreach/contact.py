@@ -375,6 +375,35 @@ REVEAL_FORM = r"""(() => {
   return 'forced';
 })()"""
 
+# The newsletter twin: a signup popup that has not opened yet (business-2 11-09: jf signups 51% noform).
+REVEAL_SIGNUP = r"""(() => {
+  const shown = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 &&
+    getComputedStyle(e).visibility !== 'hidden'; };
+  const em = [...document.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i]")]
+    .filter(e => !/^(radio|checkbox|hidden|button|submit)$/i.test(e.type) && !shown(e))
+    .find(e => { const c = e.closest('form') || e.parentElement.closest('div,section');
+                 return c && !c.querySelector('textarea, input[type=password]') &&
+                   /subscribe|newsletter|klaviyo|mailchimp|list-manage|omnisend|sign ?up|join|updates|mailing list|email list|stay in/i.test(
+                     (c.getAttribute('action') || '') + ' ' + (c.className || '') + ' ' + (c.id || '') + ' ' + (c.textContent || '').slice(0, 600)); });
+  if (!em) return null;
+  const ids = []; for (let a = em; a; a = a.parentElement) if (a.id) ids.push(a.id);
+  for (const id of ids) {
+    const q = CSS.escape(id);
+    const op = [...document.querySelectorAll(`a[href="#${q}"],[data-target="#${q}"],[data-bs-target="#${q}"],` +
+      `[aria-controls="${q}"],[data-open="${q}"],[data-modal="${q}"],[data-micromodal-trigger="${q}"]`)].find(shown);
+    if (op && !window.__ubOpened) { window.__ubOpened = 1; op.click(); return 'opener'; }  // next call forces
+  }
+  for (let a = em; a && a !== document.body; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (cs.display === 'none') a.style.setProperty('display', 'block', 'important');
+    if (cs.visibility === 'hidden') a.style.setProperty('visibility', 'visible', 'important');
+    if (cs.opacity === '0') a.style.setProperty('opacity', '1', 'important');
+    if (a.tagName === 'DETAILS') a.open = true;
+    a.removeAttribute('hidden'); a.removeAttribute('aria-hidden'); a.removeAttribute('inert');
+  }
+  return 'forced';
+})()"""
+
 CHALLENGE = re.compile(r"just a moment|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
 
 
@@ -602,9 +631,9 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 f = {"ok": False, "why": f"discover failed: {e}"}
             if f.get("ok"):
                 break
-            if f.get("why") == "no-email-input" and len(revealed) < 2 and (not revealed or revealed[-1] == "opener"):
+            if f.get("why") in ("no-email-input", "no-signup-form") and len(revealed) < 2 and (not revealed or revealed[-1] == "opener"):
                 try:
-                    revealed.append(b.eval(REVEAL_FORM))
+                    revealed.append(b.eval(REVEAL_SIGNUP if signup else REVEAL_FORM))
                     if revealed[-1]:
                         time.sleep(1.5)
                         continue
