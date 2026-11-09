@@ -67,6 +67,14 @@ CFG = hm.MotionConfig()
 def start_display():
     if subprocess.run(["xdpyinfo", "-display", DISPLAY], capture_output=True).returncode == 0:
         return None                                    # someone else's display; leave it
+    # ⛔ A stale lock from a previous run in the SAME container (docker restart /
+    # restart policy keep /tmp) makes Xvfb refuse the display and the worker
+    # restart-loops on "Xvfb did not come up" (apis, drover-session-apis 11-08).
+    # Nothing answers on DISPLAY (checked above), so the lock is dead: clear it.
+    n = DISPLAY.lstrip(":").split(".")[0]
+    for f in (f"/tmp/.X{n}-lock", f"/tmp/.X11-unix/X{n}"):
+        try: os.remove(f)
+        except FileNotFoundError: pass
     w, h = SCREEN.split("x")
     xvfb = subprocess.Popen(["Xvfb", DISPLAY, "-screen", "0", f"{w}x{h}x24", "-nolisten", "tcp"],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
