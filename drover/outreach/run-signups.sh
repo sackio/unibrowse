@@ -82,7 +82,9 @@ EOF
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
 RQ=$O/drover-signups-retry.keys; RK=
-if [ -s "$RQ" ]; then
+# FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
+J=drover-signups${FRESH_ONLY:+-fresh}
+if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
   python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --keys "@$RK" > "$W/rows.tsv" || exit 1
 else
@@ -90,21 +92,21 @@ python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" 
 fi
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
 python3 "$HERE/extract_config.py" | python3 -c 'import json,sys;d=json.load(sys.stdin);d["MODE"]="signup";json.dump(d,sys.stdout)' > "$W/config.json" || exit 1
-$K delete job drover-signups --ignore-not-found --wait=true >/dev/null
-$K delete configmap drover-signups --ignore-not-found >/dev/null
-$K delete secret drover-proxy-signups --ignore-not-found >/dev/null
-$K create configmap drover-signups --from-file=rows.tsv="$W/rows.tsv" --from-file=contact-config.json="$W/config.json" >/dev/null
-$K create secret generic drover-proxy-signups --from-literal=DROVER_PROXY= >/dev/null   # empty: the house IP
+$K delete job $J --ignore-not-found --wait=true >/dev/null
+$K delete configmap $J --ignore-not-found >/dev/null
+$K delete secret $J-proxy --ignore-not-found >/dev/null
+$K create configmap $J --from-file=rows.tsv="$W/rows.tsv" --from-file=contact-config.json="$W/config.json" >/dev/null
+$K create secret generic $J-proxy --from-literal=DROVER_PROXY= >/dev/null   # empty: the house IP
 # outreach-job.yaml, renamed. The solve broker buys reCAPTCHA + hCaptcha tokens
 # (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s), inside the lane's one ledger,
 # cap $20 (a5d). A widget the paid solver cannot handle still ends the row blocked.
-sed -e "s#name: drover-outreach#name: drover-signups#g; s#name: drover-proxy}#name: drover-proxy-signups}#" \
+sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy}#" \
     -e "s#completions: 4#completions: $SHARDS#; s#parallelism: 4#parallelism: $SHARDS#; s#maxFailedIndexes: 4#maxFailedIndexes: $SHARDS#" \
     -e "s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"$SHARDS\"#; s#DRY, value: \"\"#DRY, value: \"${DRY:-}\"#" \
     "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)
-until $K get job drover-signups -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
-$K logs -l job-name=drover-signups --tail=-1 --max-log-requests=40 > "$W/logs"
+until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
+$K logs -l job-name=$J --tail=-1 --max-log-requests=40 > "$W/logs"
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
   python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs"
