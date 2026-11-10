@@ -79,6 +79,7 @@ out.sort(key=lambda x: -random.random() ** (n[x[0]] / W[x[0]]))
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
 EOF
+python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
 RQ=$O/drover-signups-retry.keys; RK=
@@ -107,6 +108,7 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
 t0=$(date +%s)
 until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
 $K logs -l job-name=$J --tail=-1 --max-log-requests=40 > "$W/logs"
+python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
   python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs"
