@@ -28,7 +28,7 @@ spec:
       labels: {outreach-pod: drover}   # spread key: groups both lanes' pods per host (cluster, 2026-10-31)
     spec:
       restartPolicy: Never
-      priorityClassName: idle-batch
+      priorityClassName: drover-batch   # cluster 11-10: granted 11-08 (Ben a0ll); still below 100+ classes, so weekday daytime runs can be preempted
       # Headless Chrome is CPU work, never GPU. Pin to the batch-cpu tier so a
       # 24-shard signups run cannot land on gpu1-4 and starve qf-lab-mono GPU
       # jobs of their nodes' CPU/mem (cluster seat, 2026-10-26). ~48 batch-cpu
