@@ -71,8 +71,9 @@ spec:
           # shard measured ~1040MiB typical. The worker now runs Chrome with
           # --disable-dev-shm-usage, so that shared memory is on disk-backed /tmp
           # and off the cgroup -- the worst-case spike that forced 3Gi is gone.
-          # 2Gi = measured peak + margin. request==limit per the idle-batch
+          # 1536Mi (cluster 11-10 right-sizing): live shards read 0.5-1.07Gi memory.current 11-10 16:55; no memory.peak
+          # on this kernel. 2Gi was measured peak + margin. request==limit per the idle-batch
           # convention. ⚠️ Re-measure cgroup memory before lowering further.
           resources:
-            requests: {cpu: "1", memory: 2Gi}
-            limits: {cpu: "1", memory: 2Gi}
+            requests: {cpu: "1", memory: 1536Mi}
+            limits: {cpu: "1", memory: 1536Mi}
