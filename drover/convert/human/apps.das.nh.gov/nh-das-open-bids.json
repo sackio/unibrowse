@@ -1,0 +1,33 @@
+{
+ "macro": {
+  "id": "5249955e-c9b8-4236-b485-ced0dac84ab3",
+  "name": "nh-das-open-bids",
+  "site": "apps.das.nh.gov",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {},
+ "steps": [],
+ "flags": [
+  {
+   "line": 4,
+   "kind": "write-network",
+   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+   "code": "const r = await fetch('/NHProcurement/api/v1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',"
+  },
+  {
+   "line": 21,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (b, rows) -- read them with sense/eval in the live run",
+   "code": "return { ok: true, total: b.totalItems, count: b.items.length, tsv: rows.join('\\n') + '\\n' };"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-10T03:15:18-0500"
+}

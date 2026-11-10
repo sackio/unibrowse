@@ -1,0 +1,26 @@
+{
+ "macro": {
+  "id": "52e14083-9108-4bb6-a12e-5668accd14b8",
+  "name": "tiktok-cc-hashtags",
+  "site": "ads.tiktok.com",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "clean",
+ "params": {},
+ "steps": [
+  {
+   "do": "eval",
+   "js": "(async (params) => {\n  const period = Number((params && params.period) || 7);\n  const region = (params && params.region) || 'US';\n  const industry = (params && params.industry) || '27000000000';\n  const r = await fetch('/creative/creativeCenter/trends/hashtag?period=' + period + '&region=' + region + '&industry=' + industry, { credentials: 'include', headers: { accept: 'text/html' } });\n  if (!r.ok) return { ok: false, status: r.status };\n  const html = await r.text();\n  const m = html.match(/<script[^>]*id=\"__MODERN_ROUTER_DATA__\"[^>]*>([\\s\\S]*?)<\\/script>/);\n  if (!m) return { ok: false, error: 'no __MODERN_ROUTER_DATA__' };\n  const d = JSON.parse(m[1]);\n  const qs = [];\n  const walk = o => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.queries)) o.queries.forEach(q => qs.push(q)); Object.values(o).forEach(walk); };\n  walk(d);\n  const q = qs.find(q => Array.isArray(q.queryKey) && q.queryKey[0] === 'popular' && q.queryKey[1] === 'hashtags');\n  if (!q || !q.state || !q.state.data) return { ok: false, error: 'popular hashtags query not found (SSR shell only)' };\n  const strip = o => { if (Array.isArray(o)) return o.map(strip); if (o && typeof o === 'object') { const n = {}; for (const [k, v] of Object.entries(o)) { if (/creators?$/i.test(k)) continue; n[k] = strip(v); } return n; } return o; };\n  const pages = q.state.data.pages || [];\n  const list = [].concat(...pages.map(p => p.data || []));\n  return { ok: true, period, region, queryKey: q.queryKey, pagination: pages[0] && pages[0].pagination, count: list.length, list: strip(list) };\n})({{params}})",
+   "as": "result"
+  }
+ ],
+ "flags": [],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-10T03:15:18-0500"
+}

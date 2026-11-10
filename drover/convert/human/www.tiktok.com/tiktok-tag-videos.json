@@ -1,0 +1,54 @@
+{
+ "macro": {
+  "id": "3821ad61-5c63-4507-8231-e61a1e46569c",
+  "name": "tiktok-tag-videos",
+  "site": "www.tiktok.com",
+  "version": "1.0.3",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "partial",
+ "params": {
+  "max": {
+   "text": "{{max}}"
+  },
+  "timeoutMs": {
+   "text": "{{timeoutMs}}"
+  },
+  "offset": {
+   "text": "{{offset}}"
+  },
+  "limit": {
+   "text": "{{limit}}"
+  },
+  "descMax": {
+   "text": "{{descMax}}"
+  }
+ },
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 4,
+   "_line": 28
+  }
+ ],
+ "flags": [
+  {
+   "line": 60,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (all, offset, nextOffset, items) -- read them with sense/eval in the live run",
+   "code": "return Object.assign({ ok: all.length > 0, offset, nextOffset, items }, base, all.length ? {} : { error: 'no items: ' + (st.pages ? 'item_list returned empty pa"
+  },
+  {
+   "line": 0,
+   "kind": "write-unrecognized",
+   "note": "the code writes in a way the converter does not map -- review by hand"
+  }
+ ],
+ "stats": {
+  "humanWrites": 0,
+  "programmaticReads": 0,
+  "unconvertibleWrites": 1
+ },
+ "converted_at": "2026-11-10T03:15:18-0500"
+}
