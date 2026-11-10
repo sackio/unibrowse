@@ -38,6 +38,15 @@ check_one() {
            -d '{"op":"eval","expr":"1"}' 2>&1)
   echo "$resp" | grep -q '"value"' && return 0
 
+  # A bare timeout is not proof of death: under office load spikes (load1 60-108,
+  # io PSI 40-84%, measured 2026-11-10) a live browser missed the 10s window and
+  # was restarted mid-job. Re-probe once with a longer window before restarting.
+  if echo "$resp" | grep -q 'timed out'; then
+    resp=$(curl -sS -m 40 -X POST "$url" -H 'Content-Type: application/json' \
+             -d '{"op":"eval","expr":"1"}' 2>&1)
+    echo "$resp" | grep -q '"value"' && { echo "$(date -Is) SLOW $name (:$port) answered on 40s re-probe; not restarted" >> "$LOG"; return 0; }
+  fi
+
   # Unhealthy -> restart (preserves the container's baked-in env, incl.
   # DROVER_PROXY on the VPN sibling) and record it.
   docker restart "$name" >/dev/null 2>&1
