@@ -35,6 +35,14 @@ spec:
       # workers exist; the yaml is re-read at each chunk launch, so the next
       # chunk picks this up. Applies to both lanes (contact-forms + signups).
       nodeSelector: {workload-tier: batch-cpu}
+      # Never share a host with quantum-feed's qf-surface: together they saturated
+      # worker45's disk (io full avg60 61%; cluster seat 2026-11-11).
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: qf-surface}}
+              namespaceSelector: {}
+              topologyKey: kubernetes.io/hostname
       # Spread outreach pods across hosts so a 16-shard run can't stack on one
       # worker (cluster seat 2026-10-31: 3 stacked on worker18). Soft
       # (ScheduleAnyway) so a full batch-cpu tier never leaves a shard Pending.
