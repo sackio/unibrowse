@@ -1,9 +1,31 @@
 ---
 name: captcha-relay
-description: Use when a captcha, Turnstile, reCAPTCHA, hCaptcha or "verify you are a human" wall blocks browser work — Ben can solve it from his phone, so this is not a dead end. Also covers which walls CANNOT be relayed, and the lane where Turnstile passes.
+description: Use when a captcha, Turnstile, reCAPTCHA, hCaptcha or "verify you are a human" wall blocks browser work — solve it yourself first, and if it needs Ben's hands hand it to him through SLIPWAY (since 2026-11-11), so this is not a dead end. Also covers which walls CANNOT be relayed, and the lane where Turnstile passes.
 ---
 
-# A captcha is not a blocker. Hand it to Ben's phone.
+# A captcha is not a blocker. Hand it to Ben — through Slipway.
+
+⛔ **CHANGED 2026-11-11.** Ben, Slack #business-platform-ops 09:42 EST, verbatim: *"we now use
+slipway for solving captures not this old method"*. The `browser_request_captcha_solve`
+phone-link relay below is the **retired** old method. Memo `41a86c3b`.
+
+## The route now: Slipway (skill `slipway-handoff`)
+
+1. **Run the flow on the Slipway phone peer from the start** —
+   `ext_ea841696-207b-471f-9263-d6e2de9a0f00` (confirm it in `curl -s localhost:9010/extensions`).
+   ⚠️ Its session is not your sidecar's: a half-done sidecar form cannot be moved across.
+2. Get the page to the captcha, `browser_set_tab_label` it with a name he will recognise.
+3. `browser_request_user_action` with the ask **and `[[from:<seat whose WORK this is>]]`** in
+   the text — e.g. *"Awin support form: tick the reCAPTCHA, then tap Done [[from:freelance]]"*.
+   On Slipway this IS the right call: it pings his phone with the tab open. ⚠️ It often returns
+   `"Invalid time value"` for this peer; the notification fires anyway (cosmetic).
+4. He solves it and taps **✓ Done** → that seat gets a `[slipway-done]` ATC DM. Verify the
+   token/page yourself, then submit.
+
+⚠️ Slipway is a REDUCED peer (navigate, evaluate, realistic_type/click, create/switch tab,
+set_tab_label, get_cookies, request_user_action). Plan the flow inside that set.
+
+## The old relay (retired 2026-11-11 — do not use unless Ben asks for it)
 
 **Ben solves captchas from his phone, on request, and has since 2026-09-12.** He asked for
 this capability himself, and on 2026-10-14 (#unibrowse) said agents keep failing to use it:
@@ -32,9 +54,8 @@ pass `agent: "maker"` when you are driving for `maker`. ⚠️ **Consequence:** 
 notification then goes to THAT seat — so polling `browser_check_captcha_solve` is still
 yours to do, and is the only authority on the outcome.
 
-⛔ **`browser_request_user_action` IS NOT THIS.** It draws an overlay in the browser and
-waits for someone sitting at it. Every browser this fleet drives is somewhere Ben is not,
-so that overlay is shown to an empty room until it times out.
+⚠️ **`browser_request_user_action` on a SIDECAR or desktop browser is still useless** — an
+overlay shown to an empty room. It is only the right call on the **Slipway** peer (above).
 
 ## Write the prompt for someone holding a phone
 
@@ -70,8 +91,8 @@ case-by-case basis later for projects"*. The advice he relayed is that an agent 
 with a captcha is *"no different than my mouse as a tool under my direction"*.
 Memo `bd9d1677`.
 
-- ⭐ **The phone relay is still the DEFAULT path.** Not a fallback for when automation
-  fails — the first thing to reach for, and the only path that needs no permission.
+- ⭐ **Handing it to Ben (now via Slipway) needs no permission.** Solve what you can see with
+  OS-level input first (the captcha hook); hand off only what refuses you.
 - ✅ **Automated solving and bot-check handling are ALLOWED PER PROJECT, with Ben's
   explicit OK for that project.** Ask him, naming the project and the site.
 - ⛔ **His OK does not travel.** Permission for one project is not permission for the

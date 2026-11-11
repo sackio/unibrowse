@@ -75,7 +75,7 @@ TRIGGER = re.compile(
 # Tools that ARE the relay. Seeing these means the seat already knows.
 ALREADY_KNOWS = re.compile(r"captcha_solve", re.I)
 
-ADVICE = """⭐ CAPTCHA SEEN? SOLVE IT YOURSELF FIRST — the phone relay is the fallback, not the default.
+ADVICE = """⭐ CAPTCHA SEEN? SOLVE IT YOURSELF FIRST — Ben via Slipway is the fallback, not the default.
 
 ⛔ BEN, #unibrowse 2026-10-23, verbatim: *"we really need it to not be in the browser that it gets
 solved it needs to be mouse and keyboard automation that's made to look realistic"* and *"they
@@ -103,17 +103,20 @@ mousedown/mouseup/click, and typed text read back verbatim.
     iframe). Nothing is on screen, so a human sees nothing to tap. Memo `398759b7`.
   Measured today in this class: npm signup (DataDome interstitial, six lanes), Postman login.
 
-⭐ STILL RELAY WHEN: you tried and the widget refused you, or the challenge needs a judgement call
-you should not make alone. `browser_request_captcha_solve({tabTarget, extensionId, prompt, agent})`
-returns a link immediately; poll `browser_check_captcha_solve({sessionId})`.
-⛔ PASS `agent=<the seat whose WORK this is>`, not your own name — the notice posts in THAT seat's
-channel, and you must still poll.
-⛔ ASYNCHRONOUS ON PURPOSE — never block waiting.
-⛔ `browser_request_user_action` IS NOT THIS. It draws an overlay in a browser nobody is sitting at.
-⚠️ DON'T BURN HIS ATTENTION. Four relay links for one PyPI signup on 2026-10-23 ended with him
-saying *"just stop hammering these accounts ... or just leave me alone"*. One link, then drop it.
+⭐ NEEDS BEN'S HANDS? → SLIPWAY. Ben, #business-platform-ops 2026-11-11: *"we now use slipway for
+solving captures not this old method"*. Drive the flow on the Slipway phone peer
+(ext_ea841696-207b-471f-9263-d6e2de9a0f00), get it to the captcha, then
+`browser_request_user_action` with `[[from:<seat whose WORK this is>]]` in the text. He solves it
+on his phone and taps ✓ Done; you get a `[slipway-done]` ATC DM, then verify and submit.
+Skill: `slipway-handoff`. Memo `41a86c3b`.
+⛔ NOT `browser_request_captcha_solve` links — that is the retired old method.
+⚠️ A Slipway session is NOT your sidecar's session: run the flow on Slipway from the start rather
+than trying to move a half-done sidecar form across.
+⛔ ASYNCHRONOUS — never block waiting; the DM wakes you.
+⚠️ DON'T BURN HIS ATTENTION. Four relay requests for one PyPI signup on 2026-10-23 ended with him
+saying *"just stop hammering these accounts ... or just leave me alone"*. One hand-off, then drop it.
 
-Full mechanism, limits and the press-and-hold findings: memo `1a93f00c`. Skill: `captcha-relay`."""
+Solving mechanics and limits: memo `1a93f00c`. Skill: `captcha-relay`."""
 
 
 def already_fired(session_id: str) -> bool:
