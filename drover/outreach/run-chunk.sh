@@ -45,7 +45,7 @@ sed -e "s#completions: 4#completions: $SHARDS#; s#parallelism: 4#parallelism: $S
   "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null
 t0=$(date +%s)
 until $K get job drover-outreach -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 20; done
-$K logs -l job-name=drover-outreach --tail=-1 --max-log-requests=20 > "$W/logs"
+python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py drover-outreach > "$W/logs"
 python3 "$HERE/lane.py" harvest --results "$R" ${KEYS:+--keys "$KEYS"} < "$W/logs"
 grep '^ROW ' "$W/logs" | cut -c5- | python3 -c '
 import sys, json, collections

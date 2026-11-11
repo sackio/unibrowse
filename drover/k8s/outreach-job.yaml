@@ -11,6 +11,11 @@
 # ⛔ backoffLimitPerIndex 0: a retried pod would re-run, and re-SEND, rows it
 # already submitted. A failed shard's unprinted rows stay unrun and are picked
 # again next time, because harvest records only what a pod reported.
+# Preemption (cluster 11-11: drover-batch 90 sits below the replay classes) is
+# the exception: podFailurePolicy retries a preempted index, and the retry skips
+# every key its predecessor already wrote to the NAS ledger (one file per
+# index, outreach/data/drover-ledger/<job>-<uid>-<index>.rows) plus the one row that
+# was in flight, which it records as failed:preempted-may-have-sent.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -22,6 +27,8 @@ spec:
   parallelism: 4
   backoffLimitPerIndex: 0
   maxFailedIndexes: 4
+  podFailurePolicy:
+    rules: [{action: Ignore, onPodConditions: [{type: DisruptionTarget}]}]
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
@@ -57,6 +64,7 @@ spec:
       volumes:
         - {name: lane, configMap: {name: drover-outreach}}
         - {name: shm, emptyDir: {medium: Memory, sizeLimit: 128Mi}}
+        - {name: ledger, nfs: {server: 192.168.1.207, path: /volume1/nas/data/code/business/outreach/data/drover-ledger}}
       containers:
         - name: worker
           image: 192.168.1.168:32000/drover/worker:2026-11-09rv3
@@ -66,9 +74,40 @@ spec:
           env:
             - {name: DROVER_SHARDS, value: "4"}
             - {name: DRY, value: ""}
-          command: ["sh", "-c", "exec python3 /opt/drover/outreach/lane.py run --rows /lane/rows.tsv --config /lane/contact-config.json ${DRY:+--dry}"]
+            - {name: JOB, valueFrom: {fieldRef: {fieldPath: "metadata.labels['job-name']"}}}
+            - {name: JOB_UID, valueFrom: {fieldRef: {fieldPath: "metadata.labels['batch.kubernetes.io/controller-uid']"}}}
+          # This index's rows, minus keys already in its ledger; a ledger marked .started means a
+          # predecessor was preempted, so its first unfinished row is skipped as may-have-sent.
+          command:
+            - sh
+            - -c
+            - |
+              F=/ledger/$JOB-$JOB_UID-$JOB_COMPLETION_INDEX.rows; touch $F
+              python3 - "$F" <<'EOF'
+              import csv, json, os, sys
+              f = sys.argv[1]
+              i, n = int(os.environ["JOB_COMPLETION_INDEX"]), int(os.environ["DROVER_SHARDS"])
+              done = set()
+              for l in open(f):
+                  if l.startswith("ROW "):
+                      try: done.add(json.loads(l[4:])["key"])
+                      except ValueError: pass
+              with open("/lane/rows.tsv", newline="") as fh:
+                  rd = csv.DictReader(fh, delimiter="\t"); cols = rd.fieldnames; rows = list(rd)
+              mine = [r for r in rows[i::n] if r["key"] not in done]
+              if os.path.exists(f + ".started") and mine and not os.environ.get("DRY"):
+                  key = mine.pop(0)["key"]
+                  with open(f, "a") as o:
+                      o.write("ROW " + json.dumps({"key": key, "status": "failed:preempted-may-have-sent",
+                                                   "seconds": 0, "note": "in flight when the pod was preempted"}) + "\n")
+              open(f + ".started", "w").close()
+              with open("/tmp/mine.tsv", "w", newline="") as fh:
+                  w = csv.DictWriter(fh, cols, delimiter="\t"); w.writeheader(); w.writerows(mine)
+              EOF
+              JOB_COMPLETION_INDEX=0 DROVER_SHARDS=1 python3 -u /opt/drover/outreach/lane.py run --rows /tmp/mine.tsv --config /lane/contact-config.json ${DRY:+--dry} | tee -a $F
           volumeMounts:
             - {name: lane, mountPath: /lane}
+            - {name: ledger, mountPath: /ledger}
             - {name: shm, mountPath: /dev/shm}
           # Memory sizing is the scheduling lever: batch-cpu is persistently full
           # (cluster seat, 2026-10-26: ~448Gi requested of ~448, won't evict other

@@ -107,7 +107,7 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
     "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)
 until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
-$K logs -l job-name=$J --tail=-1 --max-log-requests=40 > "$W/logs"
+python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
 python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
