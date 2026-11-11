@@ -20,7 +20,9 @@ ENV = "/mnt/nas/data/.secrets/pushbuild-connect-agent.env"
 ORG = "gOxJ7psahYWaGpN1"
 MAC = "YZAnaBVzFrCq-_He"
 MAC_SSH = ["ssh", "-p", "4999", "-o", "ConnectTimeout=8", "ben@192.168.1.215"]
-BLANK = (120, 750)  # dark page margin in 2560x1600 screenshot pixels; focuses the page, hits no link
+BLANK = (2100, 750)  # INSIDE the result modal's blank header area (2560x1600 screenshot px).
+# ⛔ Not the page margin: a click outside the modal DISMISSES it, which hid Ahrefs' own
+# "Something went wrong" modal and read as "no results block" (scout, 11-11, 17/51 URLs).
 
 
 def load_env():
@@ -61,9 +63,22 @@ def start():
     sys.exit("connect_start: MacBook did not wake")
 
 
+def norm(u):
+    return re.sub(r"^(https?://)?(www\.)?", "", u.strip()).rstrip("/").lower()
+
+
+def same(target, u):
+    a, b = norm(target), norm(u)
+    return a == b or a.startswith(b) or b.startswith(a)
+
+
 def parse(text):
     t = [l.strip() for l in text.splitlines() if l.strip()]
     out = {"raw_lines": None}
+    if "Something went wrong" in t:
+        out["error"] = "ahrefs: Something went wrong (Ahrefs-side refusal, likely free-tier throttle; retry later)"
+        del out["raw_lines"]
+        return out
     try:
         i = next(k for k, l in enumerate(t) if l.startswith("Backlink profile for"))
     except StopIteration:
@@ -99,7 +114,7 @@ def parse(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", default="exact", choices=["exact", "prefix", "domain", "subdomains"])
-    ap.add_argument("--wait", type=int, default=15, help="seconds for Turnstile + results")
+    ap.add_argument("--wait", type=int, default=45, help="max seconds to wait for Turnstile + results")
     ap.add_argument("urls", nargs="+")
     a = ap.parse_args()
     load_env()
@@ -112,12 +127,21 @@ def main():
         for u in a.urls:
             q = urllib.parse.quote(re.sub(r"^https?://", "", u), safe="")
             mcp("connect_open", {"session": s, "url": f"https://ahrefs.com/backlink-checker/?input={q}&mode={a.mode}"})
-            time.sleep(a.wait)
-            mcp("connect_click", {"session": s, "target": {"point": list(BLANK)}})
-            mcp("connect_keys", {"session": s, "keys": "cmd+a"})
-            mcp("connect_keys", {"session": s, "keys": "cmd+c"})
-            time.sleep(1)
-            r = parse(mac("LANG=en_US.UTF-8 pbpaste"))
+            mac("pbcopy", inp=b"")  # clear, so a stale clipboard can never be read as this URL
+            t0, r = time.time(), None
+            time.sleep(8)
+            while True:
+                mcp("connect_click", {"session": s, "target": {"point": list(BLANK)}})
+                mcp("connect_keys", {"session": s, "keys": "cmd+a"})
+                mcp("connect_keys", {"session": s, "keys": "cmd+c"})
+                time.sleep(1)
+                r = parse(mac("LANG=en_US.UTF-8 pbpaste"))
+                done = "Something went wrong" in str(r.get("error")) or (r.get("target") and same(r["target"], u))
+                if done or time.time() - t0 > a.wait:
+                    break
+                time.sleep(4)
+            if r.get("target") and not same(r["target"], u):
+                r = {"error": "stale page: result target %r does not match input" % r["target"]}
             r["input"], r["mode"] = u, a.mode
             results.append(r)
             mcp("connect_keys", {"session": s, "keys": "cmd+w"})
