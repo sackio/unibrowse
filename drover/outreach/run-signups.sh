@@ -93,6 +93,23 @@ python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" 
 fi
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
 python3 "$HERE/extract_config.py" | python3 -c 'import json,sys;d=json.load(sys.stdin);d["MODE"]="signup";json.dump(d,sys.stdout)' > "$W/config.json" || exit 1
+if [ -n "${SPOT:-}" ]; then
+# AWS spot box (Ben, #business-outreach 11-12 08:54; cloud seat runs it): the same image and
+# lane.py, SHARDS containers side by side, house-IP-free egress. The LAN solve broker is not
+# reachable from AWS, so a captcha the hand cannot clear ends blocked. Rows stream back into
+# the NAS ledger as they finish, so a reclaimed box loses only its in-flight rows.
+SD=/mnt/nas/data/code/projects/cloud/aws-runs/2026-11-12-drover-outreach-spot
+SSH="ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -i /mnt/nas/data/.secrets/aws-drover-outreach-spot $(awk '{print $1}' $SD/current-host)"
+IMG=$(grep -oE 'image: \S+' "$HERE/../k8s/outreach-job.yaml" | head -1 | cut -d' ' -f2)
+$SSH "docker image inspect $IMG >/dev/null 2>&1" || docker save "$IMG" | gzip -1 | $SSH 'gunzip | docker load' >/dev/null || exit 1
+R=/tmp/$J-$(date +%s); LG=$O/drover-ledger/$J-spot-$(date +%s)
+$SSH "mkdir -p $R && cat > $R/rows.tsv" < "$W/rows.tsv" && $SSH "cat > $R/contact-config.json" < "$W/config.json" || exit 1
+t0=$(date +%s)
+for i in $(seq 0 $((SHARDS-1))); do
+  $SSH "docker run --rm --security-opt seccomp=unconfined --shm-size=1g -m 2g -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$SHARDS -e DRY=${DRY:-} -v $R:/lane:ro --entrypoint python3 $IMG -u /opt/drover/outreach/lane.py run --rows /lane/rows.tsv --config /lane/contact-config.json ${DRY:+--dry}" > "$LG-$i.rows" 2> "$W/err-$i" &
+done; wait
+cat "$LG"-*.rows > "$W/logs"
+else
 $K delete job $J --ignore-not-found --wait=true >/dev/null
 $K delete configmap $J --ignore-not-found >/dev/null
 $K delete secret $J-proxy --ignore-not-found >/dev/null
@@ -109,6 +126,7 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
 t0=$(date +%s)
 until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
 python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
+fi
 python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
