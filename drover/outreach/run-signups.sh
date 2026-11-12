@@ -16,7 +16,12 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 O=/mnt/nas/data/code/business/outreach/data
 L=$O/drover-signups-lane.tsv; DONE=$O/drover-signups-done.tsv
 K="kubectl --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml -n drover"
-W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+W=$(mktemp -d)
+# Concurrent runners (cluster fresh lane + spot lane, business-2 11-12) claim the keys they picked in
+# INF under one lock, and pick past every claimed key, so no key goes out twice.
+INF=$O/drover-signups-inflight.keys; LK=/tmp/drover-signups-pick.lock
+unclaim() { [ -s "$W/claimed" ] && ( flock 9; grep -vxF -f "$W/claimed" "$INF" > "$INF.new"; mv "$INF.new" "$INF" ) 9>"$LK"; rm -rf "$W"; }
+trap unclaim EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
@@ -82,15 +87,19 @@ EOF
 python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
+exec 9>"$LK"; flock 9; touch "$INF"
+[ -s "$INF" ] && { awk -F'\t' 'NR==FNR{c[$0]=1;next} FNR==1||!($5 in c)' "$INF" "$W/queue.tsv" > "$W/q2" && mv "$W/q2" "$W/queue.tsv"; }
 RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
-J=drover-signups${FRESH_ONLY:+-fresh}
+J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot
 if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
   python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --keys "@$RK" > "$W/rows.tsv" || exit 1
 else
 python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" > "$W/rows.tsv" || exit 1
 fi
+k=$(head -1 "$W/rows.tsv" | tr '\t' '\n' | grep -nx key | cut -d: -f1)
+tail -n +2 "$W/rows.tsv" | cut -f"$k" > "$W/claimed"; cat "$W/claimed" >> "$INF"; flock -u 9; exec 9>&-
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
 python3 "$HERE/extract_config.py" | python3 -c 'import json,sys;d=json.load(sys.stdin);d["MODE"]="signup";json.dump(d,sys.stdout)' > "$W/config.json" || exit 1
 if [ -n "${SPOT:-}" ]; then
@@ -130,7 +139,7 @@ fi
 python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
-  python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs"
+  ( flock 9; python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs" ) 9>"$LK"
   python3 - "$W/rows.jsonl" >> "$DONE" <<'EOF'
 import json, sys, time
 for l in open(sys.argv[1]):
