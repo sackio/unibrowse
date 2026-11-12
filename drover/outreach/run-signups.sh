@@ -115,8 +115,29 @@ R=/tmp/$J-$(date +%s); LG=$O/drover-ledger/$J-spot-$(date +%s)
 $SSH "mkdir -p $R && cat > $R/rows.tsv" < "$W/rows.tsv" && $SSH "cat > $R/contact-config.json" < "$W/config.json" || exit 1
 t0=$(date +%s)
 for i in $(seq 0 $((SHARDS-1))); do
-  $SSH "docker run --rm --security-opt seccomp=unconfined --shm-size=1g -m 2g -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$SHARDS -e DRY=${DRY:-} -v $R:/lane:ro --entrypoint python3 $IMG -u /opt/drover/outreach/lane.py run --rows /lane/rows.tsv --config /lane/contact-config.json ${DRY:+--dry}" > "$LG-$i.rows" 2> "$W/err-$i" &
+  ( $SSH "docker run --rm --security-opt seccomp=unconfined --shm-size=1g -m 2g -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$SHARDS -e DRY=${DRY:-} -v $R:/lane:ro --entrypoint python3 $IMG -u /opt/drover/outreach/lane.py run --rows /lane/rows.tsv --config /lane/contact-config.json ${DRY:+--dry}" > "$LG-$i.rows" 2> "$LG-$i.err"
+    echo $? $(( $(date +%s) - t0 )) > "$W/end-$i" ) &
 done; wait
+# A shard that stopped short leaves its unreported keys unharvested, so the unclaim trap
+# requeues them -- except the row that was in flight when it died, which may have sent:
+# record it failed:may-have-sent. A shard that never ran a row (<60s, no output) requeues all.
+python3 - "$W/rows.tsv" "$LG" "$SHARDS" "$W" "${DRY:-}" <<'PY'
+import csv, json, sys
+rows, lg, n, w, dry = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4], sys.argv[5]
+allr = list(csv.DictReader(open(rows, newline=""), delimiter="\t"))
+for i in range(n):
+    f = f"{lg}-{i}.rows"
+    done = {json.loads(l[4:])["key"] for l in open(f) if l.startswith("ROW ")}
+    left = [r for r in allr[i::n] if r["key"] not in done]
+    rc, secs = (open(f"{w}/end-{i}").read().split() + ["?", "0"])[:2]
+    if not left: continue
+    print(f"shard {i}: rc={rc} {secs}s, {len(done)} reported, {len(left)} requeued", file=sys.stderr)
+    if dry or (not done and int(secs) < 60): continue
+    r = left[0]
+    with open(f, "a") as o:
+        o.write("ROW " + json.dumps({"key": r["key"], "address": r.get("address", ""), "status": "failed:may-have-sent",
+                                     "seconds": 0, "note": f"in flight when the spot container exited rc={rc}"}) + "\n")
+PY
 cat "$LG"-*.rows > "$W/logs"
 else
 $K delete job $J --ignore-not-found --wait=true >/dev/null
@@ -140,6 +161,15 @@ python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
   ( flock 9; python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs" ) 9>"$LK"
+  # business-2 11-12: spot has no solver, so its blocked keys go on the skip list for every lane.
+  [ -n "${SPOT:-}" ] && python3 - "$W/rows.jsonl" <<'PY'
+import json, sys, time
+F = "/mnt/nas/data/code/business/outreach/data/captcha-skipped.keys"
+have = {l.split("\t")[0] for l in open(F)}
+rs = [json.loads(l) for l in open(sys.argv[1])]
+new = list(dict.fromkeys(r["key"] for r in rs if r["status"] == "blocked" and r["key"] not in have))
+with open(F, "a") as o: o.writelines(f"{k}\t{time.strftime('%Y-%m-%d %H:%M')}\n" for k in new)
+PY
   python3 - "$W/rows.jsonl" >> "$DONE" <<'EOF'
 import json, sys, time
 for l in open(sys.argv[1]):
