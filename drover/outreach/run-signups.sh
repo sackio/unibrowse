@@ -103,6 +103,7 @@ $K create secret generic $J-proxy --from-literal=DROVER_PROXY= >/dev/null   # em
 # cap $20 (a5d). A widget the paid solver cannot handle still ends the row blocked.
 sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy}#" \
     -e "s#completions: 4#completions: $SHARDS#; s#parallelism: 4#parallelism: $SHARDS#; s#maxFailedIndexes: 4#maxFailedIndexes: $SHARDS#" \
+    -e "s#memory: 1536Mi#memory: ${POD_MEM:-1536Mi}#g" \
     -e "s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"$SHARDS\"#; s#DRY, value: \"\"#DRY, value: \"${DRY:-}\"#" \
     "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)

@@ -161,7 +161,7 @@ def harvest(a):
             continue
         done.add(r["key"])
         note = f"drover {r.get('exitIp') or '?'} {r.get('seconds')}s: {r.get('note', '')}".replace("\t", " ").replace("\n", " ")
-        new.append("\t".join([r["key"], r["address"], r["status"], note]))
+        new.append("\t".join([r["key"], r.get("address", ""), r["status"], note]))
     if new:
         with open(a.results, "a") as f:
             f.write("\n".join(new) + "\n")

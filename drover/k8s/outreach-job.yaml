@@ -96,9 +96,9 @@ spec:
                   rd = csv.DictReader(fh, delimiter="\t"); cols = rd.fieldnames; rows = list(rd)
               mine = [r for r in rows[i::n] if r["key"] not in done]
               if os.path.exists(f + ".started") and mine and not os.environ.get("DRY"):
-                  key = mine.pop(0)["key"]
+                  r = mine.pop(0)
                   with open(f, "a") as o:
-                      o.write("ROW " + json.dumps({"key": key, "status": "failed:preempted-may-have-sent",
+                      o.write("ROW " + json.dumps({"key": r["key"], "address": r.get("address", ""), "status": "failed:preempted-may-have-sent",
                                                    "seconds": 0, "note": "in flight when the pod was preempted"}) + "\n")
               open(f + ".started", "w").close()
               with open("/tmp/mine.tsv", "w", newline="") as fh:
