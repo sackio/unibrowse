@@ -72,5 +72,11 @@
   "url": "https://affiliate-program.amazon.com/home",
   "expect": "StoreID:\\s*sharpestai-20",
   "egress": "house"
+ },
+ "apis-sports": {
+  "kind": "service",
+  "site": "athletic.net public meet/team results (no login; Cloudflare, human mode) for thread-apis-3",
+  "egress": "house",
+  "egress_alt": "us-vpn"
  }
 }
