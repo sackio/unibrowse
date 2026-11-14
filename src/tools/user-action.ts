@@ -44,12 +44,29 @@ export const requestUserAction: ToolFactory = (snapshot) => ({
       const status = result.status; // 'completed', 'rejected', 'timeout'
       const feedback = result.feedback;
 
+    // Slipway phone peers can't block for in-band completion: they stamp the tab
+    // pending, notify Ben, and return without timestamps. Completion arrives
+    // out-of-band as a `[slipway-done]` ATC DM to the [[from:<seat>]] seat.
+    if (!status && result.startTime == null) {
+      return textResponse(
+        `# User Action Request\n\n**Request**: ${request}\n**Status**: handed off (asynchronous peer)\n\n` +
+          `The tab is stamped pending and Ben has been notified. Do NOT retry; each call re-notifies him. ` +
+          `Completion arrives as a \`[slipway-done]\` ATC DM to the seat named by the \`[[from:<seat>]]\` token in the request (default: unibrowse).\n\n` +
+          `Peer response: ${JSON.stringify(result).slice(0, 300)}\n`,
+        max_tokens
+      );
+    }
+
+    const iso = (t: any) => {
+      const d = new Date(t);
+      return isNaN(d.getTime()) ? "n/a" : d.toISOString();
+    };
     let summary = `# User Action Request\n\n`;
     summary += `**Request**: ${request}\n`;
     summary += `**Status**: ${status}\n`;
-    summary += `**Duration**: ${(result.duration / 1000).toFixed(1)}s\n`;
-    summary += `**Start Time**: ${new Date(result.startTime).toISOString()}\n`;
-    summary += `**End Time**: ${new Date(result.endTime).toISOString()}\n`;
+    summary += `**Duration**: ${typeof result.duration === "number" ? (result.duration / 1000).toFixed(1) + "s" : "n/a"}\n`;
+    summary += `**Start Time**: ${iso(result.startTime)}\n`;
+    summary += `**End Time**: ${iso(result.endTime)}\n`;
 
     if (feedback) {
       summary += `**User Feedback**: ${feedback}\n`;
@@ -80,7 +97,7 @@ export const requestUserAction: ToolFactory = (snapshot) => ({
         for (const [type, items] of Object.entries(grouped)) {
           summary += `### ${type} (${items.length})\n`;
           for (const interaction of items.slice(0, 10)) { // Show first 10 of each type
-            const time = new Date(interaction.timestamp).toISOString().split('T')[1].slice(0, -1);
+            const time = iso(interaction.timestamp).split('T')[1]?.slice(0, -1) ?? 'n/a';
             summary += `- **${time}** `;
 
             if (interaction.selector) {
