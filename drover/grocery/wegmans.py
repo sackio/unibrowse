@@ -5,16 +5,15 @@ Per-store prices: price_inStoreLoyalty is the club price, price_inStore the regu
 "Buy 2 for $13.00" loyalty discount is divided to a per-item price. Weighted items are priced
 per lb from the unit-price string. Algolia pages stop at 1000 hits, so the store's deals are
 fetched per top-level category (split again by sub-category when one is over 1000).
-01103 and 02360 have no Wegmans within ~25 miles (Westwood is 30 from Plymouth), so they are skipped.
+Every pricetracker region gets its nearest open Wegmans (site's /api/stores) within REACH_MI.
 """
 import datetime, json, re, sys, urllib.parse, urllib.request
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from common import item, multi, write
+from common import REGIONS, item, multi, nearest, write
 
 URL = "https://QGPPR19V8V-dsn.algolia.net/1/indexes/*/queries"
 HDR = {"X-Algolia-Application-Id": "QGPPR19V8V", "X-Algolia-API-Key": "9a10b1401634e9a6e55161c3a60c200d",
        "Content-Type": "application/json"}
-STORES = {"02118": 124, "01852": 59, "01608": 58}  # Chestnut Hill, Burlington, Northborough
 ATTRS = ("productName,consumerBrandName,packSize,price_inStore,price_inStoreLoyalty,loyaltyInstoreDiscount,"
          "isSoldByWeight,slug,images,objectID")
 
@@ -81,9 +80,21 @@ def convert(h):
                 img=(h.get("images") or [None])[0])
 
 
+def stores():
+    req = urllib.request.Request("https://www.wegmans.com/api/stores", headers={"User-Agent": "Mozilla/5.0 Chrome/131"})
+    return [(s["storeNumber"], s["latitude"], s["longitude"]) for s in json.load(urllib.request.urlopen(req, timeout=30))
+            if s.get("openState") == "Open" and s.get("latitude")]
+
+
 def main():
-    for z, store in STORES.items():
-        write("Wegmans", z, store, [i for i in map(convert, fetch(store)) if i])
+    all_stores, cache = stores(), {}
+    for r in REGIONS:
+        n = nearest(all_stores, r["lat"], r["lon"])
+        if not n:
+            continue
+        if n[0] not in cache:
+            cache[n[0]] = [i for i in map(convert, fetch(n[0])) if i]
+        write("Wegmans", r["zip"], n[0], cache[n[0]])
 
 
 if __name__ == "__main__":

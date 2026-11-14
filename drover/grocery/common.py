@@ -3,10 +3,25 @@
 One file per chain+ZIP at pricetracker/data/grocery/<chain-slug>-<zip>.json, written
 atomically. price is per item (multi-buys divided); unit "lb" only when priced per pound.
 """
-import datetime, json, os, re
+import datetime, json, math, os, re
 
 OUT = "/mnt/nas/data/code/pricetracker/data/grocery"
 ZIPS = ["02118", "01852", "01608", "01103", "02360"]
+# pricetracker's region centres (226, nationwide; thread-pricetracker-5 2026-11-14): {slug,name,state,zip,lat,lon}
+REGIONS = json.load(open("/mnt/nas/data/code/pricetracker/app/pt/data/grocery_regions.json"))["regions"]
+REACH_MI = 25  # a region whose nearest store is farther than this gets no file for that chain
+
+
+def miles(lat1, lon1, lat2, lon2):
+    p = math.pi / 180
+    a = math.sin((lat2 - lat1) * p / 2) ** 2 + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lon2 - lon1) * p / 2) ** 2
+    return 7918 * math.asin(math.sqrt(a))
+
+
+def nearest(stores, lat, lon):
+    """stores: [(id, lat, lon)] -> (id, miles) of the closest one within REACH_MI, else None."""
+    best = min(((s, miles(lat, lon, la, lo)) for s, la, lo in stores), key=lambda x: x[1], default=None)
+    return best if best and best[1] <= REACH_MI else None
 
 
 def slug(chain):
