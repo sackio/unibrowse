@@ -4,7 +4,8 @@
 The storefront serves Instacart's persisted GraphQL (CollectionProducts for the "sales" collection,
 then Items for prices). Each ZIP's Instacart shop collection lists delivery, pickup and
 "instore" shops; the instore shop carries shelf prices (delivery is marked up), so it is used
-and the files are not "online". Runs inside a Drover browser (profile `grocery`), same-origin.
+and the files are not "online". A loyalty-card price (Price Chopper AdvantEdge) shows as
+priceString with the shelf price in viewSection.priceString; that becomes `regular`. Runs inside a Drover browser (profile `grocery`), same-origin.
 Shop ids: ShopCollectionScoped per ZIP, 2026-11-14; a ZIP whose nearest store is over ~25
 miles away is left out (Price Chopper 02360: Milford, 40 mi). Hashes change when Instacart redeploys;
 a run that writes nothing means re-reading them from the sales page's network requests.
@@ -35,7 +36,7 @@ const ids=[...new Set(JSON.stringify(r).match(/items_\\d+-\\d+/g)||[])],out=[];
 const batches=[];for(let i=0;i<ids.length;i+=30)batches.push(ids.slice(i,i+30));
 const res=await Promise.all(batches.map(b=>g('Items',{ids:b,shopId:shop,zoneId:zone,postalCode:zip},%(it)s)));
 for(const it of res){for(const x of it.data?.items||[]){const c=x.price?.viewSection?.itemCard||{};
-out.push({name:x.name,brand:x.brandName,size:x.size,price:c.priceString,full:c.plainFullPriceString,unit:c.pricingUnitString,
+out.push({name:x.name,brand:x.brandName,size:x.size,price:c.priceString,full:c.plainFullPriceString,unit:c.pricingUnitString,badge:x.price?.viewSection?.badge?.offerLabelString,reg:x.price?.viewSection?.priceString,loy:c.loyaltyProgramLabelString,
 url:x.evergreenUrl,img:x.viewSection?.itemImage?.url})}}
 return JSON.stringify(out)})()"""
 
@@ -80,7 +81,9 @@ def convert(chain, home, z, shop):
         return
     items, base = [], home.rsplit("/", 1)[0]
     for r in rows:
-        price, full = money(r.get("price")), money(r.get("full"))
+        price, full, reg = money(r.get("price")), money(r.get("full")), money(r.get("reg"))
+        if not full and reg and price and reg > price:  # Price Chopper: card price vs shelf price
+            full = reg
         lb = "/lb" in (r.get("price") or "") or (r.get("unit") or "").strip().lower() in ("per lb", "lb")
         items.append(item(r["name"], price, brand=(r.get("brand") or "").title() or None, unit="lb" if lb else "ea",
                           size=r.get("size"), regular=full, sale=bool(full and price and price < full),
