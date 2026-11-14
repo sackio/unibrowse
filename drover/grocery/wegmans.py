@@ -5,7 +5,7 @@ Per-store prices: price_inStoreLoyalty is the club price, price_inStore the regu
 "Buy 2 for $13.00" loyalty discount is divided to a per-item price. Weighted items are priced
 per lb from the unit-price string. Algolia pages stop at 1000 hits, so the store's deals are
 fetched per top-level category (split again by sub-category when one is over 1000).
-01103 has no Wegmans within reach, so it is skipped.
+01103 and 02360 have no Wegmans within ~25 miles (Westwood is 30 from Plymouth), so they are skipped.
 """
 import datetime, json, re, sys, urllib.parse, urllib.request
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
@@ -14,7 +14,7 @@ from common import item, multi, write
 URL = "https://QGPPR19V8V-dsn.algolia.net/1/indexes/*/queries"
 HDR = {"X-Algolia-Application-Id": "QGPPR19V8V", "X-Algolia-API-Key": "9a10b1401634e9a6e55161c3a60c200d",
        "Content-Type": "application/json"}
-STORES = {"02118": 124, "01852": 59, "01608": 58, "02360": 57}  # Chestnut Hill, Burlington, Northborough, Westwood
+STORES = {"02118": 124, "01852": 59, "01608": 58}  # Chestnut Hill, Burlington, Northborough
 ATTRS = ("productName,consumerBrandName,packSize,price_inStore,price_inStoreLoyalty,loyaltyInstoreDiscount,"
          "isSoldByWeight,slug,images,objectID")
 
