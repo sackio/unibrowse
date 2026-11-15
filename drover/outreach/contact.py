@@ -407,6 +407,27 @@ REVEAL_SIGNUP = r"""(() => {
 
 CHALLENGE = re.compile(r"just a moment|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
 
+# The discovered form is a sign-up, not a contact form (business-2 11-14: r40 posted into a
+# PAID membership form and triggered a WordPress registration). Returns the reason, or "".
+# Contact lane only: the signup lane wants exactly these forms.
+NOT_CONTACT = r"""(() => {
+  const e = document.querySelector("[data-ub-f='email']") || document.querySelector("[data-ub-f='message']");
+  const f = (e && (e.closest('form') || e.parentElement.closest('div,section'))) || document.body;
+  if (f.querySelector('input[type=password]')) return 'password field';
+  const pay = /card.?(number|num|no)|cc-?(number|num|exp|csc)|cvv|cvc|expir|billing|payment|stripe|paypal|braintree|square/i;
+  for (const i of f.querySelectorAll('input,select,iframe'))
+    if (pay.test([i.name, i.id, i.autocomplete, i.placeholder, i.title, i.src].join(' '))) return 'payment field';
+  const head = /\b(membership|become a member|join (us|now|today)|register|registration|sign.?up|donat|checkout|renew|subscri)/i;
+  let n = f;
+  for (let k = 0; n && k < 2; k++, n = n.parentElement) {  // the form and its wrapper only: page nav says "Register to vote"
+    const h = [...n.querySelectorAll('h1,h2,h3,legend')].map(x => x.innerText).join(' | ');
+    if (head.test(h)) return 'heading: ' + h.match(head)[0];
+  }
+  const sub = [...f.querySelectorAll('button,input[type=submit]')].map(x => (x.innerText || x.value || '').trim()).join(' | ');
+  const m = sub.match(/\b(join|register|donate|pay|subscribe|checkout|renew|enroll)\b/i);
+  return m ? 'submit: ' + m[0] : '';
+})()"""
+
 
 # ⛔ The v1 source's SUBMIT_RECT (cfg["SUBMIT_RECT"]) searches the WHOLE document
 # for a send/submit/contact button, with a bare `cands[0]` fallback. On a town
@@ -694,6 +715,13 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         if CHALLENGE.search(title):
             return done("blocked", f"challenge: {title[:60]}")
         return done("noform", found.get("why", "no form"))
+    if not signup:
+        try:
+            why = b.eval(NOT_CONTACT)
+        except Exception:
+            why = ""
+        if why:
+            return done("not-contact-form", why)
     town = row.get("town") or row["address"].split("@")[0]
     # A row may carry its own subject and message (per-recipient text, e.g. the
     # ca-up lane); "\n" in the TSV cell is a newline.
