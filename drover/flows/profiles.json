@@ -78,5 +78,35 @@
   "site": "athletic.net public meet/team results (no login; Cloudflare, human mode) for thread-apis-3",
   "egress": "house",
   "egress_alt": "us-vpn"
+ },
+ "apis-bidnet": {
+  "kind": "service",
+  "site": "BidNet Direct (AWS WAF) for apis.bids (Ben business/ar7, 11-15)",
+  "egress": "us-vpn",
+  "egress_alt": "house"
+ },
+ "apis-bids-states-a": {
+  "kind": "service",
+  "site": "state bid readers ME, DC for apis.bids-states-a (Ben business/ar7, 11-15)",
+  "egress": "us-vpn",
+  "egress_alt": "house"
+ },
+ "apis-bids-states-b": {
+  "kind": "service",
+  "site": "state bid readers MD, MN, MO, MS for apis.bids-states-b (Ben business/ar7, 11-15)",
+  "egress": "us-vpn",
+  "egress_alt": "house"
+ },
+ "apis-bids-states-c": {
+  "kind": "service",
+  "site": "state bid readers OH, RI for apis.bids-states-c (Ben business/ar7, 11-15)",
+  "egress": "us-vpn",
+  "egress_alt": "house"
+ },
+ "apis-bids-states-d": {
+  "kind": "service",
+  "site": "state bid readers WI for apis.bids-states-d (Ben business/ar7, 11-15)",
+  "egress": "us-vpn",
+  "egress_alt": "house"
  }
 }
