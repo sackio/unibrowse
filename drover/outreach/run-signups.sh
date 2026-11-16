@@ -154,8 +154,15 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
     -e "s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"$SHARDS\"#; s#DRY, value: \"\"#DRY, value: \"${DRY:-}\"#" \
     "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)
-until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do sleep 30; done
+# Stop waiting at JOB_DEADLINE (default 150 min, under the cron's 3h timeout). Pods Pending for want of
+# cluster room otherwise ran the script into `timeout`, which killed it before harvest, so finished
+# shards' rows were never recorded and went back in the queue (11-16 06:37 chunk). Read the logs FIRST,
+# then delete the job, so a late-scheduling pod cannot send rows the unclaim trap has requeued.
+until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do
+  [ $(( $(date +%s) - t0 )) -ge ${JOB_DEADLINE:-9000} ] && { echo "deadline: harvesting what finished"; break; }
+  sleep 30; done
 python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
+$K delete job $J --ignore-not-found --wait=false >/dev/null
 fi
 python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
