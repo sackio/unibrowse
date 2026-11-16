@@ -65,15 +65,25 @@ export const stopVideoRecording: Tool = {
         throw new Error("No video data returned from extension");
       }
 
-      const outputPath = validatedParams.output_path
-        || `/tmp/unibrowse_video_${Date.now()}.webm`;
+      // The extension has already ended the recording, so a bad output_path
+      // must not lose the bytes: fall back to the default path and say so.
+      const defaultPath = `/tmp/unibrowse_video_${Date.now()}.webm`;
+      let outputPath = validatedParams.output_path || defaultPath;
+      let note = "";
 
       const videoBuffer = Buffer.from(result.videoBase64, "base64");
-      fs.writeFileSync(outputPath, videoBuffer);
+      try {
+        fs.writeFileSync(outputPath, videoBuffer);
+      } catch (writeErr: any) {
+        if (outputPath === defaultPath) throw writeErr;
+        note = `\n⚠️ Could not write ${outputPath} (${writeErr.code || writeErr.message}); saved to the default path instead.`;
+        outputPath = defaultPath;
+        fs.writeFileSync(outputPath, videoBuffer);
+      }
 
       const sizeMB = (result.byteLength / (1024 * 1024)).toFixed(2);
       return textResponse(
-        `Video recording saved to: ${outputPath}\nSize: ${sizeMB} MB (${result.byteLength} bytes)\nFormat: ${result.mimeType || "video/webm"}`,
+        `Video recording saved to: ${outputPath}${note}\nSize: ${sizeMB} MB (${result.byteLength} bytes)\nFormat: ${result.mimeType || "video/webm"}`,
         max_tokens
       );
     } catch (error) {
