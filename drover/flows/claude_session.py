@@ -56,7 +56,8 @@ PROFILES = "/mnt/nas/data/.secrets/drover-profiles"
 # in the org name does, which is why the check is `MAIL in name`, not a domain.
 EMAIL = {"ben": "ben@sack.io", "admin": "admin@laurasack.com",
          "pushbuild": "bsack@pushbuild.com", "agents": "agents@sack.io",
-         "agents2": "agents2@sack.io", "agents3": "agents3@sack.io"}
+         "agents2": "agents2@sack.io", "agents3": "agents3@sack.io",
+         "condor": "condor@sack.io"}
 
 
 def cookie_owner(key):
