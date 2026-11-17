@@ -17,6 +17,8 @@ If Ben has already approved the step (a checkbox, a sign-in, terms, signing for 
 2. **Pushbuild Connect human-mode**, using the **MacBook** (`YZAnaBVzFrCq-_He`) or **office**
    (`oCOVZjHhBETmM_TI`). `scripts/connect-call.py` is in the unibrowse repo. ⛔ Not laptop3.
    ⚠️ On office, an agent's terminal shares the screen with the browser, so try the MacBook first.
+   ⭐ **When Connect works where drover failed, DM `unibrowse`** with the site, the step, and drover's
+   error or screenshot path. Ben wants every one of these: the goal is for drover to take this work over.
 3. **Slipway**, ONLY when the step truly needs Ben's own hands: a challenge only he can solve, a
    2FA on his device, or a login he has to do himself.
 
