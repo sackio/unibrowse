@@ -155,7 +155,6 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
     -e "s#completions: 4#completions: $SHARDS#; s#parallelism: 4#parallelism: $SHARDS#; s#maxFailedIndexes: 4#maxFailedIndexes: $SHARDS#" \
     -e "s#memory: 1536Mi#memory: ${POD_MEM:-1536Mi}#g" \
     -e "s#priorityClassName: drover-batch#priorityClassName: ${PRIO:-business-outreach}#" \
-    -e "s#priorityClassName: drover-batch#priorityClassName: ${PRIO:-business-outreach}#" \
     -e "s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"$SHARDS\"#; s#DRY, value: \"\"#DRY, value: \"${DRY:-}\"#" \
     "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)
