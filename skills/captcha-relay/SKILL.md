@@ -5,6 +5,21 @@ description: Use when a captcha, Turnstile, reCAPTCHA, hCaptcha or "verify you a
 
 # A captcha is not a blocker. Hand it to Ben — through Slipway.
 
+## ⛔ Slipway is the LAST lane, not the first (Ben, #unibrowse 2026-11-17)
+
+Ben, verbatim: *"if it's just checking a box or signing on my behalf or something and I've approved
+it they should be using ideally drover and if drover doesn't work you should work to figure out why
+it's not working but the fallback is then push build connect on office or MacBook"*. He also said
+seats are pushing too much to Slipway, and that he would prefer seats did NOT use laptop3.
+
+If Ben has already approved the step (a checkbox, a sign-in, terms, signing for him), go in this order:
+1. **drover** (skill `drover`). If it fails, DM `unibrowse` with the failure. Fixing drover is that seat's job.
+2. **Pushbuild Connect human-mode**, using the **MacBook** (`YZAnaBVzFrCq-_He`) or **office**
+   (`oCOVZjHhBETmM_TI`). `scripts/connect-call.py` is in the unibrowse repo. ⛔ Not laptop3.
+   ⚠️ On office, an agent's terminal shares the screen with the browser, so try the MacBook first.
+3. **Slipway**, ONLY when the step truly needs Ben's own hands: a challenge only he can solve, a
+   2FA on his device, or a login he has to do himself.
+
 ⛔ **CHANGED 2026-11-11.** Ben, Slack #business-platform-ops 09:42 EST, verbatim: *"we now use
 slipway for solving captures not this old method"*. The `browser_request_captcha_solve`
 phone-link relay below is the **retired** old method. Memo `41a86c3b`.
