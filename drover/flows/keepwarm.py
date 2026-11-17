@@ -64,7 +64,7 @@ def main():
 
     steps = [
         {"do": "nav", "url": args.url},
-        {"do": "wait", "seconds": 6},
+        {"do": "wait", "seconds": 12},
         {"do": "eval", "js": "JSON.stringify({t:(document.body.innerText||'').slice(0,3000),"
                              "title:document.title})", "as": "state"},
         {"do": "shot", "path": "/out/%s_warm.png" % args.label},
