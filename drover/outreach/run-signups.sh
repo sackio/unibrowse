@@ -172,15 +172,18 @@ python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$
 grep '^ROW ' "$W/logs" | cut -c5- > "$W/rows.jsonl"
 if [ -z "${DRY:-}" ]; then
   ( flock 9; python3 "$HERE/lane.py" harvest --results "$L" ${RK:+--keys "@$RK"} < "$W/logs" ) 9>"$LK"
-  # business-2 11-12: spot has no solver, so its blocked keys go on the skip list for every lane.
-  [ -n "${SPOT:-}" ] && python3 - "$W/rows.jsonl" <<'PY'
-import json, sys, time
-F = "/mnt/nas/data/code/business/outreach/data/captcha-skipped.keys"
-have = {l.split("\t")[0] for l in open(F)}
+  # Spot has no solver. Its blocked keys go to the retry queue ($RQ), which the barn pods (which have
+  # the solver) run before fresh rows (business 11-17 18:05: "captcha rows stay on barn pods").
+  # They used to go on captcha-skipped.keys, which drops them from every lane.
+  [ -n "${SPOT:-}" ] && ( flock 9; python3 - "$W/rows.jsonl" "$RQ" <<'PY'
+import json, os, sys
+rq = sys.argv[2]
+have = set(open(rq).read().split()) if os.path.exists(rq) else set()
 rs = [json.loads(l) for l in open(sys.argv[1])]
 new = list(dict.fromkeys(r["key"] for r in rs if r["status"] == "blocked" and r["key"] not in have))
-with open(F, "a") as o: o.writelines(f"{k}\t{time.strftime('%Y-%m-%d %H:%M')}\n" for k in new)
+with open(rq, "a") as o: o.writelines(k + "\n" for k in new)
 PY
+  ) 9>"$LK"
   python3 - "$W/rows.jsonl" >> "$DONE" <<'EOF'
 import json, sys, time
 for l in open(sys.argv[1]):
