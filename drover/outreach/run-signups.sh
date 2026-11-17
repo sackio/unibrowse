@@ -92,6 +92,8 @@ exec 9>"$LK"; flock 9; touch "$INF"
 RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
 J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot
+# SLOT=n (business-2 11-17): independent 1-pod jobs per cron slot, so a placed pod never waits on Pending siblings.
+[ -n "${SLOT:-}" ] && J=$J-s$SLOT
 if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
   python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --keys "@$RK" > "$W/rows.tsv" || exit 1
