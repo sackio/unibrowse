@@ -30,6 +30,8 @@ Exit 0 = the samples were taken · 2 = inside a blackout window ·
 3 = the run stopped before the last sample (the step log says where) · 1 = other.
 """
 import argparse, base64, datetime, json, os, pathlib, shutil, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _drover  # noqa: E402  bounds() for docker run
 
 IMAGE = os.environ.get("DROVER_IMAGE", "192.168.1.168:32000/drover/worker:2026-10-25u")
 LOGIN = "https://app.alpaca.markets/account/login"
@@ -260,7 +262,7 @@ def main():
     plan = STEPS + (TOKEN_STEPS if a.probe_token else []) + NAME_PROBE
     (steps / "steps.json").write_text(json.dumps(plan))
     try:
-        cmd = ["docker", "run", "--rm", "--init", "--shm-size=512m",
+        cmd = ["docker", "run", "--rm", "--init", "--shm-size=512m", *_drover.bounds(),
                # ⛔ Without this Chrome dies at startup and the only symptom is
                # "browser went away", which names nothing.
                "--security-opt", "seccomp=unconfined",

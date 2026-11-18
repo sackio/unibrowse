@@ -532,6 +532,17 @@ class Browser:
         if m == "Page.javascriptDialogOpening":
             self.cdp.fire("Page.handleJavaScriptDialog", {"accept": True, "promptText": ""},
                           session=msg.get("sessionId") or self.session)
+            # ⭐ Record WHAT the dialog said. Auto-accepting it silently hid the
+            # server's answer: Naver Search Advisor's verify reported its
+            # result only in an alert(), and three submits looked like nothing
+            # happened (unibrowse 2026-11-18). /out is the run's shots dir.
+            try:
+                p = msg.get("params") or {}
+                with open("/out/dialogs.log", "a") as f:
+                    f.write("%s %s %s\n" % (time.strftime("%H:%M:%S"), p.get("type"),
+                                            (p.get("message") or "").replace("\n", " ")[:500]))
+            except Exception:
+                pass
         elif m.startswith("Network.") and getattr(self, "net", None) is not None:
             p, rid = msg.get("params") or {}, (msg.get("params") or {}).get("requestId")
             if m == "Network.requestWillBeSent":

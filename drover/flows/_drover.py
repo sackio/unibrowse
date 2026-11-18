@@ -196,6 +196,37 @@ class proc_output:
         self.stdout, self.stderr = proc.communicate(timeout=timeout)
 
 
+def bounds():
+    """docker run flags that bound one drover container, plus an office-wide
+    concurrency gate. ⛔ Every container gets a bound (Ben's fleet rule): on
+    2026-11-18 six unbounded drover containers (~75 Chrome processes) held
+    office (6 cores) at cpu PSI ~90 for an hour, and a `docker update` cap
+    applied by hand was lost on the next restart -- so the cap lives HERE, in
+    the launcher, where every run picks it up.
+    Env: DROVER_CPUS (default 1.0), DROVER_MEM (3g), DROVER_PIDS (512),
+    DROVER_MAX_LIVE (4 concurrent drover containers on this host),
+    DROVER_SLOT_WAIT (seconds to wait for a slot, default 300)."""
+    cap = int(os.environ.get("DROVER_MAX_LIVE", "4"))
+    wait = int(os.environ.get("DROVER_SLOT_WAIT", "300"))
+    t0 = time.time()
+    while True:
+        try:
+            names = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True,
+                                   text=True, timeout=20).stdout.split()
+        except Exception:
+            names = []
+        n = sum(1 for x in names if x.startswith(("drover-live-", "drover-session-", "drover-run-")))
+        if n < cap:
+            break
+        if time.time() - t0 > wait:
+            raise RuntimeError("drover: %d containers already running on this host (cap %d, "
+                               "DROVER_MAX_LIVE); waited %ds for a slot" % (n, cap, wait))
+        time.sleep(10)
+    return ["--cpus", os.environ.get("DROVER_CPUS", "1.0"),
+            "--memory", os.environ.get("DROVER_MEM", "3g"),
+            "--pids-limit", os.environ.get("DROVER_PIDS", "512")]
+
+
 def rundir(profile):
     """Where this flow puts the directories it bind-mounts.
 
@@ -229,13 +260,14 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
         pathlib.Path(td, "steps.json").write_text(json.dumps(steps))
         cmd = [
             "docker", "run", "--rm", "--init", "--shm-size=512m",
+            "--name", "drover-run-%s-%d" % (pathlib.Path(profile).name[:40], os.getpid()),
             # ⛔ Without unconfined seccomp Chrome dies at startup and the only
             # symptom is "RuntimeError: browser went away" -- it names nothing.
             # This is the docker equivalent of the pod's seccompProfile.
             "--security-opt", "seccomp=unconfined",
             "-e", "DROVER_PROFILE=/prof",
             "-v", f"{profile}:/prof", "-v", f"{td}:/steps:ro",
-        ]
+        ] + bounds()
         if share:
             cmd += ["-v", f"{share}:/share"]
         if out:
