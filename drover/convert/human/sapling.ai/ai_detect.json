@@ -1,0 +1,66 @@
+{
+ "macro": {
+  "id": "7384d1bd-4c16-49af-8c2f-6404c9503f3d",
+  "name": "ai_detect",
+  "site": "sapling.ai",
+  "version": "1.0.1",
+  "kind": "page"
+ },
+ "converter": "macro2drover 1",
+ "status": "review",
+ "params": {},
+ "steps": [
+  {
+   "do": "focus",
+   "sel": "#content-editor",
+   "_line": 26
+  },
+  {
+   "do": "wait",
+   "seconds": 0.7,
+   "_line": 30
+  },
+  {
+   "do": "click",
+   "sel": "#checkButton",
+   "_line": 49
+  },
+  {
+   "do": "wait",
+   "seconds": 0.5,
+   "_line": 50
+  },
+  {
+   "do": "eval",
+   "js": "({ error: 'timeout' })",
+   "as": "result",
+   "_line": 52
+  }
+ ],
+ "flags": [
+  {
+   "line": 40,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (j, text, truncated) -- read them with sense/eval in the live run",
+   "code": "return {"
+  },
+  {
+   "line": 49,
+   "kind": "branch",
+   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+   "code": "if (!clicked && !btn.disabled) { btn.click(); clicked = true; }"
+  },
+  {
+   "line": 33,
+   "kind": "loop",
+   "note": "loop body converted ONCE; repeat it per item in a live session",
+   "code": "while (Date.now() < dl) {"
+  }
+ ],
+ "stats": {
+  "humanWrites": 2,
+  "programmaticReads": 1,
+  "unconvertibleWrites": 0
+ },
+ "converted_at": "2026-11-18T03:15:23-0500"
+}
