@@ -32,6 +32,12 @@ Lanes that fill forms, sign up or post to outside sites must look like a person.
 - Check exit health: "check the health of these VPN exits quickly" (#unibrowse-v2 2026-10-24).
 - Do not lose stealth: "make sure our macros don't lose our stealthiness" (#unibrowse-v2 2026-11-01).
 - Cool off when blocked: "let's just cool it a little and see what happens" (#business-outreach 2026-10-31).
+- ⛔ Standing rule: human mode always. Ben: "drover always use human mode ... human mode really needs to rule the day" (#unibrowse 2026-10-31). Drover's own human mode must not break or get blocked: "drover should have its own human mode which does not have issues and it's not blocked by anything" (#unibrowse 2026-11-15).
+- No deep-link direct hits: "crawl into things realistically" (#unibrowse 2026-10-31). Arrive the way a person would, by navigating links, scrolling, moving the mouse and typing "with potential mistakes and not perfect intentionality" (same day). ⚠️ Typed mistakes stay OFF in credential, address and quantity fields: a corrected typo there is a real error.
+- Read programmatically, act in human mode: "programmatic to read things and human mode to do things, keeping our stealthiness" (#unibrowse 2026-11-01).
+- Egress: "only the outreach tasks should use iproyal, all other non-house stuff (I.e. alpaca) should use nordvpn" (#unibrowse 2026-10-27). Our own warm accounts stay on the house IP (the drover skill).
+- Fingerprint: "emulate what looks like a real GPU without a real GPU" (#unibrowse 2026-10-31).
+- Torrent lane only: "use double VPN tunnel Nord and mullvad" (#unibrowse-torrent 2026-11-07). This is not a rule for form lanes.
 - Newer rule wins: Ben's earlier "use Slipway for captchas" (#business-platform-ops 2026-11-11) is the current route, not the old relay.
 
 ## Related skills
