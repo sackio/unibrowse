@@ -285,7 +285,7 @@ def collect_logins():
     return out
 
 
-BRAND_LABEL = {"ots": "Our Town Store", "pb": "pushbuild", "jf": "Trip at Hand", "ink": "ink"}
+BRAND_LABEL = {"ots": "Our Town Store", "pb": "pushbuild", "jf": "Trip at Hand", "ink": "ink", "toy": "Things of You"}
 
 
 def collect_lanes():

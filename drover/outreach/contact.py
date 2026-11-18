@@ -526,7 +526,8 @@ MATHCAPTCHA = r"""(() => {
 # form, falling back to the document when the fields are not wrapped in a <form>.
 BRAND_NAME = {"pushbuild.com": "Pushbuild", "tripathand.app": "Trip at Hand", "ourtownstore.com": "Our Town Store",
               "inklingbook.com": "Inkling", "returnedequity.com": "Returned Equity", "journeyfolio.app": "JourneyFolio",
-              "katamacreek.com": "Katama Creek"}
+              "katamacreek.com": "Katama Creek",
+              "getthingsofyou.com": "Things of You", "thingsofyouhq.com": "Things of You"}
 FILL_REQUIRED = r"""((vals) => {
   const seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };

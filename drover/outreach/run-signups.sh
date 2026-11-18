@@ -55,7 +55,7 @@ import random
 # against pb's tens of thousands drew ~0 picks (business-2 11-06: ink 0 signups in 24h). Each row
 # gets W[brand]/pickable_rows(brand), so a brand's rows together weigh W[brand]; rows lane.py has
 # already done are dropped first so they do not dilute the count.
-W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5}
+W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5, "toy": 1.0}  # toy: Things of You (business-2 11-18)
 O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
