@@ -91,7 +91,7 @@ exec 9>"$LK"; flock 9; touch "$INF"
 [ -s "$INF" ] && { awk -F'\t' 'NR==FNR{c[$0]=1;next} FNR==1||!($5 in c)' "$INF" "$W/queue.tsv" > "$W/q2" && mv "$W/q2" "$W/queue.tsv"; }
 RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
-J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot
+J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot${HOSTFILE:+-${HOSTFILE#current-host}}
 # SLOT=n (business-2 11-17): independent 1-pod jobs per cron slot, so a placed pod never waits on Pending siblings.
 [ -n "${SLOT:-}" ] && J=$J-s$SLOT
 if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
