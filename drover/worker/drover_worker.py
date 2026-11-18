@@ -410,7 +410,19 @@ class Browser:
                 # than faking a value, as nodriver does.
                 "--disable-blink-features=AutomationControlled",
                 f"--window-size={w},{h}", "--window-position=0,0",
-                *coherence, *EXTRA, *extra, "about:blank"]
+                # ⛔ START ON data:, NOT about:blank. Chrome gives the OMNIBOX
+                # keyboard focus on an about:blank (or NTP) startup tab, and a
+                # CDP navigation does not always take it back: when the browser
+                # is slow (office at cpu PSI ~90, 2026-11-18) the nav commits
+                # before the window's initial focus is set, focus stays in the
+                # location bar, and every XTEST keystroke goes there -- the page
+                # sees zero keydowns, xdotool and the type step report ok, and a
+                # later Enter runs a Google search for what was typed. Clicks
+                # still work, and hasFocus() reads true (setFocusEmulationEnabled),
+                # so nothing else shows it. data:, is not a focus-the-omnibox
+                # page, so the web contents hold focus from the start. Measured:
+                # same container config, about:blank 0/5 keydowns, data:, 5/5.
+                *coherence, *EXTRA, *extra, "data:,"]
         r1, w1 = os.pipe()          # we write -> chrome reads on fd 3
         r2, w2 = os.pipe()          # chrome writes on fd 4 -> we read
         os.set_inheritable(r1, True)
