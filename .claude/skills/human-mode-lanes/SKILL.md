@@ -1,0 +1,42 @@
+---
+name: human-mode-lanes
+description: >-
+  How Drover runs form, signup and posting lanes so they pass bot detection: human mode for everything, a fresh healthy VPN exit, treating unconfirmed submits as bugs, retrying freely, converting programmatic macros to human-mode ones. Owner seat: drover (with business.outreach and unibrowse). Source: Ben, Slack, Oct-Nov 2026.
+  Use when building, running or debugging a form or posting lane.
+  Trigger phrases include: "drover form lane", "human mode", "submit contact forms", "captcha failing", "VPN exit flagged", "convert macro to human", "post on forums", "no confirmation after submit", "rotate VPN exit", "drover outreach lane".
+---
+
+# Human-mode lanes (Drover)
+
+Lanes that fill forms, sign up or post to outside sites must look like a person. Drover owns the browser; business.outreach owns the lists. Authoritative docs: `/mnt/nas/data/code/drover/docs/HUMAN_MODE.md`.
+
+## Procedure
+1. Run the lane in human mode (realistic mouse, scroll and typing). Read programmatically if you like; write in human mode.
+2. Lease a fresh VPN exit (skill `vpn-proxy`) and rotate it every few rows. The existing runner is `/mnt/nas/data/code/business/outreach/bin/human_lane.py`.
+3. Before spending many tries on an exit, check its health. Keep VPN logic generic: NordVPN, Mullvad, residential proxies.
+4. After each submit, confirm success (page change, network response, or the confirmation email). If you cannot confirm, count it as a bug and sniff the network to find the signal.
+5. Fix errors that are ours. Retry anything unsure; a duplicate send is fine.
+6. Convert old programmatic unibrowse macros into human-mode Drover macros. Keep both versions and save the human one.
+7. Captchas: solve first. If the wall needs Ben, use `captcha-relay` and `slipway-handoff`. Slipway is the last lane.
+8. For outreach lanes, do not save logs or profiles; it is better without them.
+9. Count results with `/mnt/nas/data/code/business/outreach/bin/human_tally.py` and `submission_audit.py`.
+
+## Ben's rules
+- ⛔ "you need to use human mode for everything" (#business-outreach 2026-10-23).
+- Posting anywhere: "anytime it's posting anywhere it needs to use human mode" (#business-outreach 2026-10-31).
+- Go slow: "going slow enough to not trigger bot detection" (#business-outreach 2026-11-02).
+- Posts "pass human mode tests and then they're authorized to post" (#business-outreach 2026-11-17).
+- Unconfirmed submit: "we need to consider that a bug when we can't confirm" (#unibrowse-v2 2026-11-05).
+- Double sends are fine: "I don't care about sending a second one" (#unibrowse-v2 2026-11-04).
+- Keep fixing errors: "the errors are in our control" (#unibrowse-v2 2026-11-04). Captcha pass rate has a limit.
+- Check exit health: "check the health of these VPN exits quickly" (#unibrowse-v2 2026-10-24).
+- Do not lose stealth: "make sure our macros don't lose our stealthiness" (#unibrowse-v2 2026-11-01).
+- Cool off when blocked: "let's just cool it a little and see what happens" (#business-outreach 2026-10-31).
+- Newer rule wins: Ben's earlier "use Slipway for captchas" (#business-platform-ops 2026-11-11) is the current route, not the old relay.
+
+## Related skills
+- `vpn-proxy`
+- `captcha-relay`
+- `slipway-handoff`
+- `/mnt/nas/data/code/business/.claude/skills/signup-harvest`
+- `human-voice`
