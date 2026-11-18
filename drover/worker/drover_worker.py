@@ -1623,6 +1623,21 @@ def job_session(b, url, steps, out, shot):
                             break
                     else:
                         box = h.rect(st["sel"])          # [left, top, w, h, dpr, innerHeight]
+                        # ⭐ BRING IT INTO VIEW FIRST (2026-11-17). An off-screen
+                        # rect clicked "ok" at a point outside the window, focus
+                        # stayed on the previous field, and the next `type` went
+                        # there (OhioBuys: "United States" appended to Address 1).
+                        # Human wheel scrolls until the target sits in the viewport.
+                        for _ in range(20):
+                            vh = box[5] if len(box) > 5 and box[5] else 900
+                            if box[1] < 120:
+                                h.scroll(2)
+                            elif box[1] + box[3] > vh - 60:
+                                h.scroll(-2)
+                            else:
+                                break
+                            time.sleep(0.4)
+                            box = h.rect(st["sel"])
                     px = box[0] + float(st.get("ox", box[2] / 2))
                     py = box[1] + box[3] * float(st.get("oyf", 0.5))
                     h.click_point(px, py)
@@ -1980,8 +1995,9 @@ def job_session(b, url, steps, out, shot):
                         note(i, st, "bad-inbox", {"type": type(got).__name__})
                         break
                     note(i, st, "ok", {"steps": len(got)})
-                    if got:
-                        again = dict(st); again.pop("_from_inbox", None); again["_requeued_inbox"] = True
+                    if not got:
+                        break       # `[]` ends the session, as documented above
+                    again = dict(st); again.pop("_from_inbox", None); again["_requeued_inbox"] = True
                     steps[i + 1:i + 1] = [dict(x, _from_inbox=True) if isinstance(x, dict) else x for x in got] + [again]
                 elif do == "await":
                     # ⛔ WHY THIS EXISTS AND WHY IT IS NOT TWO RUNS. A magic-link
