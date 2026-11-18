@@ -5,6 +5,8 @@ description: Use when a captcha, Turnstile, reCAPTCHA, hCaptcha or "verify you a
 
 # A captcha is not a blocker. Hand it to Ben — through Slipway.
 
+> ⛔ **ACCOUNT SIGNUP OR LOGIN ALWAYS GOES THROUGH DROVER** (`drover` skill). If drover fails, DM `unibrowse`: it does the step on Pushbuild Connect in human mode (MacBook or office) and fixes drover. Slipway only when Ben's own hands are absolutely needed. **NEVER a launched sidecar** (`browser_launch_isolated_chrome`, the alpine/chrome container Chromes), **Playwright, or any other headless or old browser.** Ben, #unibrowse and #freelance-bids 2026-11-17 22:44-22:45. A fresh container browser is what identity-fraud scoring (Socure, reCAPTCHA Enterprise, iovation) rejects: Ohio OH|ID refused two sidecar signups as "signs of potential fraud" on 2026-11-17, and drover was never tried. Sidecars stay fine for logged-out reading and scraping.
+
 ## ⛔ Slipway is the LAST lane, not the first (Ben, #unibrowse 2026-11-17)
 
 Ben, verbatim: *"if it's just checking a box or signing on my behalf or something and I've approved

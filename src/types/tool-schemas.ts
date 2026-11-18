@@ -2029,6 +2029,9 @@ export const LaunchIsolatedChromeTool = z.object({
   name: z.literal("browser_launch_isolated_chrome"),
   description: z.literal(
     "Launch Chrome in isolated mode with the Browser MCP extension pre-loaded. " +
+    "⛔ NOT FOR ACCOUNT SIGNUP OR LOGIN (Ben, #freelance-bids 2026-11-17): a fresh container browser is what " +
+    "identity-fraud scoring rejects (Ohio OH|ID refused two sidecar signups as fraud). Accounts go to a drover " +
+    "profile ALWAYS (`drover` skill); if drover fails, DM the unibrowse seat for Pushbuild Connect human mode; Slipway last. " +
     "Creates an isolated profile separate from your main browser, useful for testing, " +
     "automation, and development. The extension will auto-connect to the MCP server."
   ),
