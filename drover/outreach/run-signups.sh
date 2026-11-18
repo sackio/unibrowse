@@ -91,7 +91,7 @@ exec 9>"$LK"; flock 9; touch "$INF"
 [ -s "$INF" ] && { awk -F'\t' 'NR==FNR{c[$0]=1;next} FNR==1||!($5 in c)' "$INF" "$W/queue.tsv" > "$W/q2" && mv "$W/q2" "$W/queue.tsv"; }
 RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
-J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot${HOSTFILE:+-${HOSTFILE#current-host}}
+J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot${HOSTFILE:+-${HOSTFILE#current-host-}}
 # SLOT=n (business-2 11-17): independent 1-pod jobs per cron slot, so a placed pod never waits on Pending siblings.
 [ -n "${SLOT:-}" ] && J=$J-s$SLOT
 if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
@@ -110,7 +110,7 @@ if [ -n "${SPOT:-}" ]; then
 # reachable from AWS, so a captcha the hand cannot clear ends blocked. Rows stream back into
 # the NAS ledger as they finish, so a reclaimed box loses only its in-flight rows.
 SD=/mnt/nas/data/code/projects/cloud/aws-runs/2026-11-12-drover-outreach-spot
-SSH="ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -i /mnt/nas/data/.secrets/aws-drover-outreach-spot $(awk '{print $1}' $SD/current-host)"
+SSH="ssh -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -i /mnt/nas/data/.secrets/aws-drover-outreach-spot $(awk '{print $1}' $SD/${HOSTFILE:-current-host})"   # cloud 11-17: 2 boxes, current-host and current-host-1
 IMG=$(grep -oE 'image: \S+' "$HERE/../k8s/outreach-job.yaml" | head -1 | cut -d' ' -f2)
 $SSH "docker image inspect $IMG >/dev/null 2>&1" || docker save "$IMG" | gzip -1 | $SSH 'gunzip | docker load' >/dev/null || exit 1
 R=/tmp/$J-$(date +%s); LG=$O/drover-ledger/$J-spot-$(date +%s)
