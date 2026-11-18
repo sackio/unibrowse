@@ -29,6 +29,10 @@ workers. This file is that driver, for one pod.
 Stdlib only. Python 3.10+.
 """
 import argparse, base64, json, math, os, pathlib, random, re, shutil, signal, subprocess, sys, tempfile, threading, time
+# {"masked": true} on a type step: the field inserts its own separators
+# (a DOB mask turns 01022000 into 01/02/2000), so the leak guard counts only
+# letters and digits instead of raw characters. Added 2026-11-17 (OH|ID dob).
+MASK_JS = ".replace(/[^A-Za-z0-9]/g,'')"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 for p in (os.path.join(HERE, "..", "..", "scripts"), "/opt/drover/scripts"):
@@ -1676,14 +1680,14 @@ def job_session(b, url, steps, out, shot):
                         loc, m = target(st)
                         chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
                                "return {a:document.activeElement===e,f:document.hasFocus(),"
-                               "v:(e.value||'').length}})()" % el(loc))
+                               "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
                     elif canary:
                         note(i, st, "refused", {"why": "secret env type needs sel"})
                         break
                     else:
                         chk = ("(()=>{const e=document.activeElement;"
                                "return {a:!!e&&(/^(INPUT|TEXTAREA)$/.test(e.tagName)||e.isContentEditable),"
-                               "f:document.hasFocus(),v:e&&e.value?e.value.length:0}})()")
+                               "f:document.hasFocus(),v:e&&e.value?e.value%s.length:0}})()" % (MASK_JS if st.get("masked") else ""))
                     s0 = b.eval(chk)
                     if not s0 or not s0.get("a") or not s0.get("f"):
                         note(i, st, "not-focused", {"state": s0})
@@ -1704,7 +1708,8 @@ def job_session(b, url, steps, out, shot):
                 h.type(text, sensitive=secret)
                 if secret and canary:
                     s3 = b.eval(chk)
-                    if not s3 or s3.get("v") != s0["v"] + len(text):
+                    want_len = len(re.sub(r"[^A-Za-z0-9]", "", text)) if st.get("masked") else len(text)
+                    if not s3 or s3.get("v") != s0["v"] + want_len:
                         note(i, st, "value-mismatch", {"chars": len(text),
                                                        "fieldLen": (s3 or {}).get("v")})
                         break
