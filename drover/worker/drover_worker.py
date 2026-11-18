@@ -1533,6 +1533,43 @@ def job_session(b, url, steps, out, shot):
     calibrated = [False]
     log, reads = [], {}
 
+    def keys_reach(loc=None, wait=1.0):
+        """Prove an XTEST keystroke reaches THIS element before anything that
+        matters is typed or pressed into it.
+
+        ⛔ document.hasFocus() CANNOT ANSWER THIS. ensure_focus turns on
+        Emulation.setFocusEmulationEnabled, which makes hasFocus() read true
+        even while the omnibox holds keyboard focus -- measured 2026-11-18:
+        hasFocus true, activeElement the field, every key landing in the
+        location bar. So: a capture-phase keydown listener on the element (from
+        the isolated world, invisible to the page's globals), one Shift_L
+        press/release over XTEST -- it changes no value and submits nothing --
+        and a trusted keydown with key "Shift" must arrive at that element
+        within `wait` seconds. `loc` None means document.activeElement."""
+        tgt = el(loc) if loc else "document.activeElement"
+        armed = b.eval(
+            "(()=>{const e=%s;if(!e)return false;if(e.focus&&e!==document.activeElement)e.focus();"
+            "const s={hit:false};s.f=function(ev){if(ev.isTrusted&&ev.key==='Shift')s.hit=true};"
+            "e.addEventListener('keydown',s.f,true);s.e=e;window.__dkp=s;return true})()" % tgt)
+        if not armed:
+            return False
+        try:
+            xdo("key", "Shift_L")
+        except RuntimeError:
+            pass
+        hit, end = False, time.time() + wait
+        while time.time() < end:
+            if b.eval("!!(window.__dkp&&window.__dkp.hit)"):
+                hit = True
+                break
+            time.sleep(0.1)
+        try:
+            b.eval("(()=>{const s=window.__dkp;if(s){s.e.removeEventListener('keydown',s.f,true);"
+                   "window.__dkp=null}})()")
+        except RuntimeError:
+            pass
+        return hit
+
     def target(st):
         """The LOCATOR a step acts on, and what it resolves to right now.
 
@@ -1709,10 +1746,16 @@ def job_session(b, url, steps, out, shot):
                         # XTEST lands wherever OS focus is, and a `focus` step's
                         # "ok" does not prove it is the field. So a secret is typed
                         # only into a NAMED field that (1) is document.activeElement,
-                        # (2) in a document that has OS focus (hasFocus() is false
-                        # while the omnibox holds it), and (3) visibly received a
-                        # harmless canary keystroke, which is then erased. Any miss
-                        # aborts BEFORE a secret character is sent.
+                        # (2) PROVABLY RECEIVES KEYS: a trusted Shift keydown sent
+                        # over XTEST must reach that element (keys_reach), and
+                        # (3) for an env secret, visibly received a harmless
+                        # canary keystroke, which is then erased. Any miss aborts
+                        # BEFORE a secret character is sent.
+                        # ⛔ hasFocus() IS NOT A CHECK. Focus emulation (see
+                        # ensure_focus) forces it true even while the omnibox
+                        # holds keyboard focus -- measured 2026-11-18, keys going
+                        # to the location bar with hasFocus true. It is still
+                        # read below, but only the probe can refuse correctly.
                         # A code read mid-run (`from`) may go to a widget that
                         # filters keys (split OTP boxes), so it gets the focus
                         # check without the canary and may omit `sel`; an `env`
@@ -1734,6 +1777,9 @@ def job_session(b, url, steps, out, shot):
                         s0 = b.eval(chk)
                         if not s0 or not s0.get("a") or not s0.get("f"):
                             note(i, st, "not-focused", {"state": s0})
+                            break
+                        if not keys_reach(loc if (st.get("sel") or st.get("text")) else None):
+                            note(i, st, "keys-not-reaching-field")
                             break
                         if canary:
                             xdo("key", "--clearmodifiers", "0")
@@ -1784,6 +1830,11 @@ def job_session(b, url, steps, out, shot):
                         if not b.eval("(()=>{const e=%s;if(!e)return false;e.focus();"
                                       "return document.activeElement===e})()" % el(loc)):
                             note(i, st, "not-focused", {"key": st.get("key", "Enter")})
+                            break
+                        # Same probe as a secret type: an Enter that lands in the
+                        # omnibox runs a search for whatever sits there.
+                        if not keys_reach(loc):
+                            note(i, st, "keys-not-reaching-field", {"key": st.get("key", "Enter")})
                             break
                     h.press(st.get("key", "Enter"))
                     note(i, st, "ok", {"key": st.get("key", "Enter")})
