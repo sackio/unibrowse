@@ -93,6 +93,7 @@ RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
 J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot${HOSTFILE:+-${HOSTFILE#current-host-}}
 # SLOT=n (business-2 11-17): independent 1-pod jobs per cron slot, so a placed pod never waits on Pending siblings.
+[ -n "${QF:-}" ] && J=$J-qf   # QF=1: cluster's qf-shard night slot, 16:30-03:30 ET (qfshard.py; business 11-18 09:47)
 [ -n "${SLOT:-}" ] && J=$J-s$SLOT
 if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
@@ -156,7 +157,7 @@ sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy
     -e "s#memory: 1536Mi#memory: ${POD_MEM:-1536Mi}#g" \
     -e "s#priorityClassName: drover-batch#priorityClassName: ${PRIO:-business-outreach}#" \
     -e "s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"$SHARDS\"#; s#DRY, value: \"\"#DRY, value: \"${DRY:-}\"#" \
-    "$HERE/../k8s/outreach-job.yaml" | $K apply -f - >/dev/null || exit 1
+    "$HERE/../k8s/outreach-job.yaml" | { if [ -n "${QF:-}" ]; then python3 "$HERE/qfshard.py"; else cat; fi; } | $K apply -f - >/dev/null || exit 1
 t0=$(date +%s)
 # Stop waiting at JOB_DEADLINE (default 150 min, under the cron's 3h timeout). Pods Pending for want of
 # cluster room otherwise ran the script into `timeout`, which killed it before harvest, so finished
