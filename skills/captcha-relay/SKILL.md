@@ -26,6 +26,13 @@ If Ben has already approved the step (a checkbox, a sign-in, terms, signing for 
 slipway for solving captures not this old method"*. The `browser_request_captcha_solve`
 phone-link relay below is the **retired** old method. Memo `41a86c3b`.
 
+## Ben's captcha rules, newest wins (merged 2026-11-17 from assistant's 30-day sweep)
+1. **Solve it yourself first, with realistic OS-level mouse and keyboard input** (XTEST via `scripts/realinput.py` or drover's `clickxy`, not CDP clicks). Ben: *"it needs to be mouse and keyboard automation that's made to look realistic"* (#unibrowse 2026-10-23).
+2. **If a click does not clear it, escalate to the paid 2Captcha solver**, the drover solve broker, which is inside the outreach lane's approved cap. Ben: *"we try a click if it has to escalate we then go to two captcha"* (#unibrowse 2026-10-26).
+3. **Tell Ben when the 2Captcha balance reaches $4.50**, and he tops it up. Ben: *"notify me at $4.50 and I will top up 2captcha"* (#unibrowse 2026-10-26).
+4. **Never submit a solve for a captcha that is not on the page.** Check that the widget or the token field actually exists first. Ben: *"we need to not be submitting captchas when they're not even there"* (#unibrowse 2026-10-26).
+5. **Only what nothing automated can solve goes to Ben, through Slipway.** Ben: *"I only get sent captures that they simply cannot solve"* (#unibrowse 2026-10-23).
+
 ## The route now: Slipway (skill `slipway-handoff`)
 
 1. **Run the flow on the Slipway phone peer from the start** —

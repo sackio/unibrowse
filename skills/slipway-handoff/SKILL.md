@@ -22,6 +22,13 @@ If Ben has already approved the step (a checkbox, a sign-in, terms, signing for 
 3. **Slipway**, ONLY when the step truly needs Ben's own hands: a challenge only he can solve, a
    2FA on his device, or a login he has to do himself.
 
+## Ben's Slipway rules, newest wins (merged 2026-11-17 from assistant's 30-day sweep)
+- **Lane order (newest, #unibrowse 2026-11-17 10:55-10:56):** drover first, then Pushbuild Connect human mode, and Slipway only when it truly needs him. Tell him every time drover fails and Connect works. See the section above.
+- **It replaces the old captcha links.** Ben: *"make sure that this replaces any other captcha requests that would have come to me the old system"* (#unibrowse-slipway 2026-11-04). ⛔ Never use `browser_request_captcha_solve` links.
+- **Isolated profiles, no leakage.** Ben: *"we should be able to open slipway tabs in isolated profiles so that we're not getting leakage"* (#unibrowse-slipway 2026-11-04). Use the isolated container path (pass `agent`), not `shared:true`, unless the task needs his own signed-in phone session.
+- **Session teleport is wanted.** Ben: *"I like the idea of session teleporting from slipway and into slip away and back for things like solving captchas"* (#unibrowse-slipway 2026-11-04). See "Moving a session between the phone, drover and unibrowse" below.
+- **The loop:** a notification, the tab already open, he taps Done, and you get the DM. Ben: *"notification → tab already open → I click done and you get it"* (#unibrowse 2026-10-30). He never hunts for the tab.
+
 ## ⛔ "Open X in Slipway" — what Ben means (Ben, 2026-11-05)
 
 It means **the Slipway browser APP on his Android phone**, with the page open and him
