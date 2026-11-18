@@ -1555,682 +1555,696 @@ def job_session(b, url, steps, out, shot):
     # steps in after itself, mid-run.
     steps = list(steps)
     i = -1
-    while i + 1 < len(steps):
-        i += 1
-        st = steps[i]
-        do = st.get("do")
-        try:
-            if do == "nav":
-                # `referrer` makes an in-site nav look like a followed link
-                # (same-origin Referer + Sec-Fetch-Site: same-origin); the
-                # literal "current" uses wherever the browser is right now, so a
-                # flow need not know its own URL at author time. `transition`
-                # sets Page.navigate's transitionType ("link" for a followed
-                # link). Omit both for the first/typed load of a host.
-                ref = st.get("referrer")
-                if ref == "current":
-                    try:
-                        ref = b.eval("location.href")
-                    except RuntimeError:
-                        ref = None
-                b.navigate(st["url"], referrer=ref, transition=st.get("transition"))
-                note(i, st, "ok", {"url": st["url"],
-                                   "ref": (ref.split("?", 1)[0][:60] if ref else None),
-                                   "transition": st.get("transition")})
-            elif do == "reload":
-                b.navigate(b.eval("location.href"), settle=float(st.get("settle", 2.0)))
-                note(i, st, "ok")
-            elif do == "click":
-                loc, m = target(st)
-                if st.get("text") and m is None:
-                    note(i, st, "no-match", {"text": st.get("text")})
-                    break
-                # ⛔ Hands.click RETURNS NONE ON SUCCESS -- it has no return
-                # statement -- and RAISES on a genuine miss. Testing its return
-                # value therefore labels every successful click a failure. I
-                # shipped exactly that in 47351c4, read the resulting
-                # "unreachable" on three landed clicks as a bug in Hands, and
-                # warned the outreach lane about a false negative that does not
-                # exist. The absence of an exception IS the success signal.
-                if not calibrated[0]:
-                    h.ensure_focus()
-                    h.calibrate()
-                    calibrated[0] = True
-                h.click(loc)
-                note(i, st, "ok", {"matched": m} if m else None)
-            elif do == "clickxy":
-                # Click a point relative to an anchor element -- for a target in
-                # a cross-origin iframe (a Turnstile checkbox) that querySelector
-                # cannot reach. `sel` is the anchor (the iframe), `ox` the x
-                # offset from its left edge in CSS px, `oyf` the y as a fraction
-                # of its height. A real XTEST OS click lands in the OOPIF.
-                if not calibrated[0]:
-                    h.ensure_focus()
-                    h.calibrate()
-                    calibrated[0] = True
-                # Anchor rect: a selector's rect, or a `rectjs` expression that
-                # returns [left,top,w,h,dpr] -- for a widget that querySelector
-                # cannot name directly (e.g. iframe-or-container fallback).
-                if st.get("rectjs"):
-                    box = h.b.eval(st["rectjs"])
-                    if not box:
-                        note(i, st, "no-element", {"rectjs": True})
-                        break
-                else:
-                    box = h.rect(st["sel"])          # [left, top, w, h, dpr, innerHeight]
-                px = box[0] + float(st.get("ox", box[2] / 2))
-                py = box[1] + box[3] * float(st.get("oyf", 0.5))
-                h.click_point(px, py)
-                note(i, st, "ok", {"xy": [round(px), round(py)]})
-            elif do == "scroll":
-                # Human-shaped XTEST scroll: wheel bursts + arrow keys, pauses,
-                # overshoot-and-back. Positive `notches` scrolls up, negative
-                # down. The wheel acts on what is under the pointer, so calibrate
-                # first (scroll parks the pointer over the page).
-                if not calibrated[0]:
-                    h.ensure_focus()
-                    h.calibrate()
-                    calibrated[0] = True
-                n = int(st.get("notches", -3))
-                h.scroll(n)
-                note(i, st, "ok", {"notches": n})
-            elif do == "drag":
-                # Press on one element, carry, release on another -- XTEST drag.
-                # `from`/`to` are locators (a CSS string or a {sel,text} dict).
-                if not calibrated[0]:
-                    h.ensure_focus()
-                    h.calibrate()
-                    calibrated[0] = True
-                h.drag(st["from"], st["to"])
-                note(i, st, "ok", {"from": st["from"], "to": st["to"]})
-            elif do == "type":
-                # ⛔ A credential passed on the command line is world-readable
-                # through `ps` for every user on the box, which is why
-                # realinput.py grew --text-stdin. Here the value comes from the
-                # environment and never enters argv, the steps file, or the log.
-                # `from` takes the value a previous read/await stored. A code
-                # that arrived mid-run is single-use by nature, so it is
-                # sensitive whether or not the caller says so.
-                secret = bool(st.get("env")) or bool(st.get("from")) or bool(st.get("sensitive"))
-                if st.get("env"):
-                    text = os.environ[st["env"]]
-                elif st.get("from"):
-                    text = reads[st["from"]]
-                else:
-                    text = st["text"]
-                # Focus the window so the XTEST keystrokes land, then type.
-                h.ensure_focus()
-                if secret:
-                    # ⛔ LEAK GUARD (memo 1166f986, 2026-11-01): a bare type sent
-                    # the eBay password to the Chrome OMNIBOX -> Google search.
-                    # XTEST lands wherever OS focus is, and a `focus` step's
-                    # "ok" does not prove it is the field. So a secret is typed
-                    # only into a NAMED field that (1) is document.activeElement,
-                    # (2) in a document that has OS focus (hasFocus() is false
-                    # while the omnibox holds it), and (3) visibly received a
-                    # harmless canary keystroke, which is then erased. Any miss
-                    # aborts BEFORE a secret character is sent.
-                    # A code read mid-run (`from`) may go to a widget that
-                    # filters keys (split OTP boxes), so it gets the focus
-                    # check without the canary and may omit `sel`; an `env`
-                    # value (a password) must name its field and pass both.
-                    canary = bool(st.get("env"))
-                    s0 = None
-                    if st.get("sel") or st.get("text"):
-                        loc, m = target(st)
-                        chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
-                               "return {a:document.activeElement===e,f:document.hasFocus(),"
-                               "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
-                    elif canary:
-                        note(i, st, "refused", {"why": "secret env type needs sel"})
-                        break
-                    else:
-                        chk = ("(()=>{const e=document.activeElement;"
-                               "return {a:!!e&&(/^(INPUT|TEXTAREA)$/.test(e.tagName)||e.isContentEditable),"
-                               "f:document.hasFocus(),v:e&&e.value?e.value%s.length:0}})()" % (MASK_JS if st.get("masked") else ""))
-                    s0 = b.eval(chk)
-                    if not s0 or not s0.get("a") or not s0.get("f"):
-                        note(i, st, "not-focused", {"state": s0})
-                        break
-                    if canary:
-                        xdo("key", "--clearmodifiers", "0")
-                        time.sleep(0.25)
-                        s1 = b.eval(chk)
-                        if not s1 or s1.get("v") != s0["v"] + 1:
-                            note(i, st, "canary-missed", {"before": s0, "after": s1})
-                            break
-                        h.press("Backspace")
-                        time.sleep(0.25)
-                        s2 = b.eval(chk)
-                        if not s2 or s2.get("v") != s0["v"] or not s2.get("f"):
-                            note(i, st, "canary-not-cleared", {"state": s2})
-                            break
-                h.type(text, sensitive=secret)
-                if secret and canary:
-                    s3 = b.eval(chk)
-                    want_len = len(re.sub(r"[^A-Za-z0-9]", "", text)) if st.get("masked") else len(text)
-                    if not s3 or s3.get("v") != s0["v"] + want_len:
-                        note(i, st, "value-mismatch", {"chars": len(text),
-                                                       "fieldLen": (s3 or {}).get("v")})
-                        break
-                note(i, st, "ok", {"chars": len(text), "value": "***" if secret else text})
-            elif do == "read":
-                # ⚠️ textContent, never innerText: innerText needs layout and
-                # reads 0 on a fully rendered page in a headless window
-                # (measured 2026-10-25), which looks exactly like a blank page.
-                loc = target(st)[0] if (st.get("sel") or st.get("text")) else "body"
-                v = b.eval("(()=>{const e=%s;"
-                           "return e?e.textContent.replace(/\\s+/g,' ').trim():null})()"
-                           % el(loc))
-                reads[st.get("as", "read%d" % i)] = v
-                note(i, st, "ok" if v is not None else "missing",
-                     {"chars": len(v) if v else 0})
-            elif do == "press":
-                # Press a named key, optionally after focusing a selector.
-                # Submit and checkbox toggle WITHOUT a mouse: the CDP mouse path
-                # does not actuate controls in this container (measured
-                # 2026-10-25: hit-testable #signInSubmit / #auth-remember-me did
-                # not fire on a CDP click), while a key event on the focused
-                # control does. `ensure_focus` first so the key is not dropped.
-                h.ensure_focus()
-                if st.get("sel") or st.get("text"):
+    # ⭐ AN ERROR INSIDE AN INBOX BATCH RETURNS TO THE INBOX (2026-11-17). Before
+    # this, one no-match or a pointer refusal in an interactive batch killed the
+    # browser and every page of state with it (OhioBuys: a half-filled bidder
+    # registration lost twice). Steps from the initial file still end the run.
+    while True:
+        while i + 1 < len(steps):
+            i += 1
+            st = steps[i]
+            do = st.get("do")
+            try:
+                if do == "nav":
+                    # `referrer` makes an in-site nav look like a followed link
+                    # (same-origin Referer + Sec-Fetch-Site: same-origin); the
+                    # literal "current" uses wherever the browser is right now, so a
+                    # flow need not know its own URL at author time. `transition`
+                    # sets Page.navigate's transitionType ("link" for a followed
+                    # link). Omit both for the first/typed load of a host.
+                    ref = st.get("referrer")
+                    if ref == "current":
+                        try:
+                            ref = b.eval("location.href")
+                        except RuntimeError:
+                            ref = None
+                    b.navigate(st["url"], referrer=ref, transition=st.get("transition"))
+                    note(i, st, "ok", {"url": st["url"],
+                                       "ref": (ref.split("?", 1)[0][:60] if ref else None),
+                                       "transition": st.get("transition")})
+                elif do == "reload":
+                    b.navigate(b.eval("location.href"), settle=float(st.get("settle", 2.0)))
+                    note(i, st, "ok")
+                elif do == "click":
                     loc, m = target(st)
                     if st.get("text") and m is None:
                         note(i, st, "no-match", {"text": st.get("text")})
                         break
-                    if not b.eval("(()=>{const e=%s;if(!e)return false;e.focus();"
-                                  "return document.activeElement===e})()" % el(loc)):
-                        note(i, st, "not-focused", {"key": st.get("key", "Enter")})
-                        break
-                h.press(st.get("key", "Enter"))
-                note(i, st, "ok", {"key": st.get("key", "Enter")})
-            elif do == "expect":
-                # Asserts the page is where the previous step should have put
-                # it. `value` checks a field actually holds what we typed --
-                # the check whose absence hid a truncated address for a day.
-                loc, m = target(st)
-                # ⚠️ `value` ONLY FOR A CONTROL THAT HAS ONE. Every <button>
-                # carries value="" as a DOM property, so preferring value
-                # wherever it is defined read the submit button as "" --
-                # measured 2026-10-25, three runs out of three, AFTER the
-                # locator change had made the resolution itself deterministic.
-                # I had attributed that empty read to the path race; it was
-                # this. An `expect` with no `value` then passes on "", which
-                # looks like a verified page and verified nothing.
-                js = ("(()=>{const e=%s;if(!e)return null;"
-                      "return /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)"
-                      "?e.value:e.textContent.replace(/\\s+/g,' ').trim()})()"
-                      % el(loc))
-                # env_value keeps the expected value out of the steps file for
-                # the same reason `type` takes env: an address or secret in a
-                # file on disk is a copy nobody tracks.
-                # `from_value` asserts a field holds a value that arrived
-                # mid-run -- the emailed code. ⛔ IT IS SENSITIVE BY NATURE, so
-                # the comparison happens here and the value never reaches the
-                # log: a 6-digit code printed into a step row is a credential
-                # written to disk by the thing built to avoid that.
-                secret = bool(st.get("from_value")) or bool(st.get("sensitive"))
-                if st.get("from_value"):
-                    want = reads[st["from_value"]]
-                elif st.get("env_value"):
-                    want = os.environ[st["env_value"]]
-                else:
-                    want = st.get("value")
-
-                def holds(v):
-                    if want is None:
-                        return v is not None
-                    if st.get("contains"):
-                        return bool(v) and want in v
-                    return v == want
-
-                # ⛔ POLL, DO NOT SAMPLE ONCE. xdotool returns when it has SENT
-                # the keystrokes, not when the page has processed them, so a
-                # read taken straight after `type` can see n-1 characters:
-                # measured 2026-10-25, "agents2@sack.i" for a 15-character
-                # address, one run in four. v1's probe made exactly this
-                # mistake and its "agents2@sac" was read as a site refusal for
-                # three days -- a one-shot assertion here would have
-                # reproduced that bug inside the thing built to catch it.
-                # ⚠️ The deadline is what keeps this an assertion: a value that
-                # is genuinely wrong still fails, it just takes `seconds` to
-                # say so.
-                dl = time.time() + float(st.get("seconds", 8))
-                while True:
-                    got = b.eval(js)
-                    ok = holds(got)
-                    if ok or time.time() >= dl:
-                        break
-                    time.sleep(float(st.get("poll", 0.4)))
-                # ⚠️ REPORT WHAT MATCHED, not just what it said. A text-matched
-                # control can resolve correctly and still read textContent ""
-                # -- the match may have come from value or aria-label -- and an
-                # `expect` with no `value` then passes on an empty string,
-                # which looks like it verified something and did not. The
-                # resolved tag, label and `disabled` are the evidence, and for
-                # a submit button they are the thing worth seeing BEFORE a run
-                # that presses it.
-                extra = ({"gotChars": len(got) if isinstance(got, str) else None,
-                          "got": "***"} if secret else
-                         {"got": (got[:120] if isinstance(got, str) else got)})
-                if st.get("text"):
-                    extra["matched"] = m
-                if not note(i, st, "ok" if ok else "failed", extra):
-                    break
-            elif do == "waitfor":
-                # ⛔ A FIXED SLEEP IS THE WRONG TOOL ON THESE PAGES. claude.ai
-                # and platform.claude.com render NOTHING for a long time on a
-                # cold profile -- readyState stays "interactive" with an empty
-                # body for up to ~60s, and app.thimble.com's bundle measured
-                # 122s. A `wait` long enough to be safe is wasted on every
-                # fast load, and one short enough to be quick fails as a
-                # selector miss further down. Poll for the element instead.
-                # A locator, so a flow can wait for the control a person
-                # reads ("the Continue button") and not only for a CSS shape.
-                loc = target(st)[0]
-                t0 = time.time()
-                dl = t0 + float(st.get("seconds", 60))
-                found, still = False, None
-                while time.time() < dl:
-                    if b.eval("!!(%s)" % el(loc)):
-                        found = True
-                        break
-                    time.sleep(float(st.get("poll", 1)))
-                # ⛔ "IT EXISTS" IS NOT "IT HAS STOPPED MOVING", and the
-                # difference broke the click twice. `still` waits for the box
-                # to hold position: on the Console login page the input existed
-                # at waitedSec 0.0 and the page then shifted it ~44px while the
-                # hand was travelling, so the press landed below the field.
-                # Cheap insurance -- two rects, 300ms apart -- and it only
-                # costs the pages that are actually still settling.
-                found_at = time.time()
-                if found and st.get("still"):
-                    prev = None
-                    while time.time() < dl:
-                        r = b.eval("(()=>{const e=%s;if(!e)return null;const r="
-                                   "e.getBoundingClientRect();return [r.left,r.top]})()"
-                                   % el(loc))
-                        if prev and r and abs(r[0] - prev[0]) < 2 and abs(r[1] - prev[1]) < 2:
+                    # ⛔ Hands.click RETURNS NONE ON SUCCESS -- it has no return
+                    # statement -- and RAISES on a genuine miss. Testing its return
+                    # value therefore labels every successful click a failure. I
+                    # shipped exactly that in 47351c4, read the resulting
+                    # "unreachable" on three landed clicks as a bug in Hands, and
+                    # warned the outreach lane about a false negative that does not
+                    # exist. The absence of an exception IS the success signal.
+                    if not calibrated[0]:
+                        h.ensure_focus()
+                        h.calibrate()
+                        calibrated[0] = True
+                    h.click(loc)
+                    note(i, st, "ok", {"matched": m} if m else None)
+                elif do == "clickxy":
+                    # Click a point relative to an anchor element -- for a target in
+                    # a cross-origin iframe (a Turnstile checkbox) that querySelector
+                    # cannot reach. `sel` is the anchor (the iframe), `ox` the x
+                    # offset from its left edge in CSS px, `oyf` the y as a fraction
+                    # of its height. A real XTEST OS click lands in the OOPIF.
+                    if not calibrated[0]:
+                        h.ensure_focus()
+                        h.calibrate()
+                        calibrated[0] = True
+                    # Anchor rect: a selector's rect, or a `rectjs` expression that
+                    # returns [left,top,w,h,dpr] -- for a widget that querySelector
+                    # cannot name directly (e.g. iframe-or-container fallback).
+                    if st.get("rectjs"):
+                        box = h.b.eval(st["rectjs"])
+                        if not box:
+                            note(i, st, "no-element", {"rectjs": True})
                             break
-                        prev = r
-                        time.sleep(0.3)
-                    still = round(time.time() - found_at, 1)
-                # Two numbers, because they are two different facts: how long
-                # the control took to appear, and how long it then went on
-                # moving. Measured on the Console login page, the second is
-                # 7-11s while the first can be 0.3s -- which is exactly the
-                # window the earlier clicks were pressing into.
-                if not note(i, st, "ok" if found else "timeout",
-                            {"waitedSec": round(found_at - t0, 1), "stillSec": still}):
-                    break
-            elif do == "waiturl":
-                # ⛔ WAIT ON THE URL, NOT A FIXED SLEEP OR AN UNMEASURED DOM.
-                # The one place this is the only honest signal: an OAuth
-                # Authorize click lands on a callback ~90s later (the SKILL
-                # measured the console callback at ~90s), over a network-bound
-                # redirect whose timing a fixed `wait` cannot match, onto a page
-                # whose DOM this flow has never seen -- so there is no element to
-                # `waitfor`. location.href reaching the callback IS the landing,
-                # and its query carries the code. Poll it to a deadline.
-                pat, sub = st.get("match"), st.get("contains")
-                rx = re.compile(pat) if pat else None
-                t0 = time.time()
-                dl = t0 + float(st.get("seconds", 120))
-                href = None
-                while time.time() < dl:
-                    cur = b.eval("location.href")
-                    if cur and (rx.search(cur) if rx else (sub in cur if sub else True)):
-                        href = cur
+                    else:
+                        box = h.rect(st["sel"])          # [left, top, w, h, dpr, innerHeight]
+                    px = box[0] + float(st.get("ox", box[2] / 2))
+                    py = box[1] + box[3] * float(st.get("oyf", 0.5))
+                    h.click_point(px, py)
+                    note(i, st, "ok", {"xy": [round(px), round(py)]})
+                elif do == "scroll":
+                    # Human-shaped XTEST scroll: wheel bursts + arrow keys, pauses,
+                    # overshoot-and-back. Positive `notches` scrolls up, negative
+                    # down. The wheel acts on what is under the pointer, so calibrate
+                    # first (scroll parks the pointer over the page).
+                    if not calibrated[0]:
+                        h.ensure_focus()
+                        h.calibrate()
+                        calibrated[0] = True
+                    n = int(st.get("notches", -3))
+                    h.scroll(n)
+                    note(i, st, "ok", {"notches": n})
+                elif do == "drag":
+                    # Press on one element, carry, release on another -- XTEST drag.
+                    # `from`/`to` are locators (a CSS string or a {sel,text} dict).
+                    if not calibrated[0]:
+                        h.ensure_focus()
+                        h.calibrate()
+                        calibrated[0] = True
+                    h.drag(st["from"], st["to"])
+                    note(i, st, "ok", {"from": st["from"], "to": st["to"]})
+                elif do == "type":
+                    # ⛔ A credential passed on the command line is world-readable
+                    # through `ps` for every user on the box, which is why
+                    # realinput.py grew --text-stdin. Here the value comes from the
+                    # environment and never enters argv, the steps file, or the log.
+                    # `from` takes the value a previous read/await stored. A code
+                    # that arrived mid-run is single-use by nature, so it is
+                    # sensitive whether or not the caller says so.
+                    secret = bool(st.get("env")) or bool(st.get("from")) or bool(st.get("sensitive"))
+                    if st.get("env"):
+                        text = os.environ[st["env"]]
+                    elif st.get("from"):
+                        text = reads[st["from"]]
+                    else:
+                        text = st["text"]
+                    # Focus the window so the XTEST keystrokes land, then type.
+                    h.ensure_focus()
+                    if secret:
+                        # ⛔ LEAK GUARD (memo 1166f986, 2026-11-01): a bare type sent
+                        # the eBay password to the Chrome OMNIBOX -> Google search.
+                        # XTEST lands wherever OS focus is, and a `focus` step's
+                        # "ok" does not prove it is the field. So a secret is typed
+                        # only into a NAMED field that (1) is document.activeElement,
+                        # (2) in a document that has OS focus (hasFocus() is false
+                        # while the omnibox holds it), and (3) visibly received a
+                        # harmless canary keystroke, which is then erased. Any miss
+                        # aborts BEFORE a secret character is sent.
+                        # A code read mid-run (`from`) may go to a widget that
+                        # filters keys (split OTP boxes), so it gets the focus
+                        # check without the canary and may omit `sel`; an `env`
+                        # value (a password) must name its field and pass both.
+                        canary = bool(st.get("env"))
+                        s0 = None
+                        if st.get("sel") or st.get("text"):
+                            loc, m = target(st)
+                            chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
+                                   "return {a:document.activeElement===e,f:document.hasFocus(),"
+                                   "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
+                        elif canary:
+                            note(i, st, "refused", {"why": "secret env type needs sel"})
+                            break
+                        else:
+                            chk = ("(()=>{const e=document.activeElement;"
+                                   "return {a:!!e&&(/^(INPUT|TEXTAREA)$/.test(e.tagName)||e.isContentEditable),"
+                                   "f:document.hasFocus(),v:e&&e.value?e.value%s.length:0}})()" % (MASK_JS if st.get("masked") else ""))
+                        s0 = b.eval(chk)
+                        if not s0 or not s0.get("a") or not s0.get("f"):
+                            note(i, st, "not-focused", {"state": s0})
+                            break
+                        if canary:
+                            xdo("key", "--clearmodifiers", "0")
+                            time.sleep(0.25)
+                            s1 = b.eval(chk)
+                            if not s1 or s1.get("v") != s0["v"] + 1:
+                                note(i, st, "canary-missed", {"before": s0, "after": s1})
+                                break
+                            h.press("Backspace")
+                            time.sleep(0.25)
+                            s2 = b.eval(chk)
+                            if not s2 or s2.get("v") != s0["v"] or not s2.get("f"):
+                                note(i, st, "canary-not-cleared", {"state": s2})
+                                break
+                    h.type(text, sensitive=secret)
+                    if secret and canary:
+                        s3 = b.eval(chk)
+                        want_len = len(re.sub(r"[^A-Za-z0-9]", "", text)) if st.get("masked") else len(text)
+                        if not s3 or s3.get("v") != s0["v"] + want_len:
+                            note(i, st, "value-mismatch", {"chars": len(text),
+                                                           "fieldLen": (s3 or {}).get("v")})
+                            break
+                    note(i, st, "ok", {"chars": len(text), "value": "***" if secret else text})
+                elif do == "read":
+                    # ⚠️ textContent, never innerText: innerText needs layout and
+                    # reads 0 on a fully rendered page in a headless window
+                    # (measured 2026-10-25), which looks exactly like a blank page.
+                    loc = target(st)[0] if (st.get("sel") or st.get("text")) else "body"
+                    v = b.eval("(()=>{const e=%s;"
+                               "return e?e.textContent.replace(/\\s+/g,' ').trim():null})()"
+                               % el(loc))
+                    reads[st.get("as", "read%d" % i)] = v
+                    note(i, st, "ok" if v is not None else "missing",
+                         {"chars": len(v) if v else 0})
+                elif do == "press":
+                    # Press a named key, optionally after focusing a selector.
+                    # Submit and checkbox toggle WITHOUT a mouse: the CDP mouse path
+                    # does not actuate controls in this container (measured
+                    # 2026-10-25: hit-testable #signInSubmit / #auth-remember-me did
+                    # not fire on a CDP click), while a key event on the focused
+                    # control does. `ensure_focus` first so the key is not dropped.
+                    h.ensure_focus()
+                    if st.get("sel") or st.get("text"):
+                        loc, m = target(st)
+                        if st.get("text") and m is None:
+                            note(i, st, "no-match", {"text": st.get("text")})
+                            break
+                        if not b.eval("(()=>{const e=%s;if(!e)return false;e.focus();"
+                                      "return document.activeElement===e})()" % el(loc)):
+                            note(i, st, "not-focused", {"key": st.get("key", "Enter")})
+                            break
+                    h.press(st.get("key", "Enter"))
+                    note(i, st, "ok", {"key": st.get("key", "Enter")})
+                elif do == "expect":
+                    # Asserts the page is where the previous step should have put
+                    # it. `value` checks a field actually holds what we typed --
+                    # the check whose absence hid a truncated address for a day.
+                    loc, m = target(st)
+                    # ⚠️ `value` ONLY FOR A CONTROL THAT HAS ONE. Every <button>
+                    # carries value="" as a DOM property, so preferring value
+                    # wherever it is defined read the submit button as "" --
+                    # measured 2026-10-25, three runs out of three, AFTER the
+                    # locator change had made the resolution itself deterministic.
+                    # I had attributed that empty read to the path race; it was
+                    # this. An `expect` with no `value` then passes on "", which
+                    # looks like a verified page and verified nothing.
+                    js = ("(()=>{const e=%s;if(!e)return null;"
+                          "return /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)"
+                          "?e.value:e.textContent.replace(/\\s+/g,' ').trim()})()"
+                          % el(loc))
+                    # env_value keeps the expected value out of the steps file for
+                    # the same reason `type` takes env: an address or secret in a
+                    # file on disk is a copy nobody tracks.
+                    # `from_value` asserts a field holds a value that arrived
+                    # mid-run -- the emailed code. ⛔ IT IS SENSITIVE BY NATURE, so
+                    # the comparison happens here and the value never reaches the
+                    # log: a 6-digit code printed into a step row is a credential
+                    # written to disk by the thing built to avoid that.
+                    secret = bool(st.get("from_value")) or bool(st.get("sensitive"))
+                    if st.get("from_value"):
+                        want = reads[st["from_value"]]
+                    elif st.get("env_value"):
+                        want = os.environ[st["env_value"]]
+                    else:
+                        want = st.get("value")
+
+                    def holds(v):
+                        if want is None:
+                            return v is not None
+                        if st.get("contains"):
+                            return bool(v) and want in v
+                        return v == want
+
+                    # ⛔ POLL, DO NOT SAMPLE ONCE. xdotool returns when it has SENT
+                    # the keystrokes, not when the page has processed them, so a
+                    # read taken straight after `type` can see n-1 characters:
+                    # measured 2026-10-25, "agents2@sack.i" for a 15-character
+                    # address, one run in four. v1's probe made exactly this
+                    # mistake and its "agents2@sac" was read as a site refusal for
+                    # three days -- a one-shot assertion here would have
+                    # reproduced that bug inside the thing built to catch it.
+                    # ⚠️ The deadline is what keeps this an assertion: a value that
+                    # is genuinely wrong still fails, it just takes `seconds` to
+                    # say so.
+                    dl = time.time() + float(st.get("seconds", 8))
+                    while True:
+                        got = b.eval(js)
+                        ok = holds(got)
+                        if ok or time.time() >= dl:
+                            break
+                        time.sleep(float(st.get("poll", 0.4)))
+                    # ⚠️ REPORT WHAT MATCHED, not just what it said. A text-matched
+                    # control can resolve correctly and still read textContent ""
+                    # -- the match may have come from value or aria-label -- and an
+                    # `expect` with no `value` then passes on an empty string,
+                    # which looks like it verified something and did not. The
+                    # resolved tag, label and `disabled` are the evidence, and for
+                    # a submit button they are the thing worth seeing BEFORE a run
+                    # that presses it.
+                    extra = ({"gotChars": len(got) if isinstance(got, str) else None,
+                              "got": "***"} if secret else
+                             {"got": (got[:120] if isinstance(got, str) else got)})
+                    if st.get("text"):
+                        extra["matched"] = m
+                    if not note(i, st, "ok" if ok else "failed", extra):
                         break
-                    time.sleep(float(st.get("poll", 2)))
-                if href is None:
-                    last = b.eval("location.href") or ""
-                    note(i, st, "timeout", {"waitedSec": round(time.time() - t0, 1),
-                                            "last": last.split("?", 1)[0][:120]})
-                    break
-                # ⛔ THE HREF CAN CARRY A SINGLE-USE CREDENTIAL (an OAuth code in
-                # a query param), so it goes straight to a 600 file like `cookie`
-                # and `code` -- never into the logged `reads` or the step row,
-                # which record only the path it reached, never the query.
-                if st.get("write"):
+                elif do == "waitfor":
+                    # ⛔ A FIXED SLEEP IS THE WRONG TOOL ON THESE PAGES. claude.ai
+                    # and platform.claude.com render NOTHING for a long time on a
+                    # cold profile -- readyState stays "interactive" with an empty
+                    # body for up to ~60s, and app.thimble.com's bundle measured
+                    # 122s. A `wait` long enough to be safe is wasted on every
+                    # fast load, and one short enough to be quick fails as a
+                    # selector miss further down. Poll for the element instead.
+                    # A locator, so a flow can wait for the control a person
+                    # reads ("the Continue button") and not only for a CSS shape.
+                    loc = target(st)[0]
+                    t0 = time.time()
+                    dl = t0 + float(st.get("seconds", 60))
+                    found, still = False, None
+                    while time.time() < dl:
+                        if b.eval("!!(%s)" % el(loc)):
+                            found = True
+                            break
+                        time.sleep(float(st.get("poll", 1)))
+                    # ⛔ "IT EXISTS" IS NOT "IT HAS STOPPED MOVING", and the
+                    # difference broke the click twice. `still` waits for the box
+                    # to hold position: on the Console login page the input existed
+                    # at waitedSec 0.0 and the page then shifted it ~44px while the
+                    # hand was travelling, so the press landed below the field.
+                    # Cheap insurance -- two rects, 300ms apart -- and it only
+                    # costs the pages that are actually still settling.
+                    found_at = time.time()
+                    if found and st.get("still"):
+                        prev = None
+                        while time.time() < dl:
+                            r = b.eval("(()=>{const e=%s;if(!e)return null;const r="
+                                       "e.getBoundingClientRect();return [r.left,r.top]})()"
+                                       % el(loc))
+                            if prev and r and abs(r[0] - prev[0]) < 2 and abs(r[1] - prev[1]) < 2:
+                                break
+                            prev = r
+                            time.sleep(0.3)
+                        still = round(time.time() - found_at, 1)
+                    # Two numbers, because they are two different facts: how long
+                    # the control took to appear, and how long it then went on
+                    # moving. Measured on the Console login page, the second is
+                    # 7-11s while the first can be 0.3s -- which is exactly the
+                    # window the earlier clicks were pressing into.
+                    if not note(i, st, "ok" if found else "timeout",
+                                {"waitedSec": round(found_at - t0, 1), "stillSec": still}):
+                        break
+                elif do == "waiturl":
+                    # ⛔ WAIT ON THE URL, NOT A FIXED SLEEP OR AN UNMEASURED DOM.
+                    # The one place this is the only honest signal: an OAuth
+                    # Authorize click lands on a callback ~90s later (the SKILL
+                    # measured the console callback at ~90s), over a network-bound
+                    # redirect whose timing a fixed `wait` cannot match, onto a page
+                    # whose DOM this flow has never seen -- so there is no element to
+                    # `waitfor`. location.href reaching the callback IS the landing,
+                    # and its query carries the code. Poll it to a deadline.
+                    pat, sub = st.get("match"), st.get("contains")
+                    rx = re.compile(pat) if pat else None
+                    t0 = time.time()
+                    dl = t0 + float(st.get("seconds", 120))
+                    href = None
+                    while time.time() < dl:
+                        cur = b.eval("location.href")
+                        if cur and (rx.search(cur) if rx else (sub in cur if sub else True)):
+                            href = cur
+                            break
+                        time.sleep(float(st.get("poll", 2)))
+                    if href is None:
+                        last = b.eval("location.href") or ""
+                        note(i, st, "timeout", {"waitedSec": round(time.time() - t0, 1),
+                                                "last": last.split("?", 1)[0][:120]})
+                        break
+                    # ⛔ THE HREF CAN CARRY A SINGLE-USE CREDENTIAL (an OAuth code in
+                    # a query param), so it goes straight to a 600 file like `cookie`
+                    # and `code` -- never into the logged `reads` or the step row,
+                    # which record only the path it reached, never the query.
+                    if st.get("write"):
+                        dest = pathlib.Path(st["write"])
+                        dest.touch(mode=0o600, exist_ok=True)
+                        os.chmod(dest, 0o600)
+                        dest.write_text(href)
+                    else:
+                        reads[st.get("as", "url%d" % i)] = href
+                    note(i, st, "ok", {"waitedSec": round(time.time() - t0, 1),
+                                       "path": href.split("?", 1)[0][:120],
+                                       "wrote": st.get("write")})
+                elif do == "focus":
+                    # ⭐ A LOGIN FORM DOES NOT NEED A POINTER. `click` aims XTEST at
+                    # a screen coordinate and refuses when calibration says the
+                    # point is off-window -- correct, but it makes filling a field
+                    # depend on window geometry that varies by host (measured
+                    # 2026-10-25 under docker on office: dx came back negative and
+                    # scaled with the probe point, i.e. a devicePixelRatio
+                    # mismatch, so every click refused while the same image clicks
+                    # fine in a pod).
+                    # focus + type keeps what actually matters: the KEYSTROKES are
+                    # still XTEST, still isTrusted, still humanmotion-timed. Only
+                    # the caret placement is scripted, and it is verified below
+                    # rather than assumed.
+                    # ⚠️ MEASURED LIMIT, 2026-10-25: focus alone did NOT make
+                    # typing land under Xvfb. activeElement was the field, the
+                    # pointer was parked inside the window, xdotool reported
+                    # success, and the field stayed empty. The same page typed
+                    # fine once a click had moved the pointer ONTO the field. With
+                    # no WM there is no _NET_ACTIVE_WINDOW (getactivewindow errors
+                    # outright), so treat `focus` as useful for firing a page's
+                    # focus handlers, NOT as a substitute for clicking before you
+                    # type.
+                    loc, m = target(st)
+                    if st.get("text") and m is None:
+                        note(i, st, "no-match", {"text": st.get("text")})
+                        break
+                    h.ensure_focus()
+                    ok = b.eval("(()=>{const e=%s;if(!e)return false;"
+                                "e.focus();return document.activeElement===e})()"
+                                % el(loc))
+                    if not note(i, st, "ok" if ok else "not-focused"):
+                        break
+                elif do == "inbox":
+                    # ⭐ AN INTERACTIVE SESSION ON ONE BROWSER. A signup that meets an
+                    # image challenge, an SMS step or a page nobody has measured
+                    # cannot be written as one step list up front, and splitting it
+                    # into separate runs loses the page (the browser exits between
+                    # runs). So the browser waits here for the orchestrator to drop
+                    # a JSON step list at `path`; the steps run next, followed by
+                    # this inbox again. An empty list `[]` ends the session. The
+                    # file is consumed on read. Steps arriving here are ordinary
+                    # steps -- the same human-mode input and the same read-only
+                    # eval -- so this widens nothing but timing.
+                    path, dl = st["path"], time.time() + float(st.get("seconds", 900))
+                    # What the orchestrator needs to decide the next batch: every
+                    # read so far and the last steps' statuses, beside the inbox.
+                    try:
+                        with open(path + ".state.json", "w") as fh:
+                            json.dump({"reads": reads, "log": log[-12:], "url": b.eval("location.href")}, fh, default=str)
+                    except Exception:
+                        pass
+                    got = None
+                    while time.time() < dl:
+                        try:
+                            t = open(path).read().strip()
+                        except FileNotFoundError:
+                            t = ""
+                        if t:
+                            try:
+                                got = json.loads(t)
+                            except ValueError:
+                                time.sleep(1)   # caught mid-write; read again
+                                continue
+                            os.remove(path)
+                            break
+                        time.sleep(float(st.get("poll", 2)))
+                    if got is None:
+                        note(i, st, "timeout", {"path": path})
+                        break
+                    if not isinstance(got, list):
+                        note(i, st, "bad-inbox", {"type": type(got).__name__})
+                        break
+                    note(i, st, "ok", {"steps": len(got)})
+                    if got:
+                        again = dict(st); again.pop("_from_inbox", None); again["_requeued_inbox"] = True
+                    steps[i + 1:i + 1] = [dict(x, _from_inbox=True) if isinstance(x, dict) else x for x in got] + [again]
+                elif do == "await":
+                    # ⛔ WHY THIS EXISTS AND WHY IT IS NOT TWO RUNS. A magic-link
+                    # login needs a value that arrives by EMAIL, mid-flow. Splitting
+                    # it into two session invocations loses the attempt: the code is
+                    # issued against the sign-in the browser already started, and
+                    # v1's own note records that it "has to be typed back into the
+                    # very tab that asked for it". So the browser stays up and waits
+                    # here while the orchestrator drops the value in a file.
+                    # ⚠️ The value is a single-use credential. Only its length is
+                    # logged, never the value, and it is typed via {"from": ...}
+                    # which forces the sensitive path.
+                    path, dl = st["path"], time.time() + float(st.get("seconds", 300))
+                    val = None
+                    while time.time() < dl:
+                        try:
+                            t = open(path).read().strip()
+                            if t:
+                                val = t
+                                break
+                        except FileNotFoundError:
+                            pass
+                        time.sleep(float(st.get("poll", 2)))
+                    if val is None and st.get("default") is not None:
+                        # ⭐ A DEFAULT TURNS THE WAIT INTO AN OVERRIDE WINDOW rather
+                        # than a dependency. The post-submit page is unmeasured, so
+                        # the flow carries its best guess at the next selector and
+                        # gives the orchestrator a window to replace it from what it
+                        # can see (a screenshot lands while this waits). Without
+                        # this, a login attempt that cost a real single-use link
+                        # would be thrown away because nobody was watching.
+                        val = st["default"]
+                        reads[st.get("as", "await%d" % i)] = val
+                        note(i, st, "default", {"chars": len(val)})
+                        continue
+                    if val is None:
+                        note(i, st, "timeout", {"path": path})
+                        break
+                    reads[st.get("as", "await%d" % i)] = val
+                    note(i, st, "ok", {"chars": len(val)})
+                elif do == "eval":
+                    # ⛔ READ ONLY, AND THAT IS A RULE ABOUT THIS STEP, NOT A
+                    # LIMITATION OF IT. Scripted input is exactly what this worker
+                    # exists not to produce: clicks and keystrokes go through
+                    # Hands (XTEST, isTrusted, humanmotion-timed). An eval that
+                    # sets a value or calls .click() would look like success and
+                    # hand the site the one signal the rest of this file spends
+                    # real effort not to emit.
+                    # It exists because diagnosing a failed click took three runs
+                    # of adding temporary code to this file: "what is actually
+                    # under that point" is a question a flow should be able to ask.
+                    reads[st.get("as", "eval%d" % i)] = v = b.eval(st["js"])
+                    # ⭐ `write` sends the value OUT to the orchestrator mid-run,
+                    # the same way `await` brings one in. That closes the loop: a
+                    # flow can report what it is looking at and be told what to do
+                    # about it, instead of a human reading a screenshot inside a
+                    # 90-second window. ⛔ Never write a credential this way -- the
+                    # share directory is a file on disk.
+                    if st.get("write"):
+                        pathlib.Path(st["write"]).write_text("" if v is None else str(v))
+                    note(i, st, "ok", {"value": (v if isinstance(v, (int, float, bool)) else
+                                                 str(v)[:300] if v is not None else None),
+                                       "wrote": st.get("write")})
+                elif do == "delcookies":
+                    # Delete cookies whose domain contains `domain` (and name
+                    # matches `match`, if given). ⭐ WHY: HTTP 431 (request header
+                    # too large) after a transplant + native re-login stacks two
+                    # cookie sets on one site -- measured on eBay 2026-11-01, every
+                    # www.ebay.com request 431'd. `dry: true` only reports. Logs
+                    # NAMES and value LENGTHS, never values.
+                    dom, pat = st["domain"], st.get("match")
+                    rx = re.compile(pat) if pat else None
+                    hit = [c for c in b.cookies() if dom in (c.get("domain") or "")
+                           and (not rx or rx.search(c.get("name") or ""))]
+                    info = sorted(((c.get("domain") or "") + " " + (c.get("name") or "")
+                                   + " " + str(len(c.get("value") or "")) for c in hit))
+                    if not st.get("dry"):
+                        for c in hit:
+                            b.send("Network.deleteCookies", {"name": c["name"],
+                                   "domain": c.get("domain"), "path": c.get("path") or "/"})
+                    note(i, st, "ok", {"count": len(hit), "bytes": sum(len(c.get("value") or "") + len(c.get("name") or "") for c in hit),
+                                       "dry": bool(st.get("dry")), "cookies": info[:80]})
+                elif do == "cookie":
+                    # ⛔ VALUE STRAIGHT TO DISK, NEVER THROUGH THE LOG. The step
+                    # row carries the name, whether it was found, and the length.
+                    # A sessionKey in a step row would be a credential written into
+                    # a result file by the thing built to hand it over safely.
+                    # ⭐ `match` (a regex on the name) rather than `name`, because
+                    # some apps put identifiers IN the cookie name: Alpaca's are
+                    # CognitoIdentityServiceProvider.<clientId>.<sub>.accessToken,
+                    # so an exact name would hardcode one user's sub into a flow
+                    # and silently miss on every other account.
+                    want, dom, pat = st.get("name"), st.get("domain"), st.get("match")
+                    if not want and not pat:
+                        raise KeyError("name or match")
+                    rx = re.compile(pat) if pat else None
+                    hit = [c for c in b.cookies()
+                           if (c.get("name") == want if want else rx.search(c.get("name") or ""))
+                           and (not dom or dom in (c.get("domain") or ""))]
+                    if not hit:
+                        # NAMES are not credentials, and "no such cookie" is
+                        # useless without them: it cannot distinguish a wrong name
+                        # from a profile with no session from a CDP call that
+                        # returned nothing at all.
+                        seen = sorted({(c.get("domain") or "") + " " + (c.get("name") or "")
+                                       for c in b.cookies()})
+                        note(i, st, "no-cookie", {"name": want, "match": pat, "domain": dom,
+                                                  "present": seen[:40], "total": len(seen)})
+                        break
+                    val = hit[0].get("value") or ""
+                    dest = pathlib.Path(st["write"])
+                    # Mode BEFORE content: a file created 644 and chmod'd after is
+                    # world-readable for the moment in between, and that moment is
+                    # on a host other agents share.
+                    dest.touch(mode=0o600, exist_ok=True)
+                    os.chmod(dest, 0o600)
+                    dest.write_text(val)
+                    # The name REPORTED is the one that matched, not the one
+                    # asked for: with `match` those differ, and the matched name is
+                    # the fact worth having.
+                    note(i, st, "ok", {"name": hit[0].get("name"), "matches": len(hit),
+                                       "chars": len(val), "wrote": str(dest),
+                                       "httpOnly": hit[0].get("httpOnly"),
+                                       "expires": hit[0].get("expires")})
+                elif do == "dumpsession":
+                    # Session transplant OUT of a drover profile (Ben, 2026-11-07: move a session
+                    # between drover, unibrowse and Slipway in any direction). The inverse of
+                    # setcookies + setstorage: every cookie whose domain contains `domain`, plus
+                    # the CURRENT page's localStorage/sessionStorage, written to a 600 file
+                    # (`write`). ⛔ Values go to disk only; the row carries counts and names.
+                    # ⚠️ Storage is per-origin: nav to the site first. `eval` here is a READ.
+                    dom = st.get("domain") or ""
+                    cookies = [c for c in b.cookies() if dom in (c.get("domain") or "")]
+                    raw = b.eval("JSON.stringify({origin:location.origin,"
+                                 "local:Object.assign({},localStorage),session:Object.assign({},sessionStorage)})")
+                    try:
+                        storage = json.loads(raw) if isinstance(raw, str) else (raw or {})
+                    except Exception:
+                        storage = {}
                     dest = pathlib.Path(st["write"])
                     dest.touch(mode=0o600, exist_ok=True)
                     os.chmod(dest, 0o600)
-                    dest.write_text(href)
-                else:
-                    reads[st.get("as", "url%d" % i)] = href
-                note(i, st, "ok", {"waitedSec": round(time.time() - t0, 1),
-                                   "path": href.split("?", 1)[0][:120],
-                                   "wrote": st.get("write")})
-            elif do == "focus":
-                # ⭐ A LOGIN FORM DOES NOT NEED A POINTER. `click` aims XTEST at
-                # a screen coordinate and refuses when calibration says the
-                # point is off-window -- correct, but it makes filling a field
-                # depend on window geometry that varies by host (measured
-                # 2026-10-25 under docker on office: dx came back negative and
-                # scaled with the probe point, i.e. a devicePixelRatio
-                # mismatch, so every click refused while the same image clicks
-                # fine in a pod).
-                # focus + type keeps what actually matters: the KEYSTROKES are
-                # still XTEST, still isTrusted, still humanmotion-timed. Only
-                # the caret placement is scripted, and it is verified below
-                # rather than assumed.
-                # ⚠️ MEASURED LIMIT, 2026-10-25: focus alone did NOT make
-                # typing land under Xvfb. activeElement was the field, the
-                # pointer was parked inside the window, xdotool reported
-                # success, and the field stayed empty. The same page typed
-                # fine once a click had moved the pointer ONTO the field. With
-                # no WM there is no _NET_ACTIVE_WINDOW (getactivewindow errors
-                # outright), so treat `focus` as useful for firing a page's
-                # focus handlers, NOT as a substitute for clicking before you
-                # type.
-                loc, m = target(st)
-                if st.get("text") and m is None:
-                    note(i, st, "no-match", {"text": st.get("text")})
-                    break
-                h.ensure_focus()
-                ok = b.eval("(()=>{const e=%s;if(!e)return false;"
-                            "e.focus();return document.activeElement===e})()"
-                            % el(loc))
-                if not note(i, st, "ok" if ok else "not-focused"):
-                    break
-            elif do == "inbox":
-                # ⭐ AN INTERACTIVE SESSION ON ONE BROWSER. A signup that meets an
-                # image challenge, an SMS step or a page nobody has measured
-                # cannot be written as one step list up front, and splitting it
-                # into separate runs loses the page (the browser exits between
-                # runs). So the browser waits here for the orchestrator to drop
-                # a JSON step list at `path`; the steps run next, followed by
-                # this inbox again. An empty list `[]` ends the session. The
-                # file is consumed on read. Steps arriving here are ordinary
-                # steps -- the same human-mode input and the same read-only
-                # eval -- so this widens nothing but timing.
-                path, dl = st["path"], time.time() + float(st.get("seconds", 900))
-                # What the orchestrator needs to decide the next batch: every
-                # read so far and the last steps' statuses, beside the inbox.
-                try:
-                    with open(path + ".state.json", "w") as fh:
-                        json.dump({"reads": reads, "log": log[-12:], "url": b.eval("location.href")}, fh, default=str)
-                except Exception:
-                    pass
-                got = None
-                while time.time() < dl:
-                    try:
-                        t = open(path).read().strip()
-                    except FileNotFoundError:
-                        t = ""
-                    if t:
-                        try:
-                            got = json.loads(t)
-                        except ValueError:
-                            time.sleep(1)   # caught mid-write; read again
-                            continue
-                        os.remove(path)
+                    dest.write_text(json.dumps({"cookies": cookies, "storage": storage}))
+                    note(i, st, "ok", {"cookies": len(cookies), "storageKeys": len((storage.get("local") or {})) + len((storage.get("session") or {})),
+                                       "names": sorted({c.get("name") or "" for c in cookies})[:40]})
+                elif do == "setcookies":
+                    # ⛔ VALUES NEVER THROUGH THE LOG, SAME RULE AS `cookie`. The
+                    # cookies come from a file (`from`, a 600 file in the mounted
+                    # share dir the orchestrator writes and deletes), so no token
+                    # is ever in steps.json, in argv, or in a result row -- only
+                    # the NAMES set are reported.
+                    # ⭐ WHY A STEP. Transplanting a kept session (Amazon, eBay,
+                    # DoorDash) from a browser that is already logged in is how a
+                    # profile gets warm without re-entering a password or a 2FA
+                    # code. Storage.setCookies is browser-wide and carries httpOnly
+                    # cookies (at-main/x-main/session-token), which document.cookie
+                    # and an eval cannot set -- which is the whole reason a read of
+                    # the auth cookie is useless without this to put it back.
+                    src = pathlib.Path(st["from"])
+                    cks = json.loads(src.read_text())
+                    _ss = {"lax": "Lax", "strict": "Strict", "none": "None",
+                           "no_restriction": "None"}
+                    params = []
+                    for c in cks:
+                        p = {"name": c["name"], "value": c["value"],
+                             "domain": c.get("domain"), "path": c.get("path") or "/"}
+                        if c.get("secure") is not None:
+                            p["secure"] = c["secure"]
+                        if c.get("httpOnly") is not None:
+                            p["httpOnly"] = c["httpOnly"]
+                        ss = (c.get("sameSite") or "").lower()
+                        if ss in _ss:
+                            p["sameSite"] = _ss[ss]
+                        exp = c.get("expires") or c.get("expirationDate")
+                        if exp and exp > 0:
+                            p["expires"] = exp
+                        params.append(p)
+                    b.send("Storage.setCookies", {"cookies": params})
+                    note(i, st, "ok", {"set": len(params),
+                                       "names": sorted({c["name"] for c in cks})})
+                elif do == "setstorage":
+                    # ⛔ VALUES NEVER THROUGH THE LOG, same rule as setcookies. The
+                    # localStorage/sessionStorage entries come from a 600 file
+                    # (`from`) the orchestrator writes and deletes; only the KEY
+                    # names are reported.
+                    # ⭐ WHY A STEP, and why it is NOT the banned `eval`. A modern
+                    # SPA login (Microsoft/MSAL, Google, many OAuth SPAs) keeps its
+                    # real auth tokens in Web Storage, which Storage.setCookies
+                    # cannot carry -- which is why a cookie-only transplant of the
+                    # Azure portal came up signed-out. This is SESSION RESTORE, not
+                    # scripted input: it emits no click, no keystroke, no isTrusted
+                    # event -- the exact parallel of setcookies, and categorically
+                    # unlike the `eval` step the stealth rule forbids.
+                    # ⚠️ Web Storage is PER-ORIGIN, so the flow must already be ON
+                    # the target origin (nav first); a reload after lets the app's
+                    # JS read the seeded tokens at startup.
+                    src = pathlib.Path(st["from"])
+                    data = json.loads(src.read_text())
+                    stores = data if isinstance(data, list) else [data]
+                    total, names = 0, []
+                    for s in stores:
+                        local = s.get("local") or {}
+                        session = s.get("session") or {}
+                        obj = json.dumps({"local": local, "session": session})
+                        js = ("(function(){try{var o=" + obj + ";"
+                              "for(var k in o.local){localStorage.setItem(k,o.local[k]);}"
+                              "for(var k2 in o.session){sessionStorage.setItem(k2,o.session[k2]);}"
+                              "return 'ok';}catch(e){return 'err:'+String(e);}})()")
+                        b.eval(js)
+                        total += len(local) + len(session)
+                        names += list(local.keys()) + list(session.keys())
+                    note(i, st, "ok", {"keys": total, "names": sorted(set(names))[:40]})
+                elif do == "upload":
+                    # Set files on an <input type=file> the way a file chooser does
+                    # (CDP DOM.setFileInputFiles fires input+change itself). There is
+                    # no human-input equivalent: the OS picker is outside the page.
+                    # `path` is inside the container -- put the file in the
+                    # profile's -shots dir and pass /out/<name>.
+                    r = b.send("Runtime.evaluate", {"expression":
+                        "document.querySelector(%s)" % json.dumps(st.get("sel", "input[type=file]"))})
+                    oid = (r.get("result") or {}).get("objectId")
+                    if not oid:
+                        note(i, st, "no-match", {"sel": st.get("sel")})
                         break
-                    time.sleep(float(st.get("poll", 2)))
-                if got is None:
-                    note(i, st, "timeout", {"path": path})
+                    paths = st["path"] if isinstance(st["path"], list) else [st["path"]]
+                    b.send("DOM.setFileInputFiles", {"files": paths, "objectId": oid})
+                    note(i, st, "ok", {"files": paths})
+                elif do == "wait":
+                    time.sleep(float(st.get("seconds", 1)))
+                    note(i, st, "ok")
+                elif do == "shot":
+                    b.shot(st["path"])
+                    note(i, st, "ok")
+                else:
+                    note(i, st, "unknown-step")
                     break
-                if not isinstance(got, list):
-                    note(i, st, "bad-inbox", {"type": type(got).__name__})
-                    break
-                note(i, st, "ok", {"steps": len(got)})
-                if got:
-                    steps[i + 1:i + 1] = got + [dict(st)]
-            elif do == "await":
-                # ⛔ WHY THIS EXISTS AND WHY IT IS NOT TWO RUNS. A magic-link
-                # login needs a value that arrives by EMAIL, mid-flow. Splitting
-                # it into two session invocations loses the attempt: the code is
-                # issued against the sign-in the browser already started, and
-                # v1's own note records that it "has to be typed back into the
-                # very tab that asked for it". So the browser stays up and waits
-                # here while the orchestrator drops the value in a file.
-                # ⚠️ The value is a single-use credential. Only its length is
-                # logged, never the value, and it is typed via {"from": ...}
-                # which forces the sensitive path.
-                path, dl = st["path"], time.time() + float(st.get("seconds", 300))
-                val = None
-                while time.time() < dl:
-                    try:
-                        t = open(path).read().strip()
-                        if t:
-                            val = t
-                            break
-                    except FileNotFoundError:
-                        pass
-                    time.sleep(float(st.get("poll", 2)))
-                if val is None and st.get("default") is not None:
-                    # ⭐ A DEFAULT TURNS THE WAIT INTO AN OVERRIDE WINDOW rather
-                    # than a dependency. The post-submit page is unmeasured, so
-                    # the flow carries its best guess at the next selector and
-                    # gives the orchestrator a window to replace it from what it
-                    # can see (a screenshot lands while this waits). Without
-                    # this, a login attempt that cost a real single-use link
-                    # would be thrown away because nobody was watching.
-                    val = st["default"]
-                    reads[st.get("as", "await%d" % i)] = val
-                    note(i, st, "default", {"chars": len(val)})
+            except KeyError as e:
+                if st.get("optional"):
+                    note(i, st, "skipped", {"field": str(e)})
                     continue
-                if val is None:
-                    note(i, st, "timeout", {"path": path})
-                    break
-                reads[st.get("as", "await%d" % i)] = val
-                note(i, st, "ok", {"chars": len(val)})
-            elif do == "eval":
-                # ⛔ READ ONLY, AND THAT IS A RULE ABOUT THIS STEP, NOT A
-                # LIMITATION OF IT. Scripted input is exactly what this worker
-                # exists not to produce: clicks and keystrokes go through
-                # Hands (XTEST, isTrusted, humanmotion-timed). An eval that
-                # sets a value or calls .click() would look like success and
-                # hand the site the one signal the rest of this file spends
-                # real effort not to emit.
-                # It exists because diagnosing a failed click took three runs
-                # of adding temporary code to this file: "what is actually
-                # under that point" is a question a flow should be able to ask.
-                reads[st.get("as", "eval%d" % i)] = v = b.eval(st["js"])
-                # ⭐ `write` sends the value OUT to the orchestrator mid-run,
-                # the same way `await` brings one in. That closes the loop: a
-                # flow can report what it is looking at and be told what to do
-                # about it, instead of a human reading a screenshot inside a
-                # 90-second window. ⛔ Never write a credential this way -- the
-                # share directory is a file on disk.
-                if st.get("write"):
-                    pathlib.Path(st["write"]).write_text("" if v is None else str(v))
-                note(i, st, "ok", {"value": (v if isinstance(v, (int, float, bool)) else
-                                             str(v)[:300] if v is not None else None),
-                                   "wrote": st.get("write")})
-            elif do == "delcookies":
-                # Delete cookies whose domain contains `domain` (and name
-                # matches `match`, if given). ⭐ WHY: HTTP 431 (request header
-                # too large) after a transplant + native re-login stacks two
-                # cookie sets on one site -- measured on eBay 2026-11-01, every
-                # www.ebay.com request 431'd. `dry: true` only reports. Logs
-                # NAMES and value LENGTHS, never values.
-                dom, pat = st["domain"], st.get("match")
-                rx = re.compile(pat) if pat else None
-                hit = [c for c in b.cookies() if dom in (c.get("domain") or "")
-                       and (not rx or rx.search(c.get("name") or ""))]
-                info = sorted(((c.get("domain") or "") + " " + (c.get("name") or "")
-                               + " " + str(len(c.get("value") or "")) for c in hit))
-                if not st.get("dry"):
-                    for c in hit:
-                        b.send("Network.deleteCookies", {"name": c["name"],
-                               "domain": c.get("domain"), "path": c.get("path") or "/"})
-                note(i, st, "ok", {"count": len(hit), "bytes": sum(len(c.get("value") or "") + len(c.get("name") or "") for c in hit),
-                                   "dry": bool(st.get("dry")), "cookies": info[:80]})
-            elif do == "cookie":
-                # ⛔ VALUE STRAIGHT TO DISK, NEVER THROUGH THE LOG. The step
-                # row carries the name, whether it was found, and the length.
-                # A sessionKey in a step row would be a credential written into
-                # a result file by the thing built to hand it over safely.
-                # ⭐ `match` (a regex on the name) rather than `name`, because
-                # some apps put identifiers IN the cookie name: Alpaca's are
-                # CognitoIdentityServiceProvider.<clientId>.<sub>.accessToken,
-                # so an exact name would hardcode one user's sub into a flow
-                # and silently miss on every other account.
-                want, dom, pat = st.get("name"), st.get("domain"), st.get("match")
-                if not want and not pat:
-                    raise KeyError("name or match")
-                rx = re.compile(pat) if pat else None
-                hit = [c for c in b.cookies()
-                       if (c.get("name") == want if want else rx.search(c.get("name") or ""))
-                       and (not dom or dom in (c.get("domain") or ""))]
-                if not hit:
-                    # NAMES are not credentials, and "no such cookie" is
-                    # useless without them: it cannot distinguish a wrong name
-                    # from a profile with no session from a CDP call that
-                    # returned nothing at all.
-                    seen = sorted({(c.get("domain") or "") + " " + (c.get("name") or "")
-                                   for c in b.cookies()})
-                    note(i, st, "no-cookie", {"name": want, "match": pat, "domain": dom,
-                                              "present": seen[:40], "total": len(seen)})
-                    break
-                val = hit[0].get("value") or ""
-                dest = pathlib.Path(st["write"])
-                # Mode BEFORE content: a file created 644 and chmod'd after is
-                # world-readable for the moment in between, and that moment is
-                # on a host other agents share.
-                dest.touch(mode=0o600, exist_ok=True)
-                os.chmod(dest, 0o600)
-                dest.write_text(val)
-                # The name REPORTED is the one that matched, not the one
-                # asked for: with `match` those differ, and the matched name is
-                # the fact worth having.
-                note(i, st, "ok", {"name": hit[0].get("name"), "matches": len(hit),
-                                   "chars": len(val), "wrote": str(dest),
-                                   "httpOnly": hit[0].get("httpOnly"),
-                                   "expires": hit[0].get("expires")})
-            elif do == "dumpsession":
-                # Session transplant OUT of a drover profile (Ben, 2026-11-07: move a session
-                # between drover, unibrowse and Slipway in any direction). The inverse of
-                # setcookies + setstorage: every cookie whose domain contains `domain`, plus
-                # the CURRENT page's localStorage/sessionStorage, written to a 600 file
-                # (`write`). ⛔ Values go to disk only; the row carries counts and names.
-                # ⚠️ Storage is per-origin: nav to the site first. `eval` here is a READ.
-                dom = st.get("domain") or ""
-                cookies = [c for c in b.cookies() if dom in (c.get("domain") or "")]
-                raw = b.eval("JSON.stringify({origin:location.origin,"
-                             "local:Object.assign({},localStorage),session:Object.assign({},sessionStorage)})")
-                try:
-                    storage = json.loads(raw) if isinstance(raw, str) else (raw or {})
-                except Exception:
-                    storage = {}
-                dest = pathlib.Path(st["write"])
-                dest.touch(mode=0o600, exist_ok=True)
-                os.chmod(dest, 0o600)
-                dest.write_text(json.dumps({"cookies": cookies, "storage": storage}))
-                note(i, st, "ok", {"cookies": len(cookies), "storageKeys": len((storage.get("local") or {})) + len((storage.get("session") or {})),
-                                   "names": sorted({c.get("name") or "" for c in cookies})[:40]})
-            elif do == "setcookies":
-                # ⛔ VALUES NEVER THROUGH THE LOG, SAME RULE AS `cookie`. The
-                # cookies come from a file (`from`, a 600 file in the mounted
-                # share dir the orchestrator writes and deletes), so no token
-                # is ever in steps.json, in argv, or in a result row -- only
-                # the NAMES set are reported.
-                # ⭐ WHY A STEP. Transplanting a kept session (Amazon, eBay,
-                # DoorDash) from a browser that is already logged in is how a
-                # profile gets warm without re-entering a password or a 2FA
-                # code. Storage.setCookies is browser-wide and carries httpOnly
-                # cookies (at-main/x-main/session-token), which document.cookie
-                # and an eval cannot set -- which is the whole reason a read of
-                # the auth cookie is useless without this to put it back.
-                src = pathlib.Path(st["from"])
-                cks = json.loads(src.read_text())
-                _ss = {"lax": "Lax", "strict": "Strict", "none": "None",
-                       "no_restriction": "None"}
-                params = []
-                for c in cks:
-                    p = {"name": c["name"], "value": c["value"],
-                         "domain": c.get("domain"), "path": c.get("path") or "/"}
-                    if c.get("secure") is not None:
-                        p["secure"] = c["secure"]
-                    if c.get("httpOnly") is not None:
-                        p["httpOnly"] = c["httpOnly"]
-                    ss = (c.get("sameSite") or "").lower()
-                    if ss in _ss:
-                        p["sameSite"] = _ss[ss]
-                    exp = c.get("expires") or c.get("expirationDate")
-                    if exp and exp > 0:
-                        p["expires"] = exp
-                    params.append(p)
-                b.send("Storage.setCookies", {"cookies": params})
-                note(i, st, "ok", {"set": len(params),
-                                   "names": sorted({c["name"] for c in cks})})
-            elif do == "setstorage":
-                # ⛔ VALUES NEVER THROUGH THE LOG, same rule as setcookies. The
-                # localStorage/sessionStorage entries come from a 600 file
-                # (`from`) the orchestrator writes and deletes; only the KEY
-                # names are reported.
-                # ⭐ WHY A STEP, and why it is NOT the banned `eval`. A modern
-                # SPA login (Microsoft/MSAL, Google, many OAuth SPAs) keeps its
-                # real auth tokens in Web Storage, which Storage.setCookies
-                # cannot carry -- which is why a cookie-only transplant of the
-                # Azure portal came up signed-out. This is SESSION RESTORE, not
-                # scripted input: it emits no click, no keystroke, no isTrusted
-                # event -- the exact parallel of setcookies, and categorically
-                # unlike the `eval` step the stealth rule forbids.
-                # ⚠️ Web Storage is PER-ORIGIN, so the flow must already be ON
-                # the target origin (nav first); a reload after lets the app's
-                # JS read the seeded tokens at startup.
-                src = pathlib.Path(st["from"])
-                data = json.loads(src.read_text())
-                stores = data if isinstance(data, list) else [data]
-                total, names = 0, []
-                for s in stores:
-                    local = s.get("local") or {}
-                    session = s.get("session") or {}
-                    obj = json.dumps({"local": local, "session": session})
-                    js = ("(function(){try{var o=" + obj + ";"
-                          "for(var k in o.local){localStorage.setItem(k,o.local[k]);}"
-                          "for(var k2 in o.session){sessionStorage.setItem(k2,o.session[k2]);}"
-                          "return 'ok';}catch(e){return 'err:'+String(e);}})()")
-                    b.eval(js)
-                    total += len(local) + len(session)
-                    names += list(local.keys()) + list(session.keys())
-                note(i, st, "ok", {"keys": total, "names": sorted(set(names))[:40]})
-            elif do == "upload":
-                # Set files on an <input type=file> the way a file chooser does
-                # (CDP DOM.setFileInputFiles fires input+change itself). There is
-                # no human-input equivalent: the OS picker is outside the page.
-                # `path` is inside the container -- put the file in the
-                # profile's -shots dir and pass /out/<name>.
-                r = b.send("Runtime.evaluate", {"expression":
-                    "document.querySelector(%s)" % json.dumps(st.get("sel", "input[type=file]"))})
-                oid = (r.get("result") or {}).get("objectId")
-                if not oid:
-                    note(i, st, "no-match", {"sel": st.get("sel")})
-                    break
-                paths = st["path"] if isinstance(st["path"], list) else [st["path"]]
-                b.send("DOM.setFileInputFiles", {"files": paths, "objectId": oid})
-                note(i, st, "ok", {"files": paths})
-            elif do == "wait":
-                time.sleep(float(st.get("seconds", 1)))
-                note(i, st, "ok")
-            elif do == "shot":
-                b.shot(st["path"])
-                note(i, st, "ok")
-            else:
-                note(i, st, "unknown-step")
+                note(i, st, "missing-field", {"field": str(e)})
                 break
-        except KeyError as e:
-            if st.get("optional"):
-                note(i, st, "skipped", {"field": str(e)})
-                continue
-            note(i, st, "missing-field", {"field": str(e)})
+            except Exception as e:
+                # ⭐ `optional` exists for the controls that are there or not there
+                # depending on the profile: a cookie banner, a "you were signed
+                # out" notice, a survey. On a disposable profile the banner is
+                # always present and on a kept one never, and a flow that halts on
+                # its absence is a flow that only works the first time. ⛔ Never
+                # put it on a step whose failure MATTERS -- an optional assertion
+                # is not an assertion.
+                if st.get("optional"):
+                    note(i, st, "skipped", {"error": str(e)[:120]})
+                    continue
+                note(i, st, "error", {"error": str(e)[:160]})
+                break
+        else:
             break
-        except Exception as e:
-            # ⭐ `optional` exists for the controls that are there or not there
-            # depending on the profile: a cookie banner, a "you were signed
-            # out" notice, a survey. On a disposable profile the banner is
-            # always present and on a kept one never, and a flow that halts on
-            # its absence is a flow that only works the first time. ⛔ Never
-            # put it on a step whose failure MATTERS -- an optional assertion
-            # is not an assertion.
-            if st.get("optional"):
-                note(i, st, "skipped", {"error": str(e)[:120]})
-                continue
-            note(i, st, "error", {"error": str(e)[:160]})
-            break
+        nxt = next((k for k in range(i + 1, len(steps)) if steps[k].get("_requeued_inbox")), None)
+        if st.get("_from_inbox") and nxt is not None:
+            note(i, st, "inbox-resume", {"to": nxt})
+            i = nxt - 1
+            continue
+        break
     if shot:
         b.shot(shot)
     # The landing URL, because "did this page sign me out" is answered by where
