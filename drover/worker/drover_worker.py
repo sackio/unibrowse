@@ -771,7 +771,12 @@ class Browser:
 # to some lengths not to be noticeable (no Runtime.enable, isolated worlds) and
 # a bespoke attribute would undo that for the sake of a selector.
 FIND_JS = """(spec=>{
-  const list=[...document.querySelectorAll(spec.sel||'*')], n=spec.nth||0;
+  // Open shadow roots are searched only when the light DOM has no match, so
+  // every existing locator resolves exactly as before (Impact's login form
+  // lives in a shadow root, 2026-11-18).
+  const deep=(r,q,o)=>{for(const e of r.querySelectorAll('*'))if(e.shadowRoot){o.push(...e.shadowRoot.querySelectorAll(q));deep(e.shadowRoot,q,o);}return o;};
+  let list=[...document.querySelectorAll(spec.sel||'*')]; const n=spec.nth||0;
+  if(!list.length&&spec.sel)list=deep(document,spec.sel,[]);
   const sized=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;};
   if(!spec.text){ const v=list.filter(sized); return (v.length?v:list)[n]||null; }
   // ⚠️ textContent is the fallback, not the other way round: innerText needs
@@ -1765,7 +1770,7 @@ def job_session(b, url, steps, out, shot):
                         if st.get("sel") or st.get("text"):
                             loc, m = target(st)
                             chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
-                                   "return {a:document.activeElement===e,f:document.hasFocus(),"
+                                   "return {a:(a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e,f:document.hasFocus(),"
                                    "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
                         elif canary:
                             note(i, st, "refused", {"why": "secret env type needs sel"})
@@ -1828,7 +1833,7 @@ def job_session(b, url, steps, out, shot):
                             note(i, st, "no-match", {"text": st.get("text")})
                             break
                         if not b.eval("(()=>{const e=%s;if(!e)return false;e.focus();"
-                                      "return document.activeElement===e})()" % el(loc)):
+                                      "return (a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e})()" % el(loc)):
                             note(i, st, "not-focused", {"key": st.get("key", "Enter")})
                             break
                         # Same probe as a secret type: an Enter that lands in the
@@ -2024,7 +2029,7 @@ def job_session(b, url, steps, out, shot):
                         break
                     h.ensure_focus()
                     ok = b.eval("(()=>{const e=%s;if(!e)return false;"
-                                "e.focus();return document.activeElement===e})()"
+                                "e.focus();return (a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e})()"
                                 % el(loc))
                     if not note(i, st, "ok" if ok else "not-focused"):
                         break
@@ -2302,6 +2307,15 @@ def job_session(b, url, steps, out, shot):
                 elif do == "wait":
                     time.sleep(float(st.get("seconds", 1)))
                     note(i, st, "ok")
+                elif do == "front":
+                    # A target=_blank / window.open (CJ "Apply to Program")
+                    # opens a tab in FRONT; XTEST input then lands there while
+                    # every read and shot still comes from our tab, so clicks
+                    # "succeed" and nothing changes. Close strays, re-activate
+                    # ours, recalibrate. The closed URLs are logged.
+                    closed = b.front()
+                    calibrated[0] = False
+                    note(i, st, "ok", {"closed": closed})
                 elif do == "shot":
                     b.shot(st["path"])
                     note(i, st, "ok")
