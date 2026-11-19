@@ -108,5 +108,10 @@
   "site": "state bid readers WI for apis.bids-states-d (Ben business/ar7, 11-15)",
   "egress": "us-vpn",
   "egress_alt": "house"
+ },
+ "planetbids-pushbuild": {
+  "kind": "service",
+  "site": "PlanetBids vendor portal, Pushbuild LLC bids@pushbuild.com (thread-freelance-4 WVWD bid 11-19, Ben #freelance-bids 08:42)",
+  "egress": "house"
  }
 }
