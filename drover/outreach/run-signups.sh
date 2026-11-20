@@ -80,7 +80,12 @@ for r in rows:
     if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
 for b, _ in out: n[b] = n.get(b, 0) + 1
-out.sort(key=lambda x: -random.random() ** (n[x[0]] / W[x[0]]))
+# STRICT BRAND ORDER (Ben #business-outreach 2026-11-20 09:37, via business-2 09:44): tangible goods first,
+# Trip at Hand last. Replaces the weighted shuffle above: each brand in data/drover-signups.tsv file order,
+# and a later brand is reached only when every earlier brand has no pickable row. Lower brands (re, jf) can
+# now starve by design. sh stays out (W, Ben 11-04).
+ORDER = ["toy", "ink", "ots", "pb", "re", "jf"]
+out.sort(key=lambda x: ORDER.index(x[0]) if x[0] in ORDER else len(ORDER))
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
 EOF
