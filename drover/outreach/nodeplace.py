@@ -9,9 +9,11 @@ outreach-job.yaml records the in-flight row as may-have-sent and the rest are pi
 import os, re, sys
 node = os.environ["NODE"]
 y = sys.stdin.read()
+# server7 is not a qf-shard node: the toleration there is refused by lab-qfshard-guard (11-20 17:52).
+tol = "" if node == "server7" else ("\n      tolerations:\n"
+       "        - {key: qf-shard, operator: Equal, value: reserved, effect: NoSchedule}")
 y, n = re.subn(r"nodeSelector: \{workload-tier: batch-cpu\}",
-               "nodeSelector: {kubernetes.io/hostname: %s}\n      tolerations:\n"
-               "        - {key: qf-shard, operator: Equal, value: reserved, effect: NoSchedule}" % node, y)
+               "nodeSelector: {kubernetes.io/hostname: %s}%s" % (node, tol), y)
 assert n == 1, "nodeSelector not found"
 # cluster 11-20 17:44 (via business): server7 takes 3 pods when pinned here; lift the yaml's NotIn [server7].
 if node == "server7":
