@@ -45,13 +45,8 @@ spec:
       # Never share a host with quantum-feed's qf-surface: together they saturated
       # worker45's disk (io full avg60 61%; cluster seat 2026-11-11).
       affinity:
-        # Off server7: its room goes to replay/quantum-engine at higher priority, so a
-        # drover-batch pod there is preempted and its start wasted (cluster seat 2026-11-16).
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              - matchExpressions:
-                  - {key: kubernetes.io/hostname, operator: NotIn, values: [server7]}
+        # server7 allowed again (cluster seat 2026-11-20): the 11-16 exclusion was for drover-batch (90)
+        # pods preempted there; outreach now runs at business-outreach (410), above replay/quantum-engine.
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector: {matchLabels: {app: qf-surface}}
