@@ -200,6 +200,31 @@ DISMISS_CONSENT = r"""(() => {
 # shadow root -- which a light-DOM close-button search could never do. Finally
 # it releases any scroll lock the popup set on the page. Returns a comma list of
 # what it hid (for the log), or "" if the field's centre was already clear.
+# A modal that locks the page's scroll while the target sits off screen below it: a
+# Wix lightbox opened by the scroll itself, a cookie wall, an age gate. DISMISS_OVERLAY
+# asks elementFromPoint at the target's centre, which is off screen here, so it finds
+# nothing (signup lane 11-20: ~1,900 "could not scroll [email|submit] into view", most
+# on Wix footers). Hide every fixed layer covering >25% of the viewport that does not
+# hold the target, and lift an overflow:hidden scroll lock on html/body.
+DISMISS_MODAL = r"""((sel) => {
+  const t = document.querySelector(sel); if (!t) return '';
+  const hid = [], va = innerWidth * innerHeight;
+  for (const e of document.querySelectorAll('body *')) {
+    const c = getComputedStyle(e);
+    if (c.position !== 'fixed' || c.display === 'none' || e.contains(t)) continue;
+    const r = e.getBoundingClientRect();
+    const a = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    if (a < va * 0.25 && !e.matches('[role=dialog],[aria-modal=true]')) continue;
+    e.style.setProperty('display', 'none', 'important');
+    hid.push((e.tagName.toLowerCase() + (e.id ? '#' + e.id : '')).slice(0, 40));
+    if (hid.length >= 6) break;
+  }
+  for (const e of [document.documentElement, document.body])
+    if (/hidden|clip/.test(getComputedStyle(e).overflowY)) { e.style.setProperty('overflow', 'auto', 'important'); hid.push(e.tagName.toLowerCase() + ':unlock'); }
+  return hid.join(',');
+})"""
+
+
 DISMISS_OVERLAY = r"""((sel) => {
   const t = document.querySelector(sel);
   if (!t) return "";
@@ -773,9 +798,10 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 # A newsletter popup landed on the footer form after discovery;
                 # hide it and try once more (memo eaf5c323). Only for a
                 # reach/landing failure -- anything else is a real error.
-                if "covered by" not in str(e) and "pointer would not land" not in str(e):
+                if "covered by" not in str(e) and "pointer would not land" not in str(e) and "could not scroll" not in str(e):
                     raise
-                hid = b.eval(DISMISS_OVERLAY + f"({json.dumps(sel)})")
+                hid = "" if "could not scroll" in str(e) else b.eval(DISMISS_OVERLAY + f"({json.dumps(sel)})")
+                hid = hid or b.eval(DISMISS_MODAL + f"({json.dumps(sel)})")
                 if not hid:
                     raise
                 time.sleep(random.uniform(0.4, 0.9))
@@ -983,9 +1009,10 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         # landed, so the button was NOT pressed -- dismiss the coverer and retry
         # once sends nothing new. Any OTHER RuntimeError is a real block.
         sub_sel = "[data-ub-f='submit']"
-        if "covered by" not in str(e) and "pointer would not land" not in str(e):
+        if "covered by" not in str(e) and "pointer would not land" not in str(e) and "could not scroll" not in str(e):
             return done("blocked", f"{kind}: submit control unreachable — {e}")
-        hid = b.eval(DISMISS_OVERLAY + f"({json.dumps(sub_sel)})")
+        hid = "" if "could not scroll" in str(e) else b.eval(DISMISS_OVERLAY + f"({json.dumps(sub_sel)})")
+        hid = hid or b.eval(DISMISS_MODAL + f"({json.dumps(sub_sel)})")
         if not hid:
             return done("blocked", f"{kind}: submit control unreachable — {e}")
         time.sleep(random.uniform(0.4, 0.9))

@@ -1061,15 +1061,22 @@ class Hands:
         """Last resort for reach(): scrollIntoView the element (which also
         scrolls every scrollable ancestor, unlike a page wheel), then accept
         it if it is now on screen. Returns a rect or None."""
-        self.b.eval("(() => { const e = " + el(selector) + ";"
-                    " if (e) e.scrollIntoView({block:'center', inline:'center'}); })()")
-        time.sleep(0.4)
-        try:
-            left, top, w, h, dpr, vh = self.rect(selector)
-        except RuntimeError:
-            return None
-        if top >= 0 and top + h <= vh and w >= 10 and h >= 10:
-            return left, top, w, h, dpr
+        # scrollIntoView does not move Wix pages (footer signup fields 3-4k px down:
+        # 4 of 12 sampled 11-20 stayed put), so scroll the document itself too, and
+        # re-measure: lazy images above the field keep pushing it down as they load.
+        for i in range(3):
+            self.b.eval("(() => { const e = " + el(selector) + "; if (!e) return;"
+                        + (" e.scrollIntoView({block:'center', inline:'center'});" if i == 0 else "")
+                        + " const r = e.getBoundingClientRect(), d = r.top + r.height / 2 - innerHeight / 2;"
+                        " if (Math.abs(d) > 4) { window.scrollBy(0, d); const s = document.scrollingElement;"
+                        " if (s && Math.abs(e.getBoundingClientRect().top + r.height / 2 - innerHeight / 2) > 4) s.scrollTop += d; } })()")
+            time.sleep(0.6)
+            try:
+                left, top, w, h, dpr, vh = self.rect(selector)
+            except RuntimeError:
+                return None
+            if top >= 0 and top + h <= vh and w >= 10 and h >= 10:
+                return left, top, w, h, dpr
         return None
 
     def scroll(self, notches):
