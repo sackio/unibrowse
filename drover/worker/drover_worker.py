@@ -559,7 +559,11 @@ class Browser:
             p, rid = msg.get("params") or {}, (msg.get("params") or {}).get("requestId")
             if m == "Network.requestWillBeSent":
                 rq = p.get("request") or {}
-                if rq.get("method", "GET") != "GET":
+                # A GET that carries an email address in its query is a submit too:
+                # Mailchimp's JSONP subscribe (post-json?EMAIL=a%40b) and method=get
+                # forms (signup lane 11-20: 17 of 40 sampled no-request sites).
+                u = rq.get("url", "")
+                if rq.get("method", "GET") != "GET" or ("?" in u and ("%40" in u.split("?", 1)[1] or "@" in u.split("?", 1)[1])):
                     self.net[rid] = {"method": rq.get("method"), "url": rq.get("url", ""),
                                      "type": p.get("type", ""), "status": None, "failed": None, "mime": ""}
             elif rid in self.net:

@@ -42,7 +42,7 @@ NET_IGNORE = re.compile(
     r"|matomo|piwik|plausible|fullstory|amplitude|heap(analytics)?\.|bugsnag|datadoghq|/wp-json/wp-statistics"
     r"|frontend_log|/rum\b|/beacon|/ping\b|/track\b|/events?\b", re.I)
 NET_REFUSAL = re.compile(r'"(success|ok)"\s*:\s*false|"status"\s*:\s*"(error|fail|mail_failed|validation_failed|spam)"'
-                         r'|"errors?"\s*:\s*(\{\s*"|\[\s*["{]|"[^"])|invalid|captcha|spam|required', re.I)
+                         r'|"result"\s*:\s*"error"|"errors?"\s*:\s*(\{\s*"|\[\s*["{]|"[^"])|invalid|captcha|spam|required', re.I)
 
 
 def net_grade(b):
@@ -63,7 +63,7 @@ def net_grade(b):
     for rid, q in posts:
         st = q.get("status")
         if st and st < 400:
-            body = b.net_body(rid) if q.get("type") in ("XHR", "Fetch") else ""
+            body = b.net_body(rid) if q.get("type") in ("XHR", "Fetch", "Script") else ""
             if body and NET_REFUSAL.search(body):
                 return ("blocked", f"net:{q['method']} {st} {host(q)} refused: {body[:120]!r}")
             return ("submitted", f"net:{q['method']} {st} {host(q)}")
@@ -964,6 +964,11 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     sub = {"ok": True, "label": found.get("label", "")} if signup else json.loads(b.eval(SUBMIT_CONTACT) or "{}")
     if not sub.get("ok"):
         return done("blocked", f"{kind}: no submit control found")
+    # A form with target=_blank (Mailchimp's embed code) posts into a NEW tab, which the
+    # network watch never sees, so every such press graded net:no-request (signup lane
+    # 11-20: 23 of 40 sampled no-request sites). Submit in this tab instead.
+    b.eval("(() => { const f = document.querySelector(\"[data-ub-f='submit']\")?.closest('form');"
+           " if (f && f.target && !/^_(self|top|parent)$/i.test(f.target)) f.target = '_self'; })()")
     if getattr(b, "net", None) is not None:
         b.net.clear()                               # grade only what the press sends
     try:
