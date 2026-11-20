@@ -14,6 +14,9 @@ import json, os, re, sys, time
 
 F = "/mnt/nas/data/code/business/outreach/data/captcha-skipped.keys"
 CAP = "spend cap reached"
+# Ben #business-outreach 2026-11-20 10:14 (via business-2): no more paid solving; the human-mode checkbox
+# press stays, and a captcha it could not clear is SKIPPED for a later retry, not counted blocked.
+CAP_RE = re.compile(r"spend cap reached|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,40}: (?:no token and nothing solved|challenge served)")
 
 
 def keys():
@@ -33,7 +36,7 @@ def main(mode, *a):
     if mode == "filter":
         have, new = keys(), []
         for line in sys.stdin:
-            k = CAP in line and key_of(line)
+            k = bool(CAP_RE.search(line)) and key_of(line)
             if not k:
                 sys.stdout.write(line)
             elif k not in have:
