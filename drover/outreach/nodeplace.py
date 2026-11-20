@@ -13,4 +13,8 @@ y, n = re.subn(r"nodeSelector: \{workload-tier: batch-cpu\}",
                "nodeSelector: {kubernetes.io/hostname: %s}\n      tolerations:\n"
                "        - {key: qf-shard, operator: Equal, value: reserved, effect: NoSchedule}" % node, y)
 assert n == 1, "nodeSelector not found"
+# cluster 11-20 17:44 (via business): server7 takes 3 pods when pinned here; lift the yaml's NotIn [server7].
+if node == "server7":
+    y, m = re.subn(r"operator: NotIn, values: \[server7\]", "operator: NotIn, values: [none]", y)
+    assert m == 1, "server7 exclusion not found"
 sys.stdout.write(y)
