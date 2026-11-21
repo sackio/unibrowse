@@ -19,6 +19,14 @@ to stop.
 | 2 | **Pushbuild Connect, human mode** | Ben's real MacBook or office desktop, driven by `unibrowse`. On office it goes through AT-SPI, never coordinate clicks. | Only after drover failed. **DM `unibrowse`**: it does the step here and then fixes drover so the next run does not need it. |
 | 3 | **Slipway** | Ben's phone browser. He does one step and taps ✓ Done. Skill: `slipway-handoff`. | Only when the step truly needs Ben's hands: his own sign-in, a 2FA tap, a captcha that will not relay. One hand-off, never a pile of them. |
 
+**Have a unibrowse macro for the site? Run its human-mode twin on drover first:**
+`/mnt/nas/data/code/drover/drover/flows/humanize.py run <macro> --profile <p> --seat <you>`
+(`humanize.py show <macro>` first). Every stored macro is converted: reads stay programmatic,
+writes become real input. Status `clean` runs as-is; `review` runs but check it; `partial` /
+`failed` has a write with no human equivalent and is refused without `--force` — report it to
+`unibrowse` instead of forcing it. Ben, #unibrowse 2026-11-21: any macro that runs on unibrowse
+should run in human mode on drover.
+
 **The unibrowse MCP (`browser_*` tools)** drives Ben's own Chrome and MacBook when he is at them,
 plus the macro library. Its container sidecars (`browser_launch_isolated_chrome`) are being phased
 out in favour of drover. Until then they are for logged-out reading only, never for an account.
