@@ -80,12 +80,24 @@ for r in rows:
     if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
 for b, _ in out: n[b] = n.get(b, 0) + 1
-# STRICT BRAND ORDER (Ben #business-outreach 2026-11-20 09:37, via business-2 09:44): tangible goods first,
-# Trip at Hand last. Replaces the weighted shuffle above: each brand in data/drover-signups.tsv file order,
-# and a later brand is reached only when every earlier brand has no pickable row. Lower brands (re, jf) can
-# now starve by design. sh stays out (W, Ben 11-04).
-ORDER = ["toy", "ifta", "ots", "ink", "pb", "re", "jf"]  # reordered Ben #business-outreach 11-20 10:03
-out.sort(key=lambda x: ORDER.index(x[0]) if x[0] in ORDER else len(ORDER))
+# WEIGHTED MIX (business-2 11-21 18:01, replaces the strict order: 11-21 signups were all toy, 6,490, because
+# strict order never reached the others). A smooth weighted round-robin over each brand's rows in file order,
+# so every first-N pick is ~toy 50%, ink/pb/ots/jf/re 10% each. ifta (8 rows) still goes first. A brand
+# that runs dry drops out and the rest share its slots.
+MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 1, "jf": 1, "re": 1}
+by = {}
+for x in out: by.setdefault(x[0], []).append(x)
+head = by.pop("ifta", [])
+cur = {b: 0.0 for b in by if b in MIX}
+pos = {b: 0 for b in cur}
+mixed = []
+while cur:
+    tot = sum(MIX[b] for b in cur)
+    for b in cur: cur[b] += MIX[b]
+    b = max(cur, key=cur.get); cur[b] -= tot
+    mixed.append(by[b][pos[b]]); pos[b] += 1
+    if pos[b] >= len(by[b]): del cur[b]
+out = head + mixed + [x for b, l in by.items() if b not in MIX for x in l]
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
 EOF
