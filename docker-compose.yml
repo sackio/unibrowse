@@ -203,6 +203,7 @@ services:
     extra_hosts:
       # Shopify admin frames our apps; LNA blocks a LAN address, so resolve to the public IP (thread-freelance-12 2026-11-21)
       - "shopapp.pushbuild.com:74.104.230.49"
+      - "landedapp.pushbuild.com:74.104.230.49"
     # ⛔ LOAD-BEARING, not cosmetic. runStartupCleanup in chromium-host/server.js
     # tells its own stale SingletonLock from another container's LIVE one by the
     # hostname inside the lock's symlink target. Docker defaults this to the
