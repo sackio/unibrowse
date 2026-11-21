@@ -453,6 +453,28 @@ NOT_CONTACT = r"""(() => {
   return m ? 'submit: ' + m[0] : '';
 })()"""
 
+# The discovered form is a quote/booking intake (business-2 11-21: an r75 pitch to
+# splashpaintingwi.com became a customer job in their DripJobs CRM, which asked "Sam"
+# to book a site visit). Checked on the page, every lane: only 111 of 29,641 pb rows
+# had such a URL. Same scope as NOT_CONTACT. Returns the reason, or "".
+QUOTE_FORM = r"""(() => {
+  const e = document.querySelector("[data-ub-f='email']") || document.querySelector("[data-ub-f='message']");
+  const f = (e && (e.closest('form') || e.parentElement.closest('div,section'))) || document.body;
+  const q = /\b(quotes?|estimates?|appointments?|bookings?|schedul\w*|service needed|project address|budget)\b/i;
+  let n = f;
+  for (let k = 0; n && k < 2; k++, n = n.parentElement) {
+    const h = [...n.querySelectorAll('h1,h2,h3,h4,legend')].map(x => x.innerText).join(' | ');
+    if (q.test(h)) return 'heading: ' + h.match(q)[0];
+  }
+  const sub = [...f.querySelectorAll('button,input[type=submit]')].map(x => (x.innerText || x.value || '').trim()).join(' | ');
+  if (q.test(sub)) return 'submit: ' + sub.match(q)[0];
+  for (const i of f.querySelectorAll('input,select,textarea')) {
+    const l = [i.labels ? [...i.labels].map(x => x.innerText).join(' ') : '', i.placeholder, i.getAttribute('aria-label'), i.name, i.id].join(' ');
+    if (q.test(l)) return 'field: ' + l.match(q)[0];
+  }
+  return '';
+})()"""
+
 
 # ⛔ The v1 source's SUBMIT_RECT (cfg["SUBMIT_RECT"]) searches the WHOLE document
 # for a send/submit/contact button, with a bare `cands[0]` fallback. On a town
@@ -748,6 +770,12 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             why = ""
         if why:
             return done("not-contact-form", why)
+    try:
+        why = b.eval(QUOTE_FORM)
+    except Exception:
+        why = ""
+    if why:
+        return done("skip-quoteform", why)
     town = row.get("town") or row["address"].split("@")[0]
     # A row may carry its own subject and message (per-recipient text, e.g. the
     # ca-up lane); "\n" in the TSV cell is a newline.
