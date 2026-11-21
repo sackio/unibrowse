@@ -485,7 +485,8 @@ class Browser:
         opened = []
         try:
             for t in self.cdp.call("Target.getTargets")["targetInfos"]:
-                if t["type"] == "page" and t["targetId"] != getattr(self, "target_id", None):
+                if t["type"] == "page" and t["targetId"] != getattr(self, "target_id", None) \
+                        and t["targetId"] not in getattr(self, "keep", ()):
                     opened.append(t.get("url", ""))
                     self.cdp.call("Target.closeTarget", {"targetId": t["targetId"]})
             if getattr(self, "target_id", None):
@@ -563,7 +564,9 @@ class Browser:
                 # Mailchimp's JSONP subscribe (post-json?EMAIL=a%40b) and method=get
                 # forms (signup lane 11-20: 17 of 40 sampled no-request sites).
                 u = rq.get("url", "")
-                if rq.get("method", "GET") != "GET" or ("?" in u and ("%40" in u.split("?", 1)[1] or "@" in u.split("?", 1)[1])):
+                nm = getattr(self, "net_match", None)
+                if rq.get("method", "GET") != "GET" or ("?" in u and ("%40" in u.split("?", 1)[1] or "@" in u.split("?", 1)[1])) \
+                        or (nm and nm in u):
                     self.net[rid] = {"method": rq.get("method"), "url": rq.get("url", ""),
                                      "type": p.get("type", ""), "status": None, "failed": None, "mime": ""}
             elif rid in self.net:
@@ -2663,6 +2666,33 @@ def job_serve(b, port, outdir):
             return {"frames": b.eval("[...document.querySelectorAll('iframe')].map(f => f.src).filter(Boolean)")}
         if op == "eval":
             return {"value": b.eval(c["expr"])}
+        # A page that opens a popup it waits on (OAuth "Connect") needs BOTH tabs
+        # alive: front() would close the popup on the next act. `tabs` lists the
+        # page targets; `adopt` {url: substring} drives one from then on and keeps
+        # the previous tab open (thread-unibrowse-2 2026-11-21, OpenAI MCP Connect).
+        # net_on {match}: record every request whose url contains `match` (GETs
+        # too, e.g. a status poll); net_dump returns them with body heads.
+        if op == "net_on":
+            b.net_watch(); b.net_match = c.get("match") or None
+            return {"on": b.net is not None}
+        if op == "net_dump":
+            return {"requests": [dict(v, body=b.net_body(k, c.get("limit", 800)) if v.get("status") else "")
+                                 for k, v in list((b.net or {}).items())]}
+        if op == "tabs":
+            return {"tabs": [{"id": t["targetId"][:8], "url": t.get("url", "")[:120], "current": t["targetId"] == b.target_id}
+                             for t in b.cdp.call("Target.getTargets")["targetInfos"] if t["type"] == "page"]}
+        if op == "adopt":
+            ts = [t for t in b.cdp.call("Target.getTargets")["targetInfos"] if t["type"] == "page"
+                  and (c.get("url", "") in t.get("url", "") or t["targetId"].startswith(c.get("id", "\0")))]
+            if not ts:
+                return {"error": "no such tab"}
+            b.keep = set(getattr(b, "keep", ())) | {b.target_id}
+            t = ts[-1]
+            b.session = b.cdp.call("Target.attachToTarget", {"targetId": t["targetId"], "flatten": True})["sessionId"]
+            b.target_id = t["targetId"]
+            b.keep.discard(t["targetId"])
+            b.cdp.call("Target.activateTarget", {"targetId": t["targetId"]})
+            return {"url": b.eval("location.href")[:120]}
         if op == "click":
             ready(); hands.click(c["sel"]); time.sleep(c.get("after", 0.8))
             return {"url": b.eval("location.href")}
