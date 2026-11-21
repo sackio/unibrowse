@@ -456,7 +456,7 @@ services:
   # A container's environment is readable by `docker inspect`, by `docker exec
   # env`, and in /proc by every user on the host — i.e. by every agent seat on
   # server3. They live in ONE mode-600 file on server3:
-  #       /home/ben/.secrets/unibrowse-warm.env     (host-local, NOT the NAS)
+  #       /mnt/nas/data/.secrets/unibrowse-warm.env (NAS vault, moved 2026-11-21)
   # read host-side by scripts/warmlogin.sh, which pipes each value over STDIN
   # into `osdrive.sh type-secret` so it never appears in argv either.
   # Template, names only: scripts/warmlogin.env.example

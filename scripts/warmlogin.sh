@@ -28,7 +28,7 @@
 # reduction, not privacy — see the note in docker-compose.yml's `warm` service.
 set -euo pipefail
 
-ENVFILE="${WARM_ENV_FILE:-/home/ben/.secrets/unibrowse-warm.env}"
+ENVFILE="${WARM_ENV_FILE:-/mnt/nas/data/.secrets/unibrowse-warm.env}"
 CONTAINER="${WARM_CONTAINER:-unibrowse-warm}"
 PROFILE="${WARM_PROFILE:-warm-shopping}"
 DISP="${WARM_DISPLAY:-:98}"
