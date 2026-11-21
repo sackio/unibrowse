@@ -55,7 +55,7 @@ import random
 # against pb's tens of thousands drew ~0 picks (business-2 11-06: ink 0 signups in 24h). Each row
 # gets W[brand]/pickable_rows(brand), so a brand's rows together weigh W[brand]; rows lane.py has
 # already done are dropped first so they do not dilute the count.
-W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5, "toy": 1.0}  # toy: Things of You (business-2 11-18)
+W = {"pb": 4.0, "jf": 2.0, "ots": 1.5, "re": 0.5, "ink": 0.5, "toy": 1.0, "ifta": 1.0}  # toy: Things of You (business-2 11-18); ifta: IFTA free beta newsletters (business-2 11-21, Ben #business-outreach 10:07)
 O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
@@ -84,7 +84,7 @@ for b, _ in out: n[b] = n.get(b, 0) + 1
 # Trip at Hand last. Replaces the weighted shuffle above: each brand in data/drover-signups.tsv file order,
 # and a later brand is reached only when every earlier brand has no pickable row. Lower brands (re, jf) can
 # now starve by design. sh stays out (W, Ben 11-04).
-ORDER = ["toy", "ots", "ink", "pb", "re", "jf"]  # reordered Ben #business-outreach 11-20 10:03
+ORDER = ["toy", "ifta", "ots", "ink", "pb", "re", "jf"]  # reordered Ben #business-outreach 11-20 10:03
 out.sort(key=lambda x: ORDER.index(x[0]) if x[0] in ORDER else len(ORDER))
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
