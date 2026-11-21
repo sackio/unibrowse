@@ -57,6 +57,13 @@ lane failed: <site + URL> · lane <drover|connect|sidecar> · profile <name> · 
 error/observed: <exact text, or what rendered> · screenshot: <path if any> · need: <what you were trying to finish>
 ```
 
+⛔ **Any captcha or bot check drover triggers is a lane failure — report it, even if you got
+past it.** That covers a visible challenge, a reCAPTCHA v3 rejection ("unable to verify that you are
+not a robot"), a Turnstile that never clears, a Cloudflare/DataDome/Akamai wall, and a step you then
+solved yourself or sent to Slipway. Add `captcha: <kind, as shown>` to the line. Ben, #unibrowse
+2026-11-21: drover should not be triggering captchas, and unibrowse fixes the check so drover passes.
+"It cannot be relayed" (reCAPTCHA v3) is a reason to report it, not a reason to drop it silently.
+
 unibrowse finishes the step for you on the next lane, then closes the drover gap: a fix in
 drover, a profile, or a measured note on why the site cannot be automated. Ben, #unibrowse
 2026-11-17: *"I want to understand anytime that drover does not work but human mode with

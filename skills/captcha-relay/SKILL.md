@@ -94,7 +94,7 @@ quick tap will not do it.
 
 | wall | why the relay cannot help |
 |---|---|
-| **reCAPTCHA v3** | a background score. There is no challenge to press, for anyone. |
+| **reCAPTCHA v3** | a background score. There is no challenge to press, for anyone. ⛔ If it rejected **drover**, DM `unibrowse` (skill `browser-lanes`): a low score in drover is a drover gap unibrowse fixes. |
 | **Turnstile that issues NO token** | the widget never renders — empty `cf-turnstile-response`, and the challenge frame re-requests `.../auto_timeout/normal`. Nothing exists to hand over. Memo `398759b7`. |
 | **A session already flagged** on IP reputation or mouse history | solving one challenge does not clear the assessment. |
 

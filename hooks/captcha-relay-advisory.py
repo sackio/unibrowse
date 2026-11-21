@@ -99,6 +99,8 @@ mousedown/mouseup/click, and typed text read back verbatim.
 
 ⛔ WHAT GENUINELY CANNOT BE SOLVED — recognise these and STOP, do not relay them either:
   · reCAPTCHA v3 — a background score. There is nothing to press, by anyone.
+    ⛔ But if DROVER was rejected, DM `unibrowse` (skill browser-lanes): any captcha drover
+    triggers is a drover gap unibrowse fixes (Ben, #unibrowse 2026-11-21).
   · A Turnstile or hCaptcha that renders NO widget and mints no token (empty response field, no
     iframe). Nothing is on screen, so a human sees nothing to tap. Memo `398759b7`.
   Measured today in this class: npm signup (DataDome interstitial, six lanes), Postman login.
