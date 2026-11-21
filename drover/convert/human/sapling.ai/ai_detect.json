@@ -3,7 +3,7 @@
   "id": "7384d1bd-4c16-49af-8c2f-6404c9503f3d",
   "name": "ai_detect",
   "site": "sapling.ai",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "kind": "page"
  },
  "converter": "macro2drover 1",
@@ -13,54 +13,54 @@
   {
    "do": "focus",
    "sel": "#content-editor",
-   "_line": 26
+   "_line": 29
   },
   {
    "do": "wait",
    "seconds": 0.7,
-   "_line": 30
+   "_line": 33
   },
   {
    "do": "click",
    "sel": "#checkButton",
-   "_line": 49
+   "_line": 52
   },
   {
    "do": "wait",
    "seconds": 0.5,
-   "_line": 50
-  },
-  {
-   "do": "eval",
-   "js": "({ error: 'timeout' })",
-   "as": "result",
-   "_line": 52
+   "_line": 53
   }
  ],
  "flags": [
   {
-   "line": 40,
+   "line": 43,
    "kind": "read-tail-locals",
    "note": "return value uses values computed earlier (j, text, truncated) -- read them with sense/eval in the live run",
    "code": "return {"
   },
   {
-   "line": 49,
+   "line": 52,
    "kind": "branch",
    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
    "code": "if (!clicked && !btn.disabled) { btn.click(); clicked = true; }"
   },
   {
-   "line": 33,
+   "line": 36,
    "kind": "loop",
    "note": "loop body converted ONCE; repeat it per item in a live session",
    "code": "while (Date.now() < dl) {"
+  },
+  {
+   "line": 55,
+   "kind": "read-tail-locals",
+   "note": "return value uses values computed earlier (norm) -- read them with sense/eval in the live run",
+   "code": "return { error: 'timeout', message: window.__ubAidetect ? 'response text mismatch: ' + norm(window.__ubAidetect.sent).slice(0, 80) : 'no aidetect request seen' "
   }
  ],
  "stats": {
   "humanWrites": 2,
-  "programmaticReads": 1,
+  "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-18T03:15:23-0500"
+ "converted_at": "2026-11-21T03:15:18-0500"
 }
