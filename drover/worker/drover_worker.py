@@ -2148,9 +2148,13 @@ def job_session(b, url, steps, out, shot):
                     # share directory is a file on disk.
                     if st.get("write"):
                         pathlib.Path(st["write"]).write_text("" if v is None else str(v))
-                    note(i, st, "ok", {"value": (v if isinstance(v, (int, float, bool)) else
+                    # `secret`: the value goes ONLY to `write` (mode-700 share), never into the step log.
+                    note(i, st, "ok", {"value": ({"chars": len(str(v or ""))} if st.get("secret") else
+                                                 v if isinstance(v, (int, float, bool)) else
                                                  str(v)[:300] if v is not None else None),
                                        "wrote": st.get("write")})
+                    if st.get("secret"):
+                        reads.pop(st.get("as", "eval%d" % i), None)
                 elif do == "delcookies":
                     # Delete cookies whose domain contains `domain` (and name
                     # matches `match`, if given). ⭐ WHY: HTTP 431 (request header

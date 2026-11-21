@@ -74,6 +74,14 @@ def authorize_steps(url, expect_text, authorize_text):
         # never the log.
         {"do": "waiturl", "match": CALLBACK, "seconds": 150,
          "write": "/share/callback.url"},
+        # 11-21 agents: Claude Code >=2.1.330's short url (authorize?z-<token>) lands on the callback
+        # with an EMPTY query; code#state is rendered on the page. Read it into the share (secret:
+        # never in the step log). Long-url callbacks still carry it in the query; this is a no-op there.
+        {"do": "wait", "seconds": 4},
+        {"do": "eval", "as": "cbcode", "secret": True, "write": "/share/callback.code", "js":
+         "(function(){var t=document.body.textContent||'';document.querySelectorAll('input,textarea')"
+         ".forEach(function(e){t+=' '+(e.value||'')});var m=t.match(/[A-Za-z0-9_-]{20,}#[A-Za-z0-9_-]{20,}/);"
+         "return m?m[0]:''})()"},
         # ⛔ Do NOT leave the callback as the final URL: the worker reports
         # location.href as the result's `url`, which would put the code there.
         {"do": "nav", "url": cs.HOME},
@@ -123,6 +131,12 @@ def do_authorize(prof, a):
         reads, steps = r.get("reads") or {}, r.get("steps") or []
         whoami = reads.get("whoami")
         code_state = parse_code_state(cbfile.read_text()) if cbfile.exists() else None
+        cbcode = share / "callback.code"
+        if not code_state and cbcode.exists():
+            _t = cbcode.read_text().strip()
+            code_state = _t if "#" in _t else None
+        if cbcode.exists():
+            cbcode.unlink()
         out = {"account": a.account, "ok": r.get("ok"), "whoami": whoami,
                "steps": steps}
         if code_state:
@@ -136,6 +150,12 @@ def do_authorize(prof, a):
             if a.json:
                 pathlib.Path(a.json).write_text(json.dumps(out, indent=1))
             return 0
+        if cbfile.exists():
+            # 11-21 agents: names only, never values -- which param is missing on the short-url callback.
+            _u = urllib.parse.urlparse(cbfile.read_text().strip())
+            out["cbShape"] = {"host": _u.netloc, "path": _u.path,
+                              "query": sorted(urllib.parse.parse_qs(_u.query)),
+                              "fragment": sorted(urllib.parse.parse_qs(_u.fragment)) or bool(_u.fragment)}
         rc, why = classify_failure(reads, steps)
         out.update({"authorized": False, "exit": rc, "why": why})
         print(json.dumps(out))
