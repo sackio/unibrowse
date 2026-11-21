@@ -171,6 +171,7 @@ t0=$(date +%s)
 # then delete the job, so a late-scheduling pod cannot send rows the unclaim trap has requeued.
 until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do
   [ $(( $(date +%s) - t0 )) -ge ${JOB_DEADLINE:-9000} ] && { echo "deadline: harvesting what finished"; break; }
+  $K get job $J >/dev/null 2>&1 || { echo "job deleted outside this script: harvesting what finished"; break; }  # 11-20 19:xx: server7 jobs vanished and this loop polled NotFound to the deadline
   sleep 30; done
 python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
 $K delete job $J --ignore-not-found --wait=false >/dev/null
