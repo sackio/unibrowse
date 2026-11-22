@@ -2585,6 +2585,20 @@ def job_serve(b, port, outdir):
                     if c.get("clear"):
                         xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
                     hands.type(c["value"], sensitive=c.get("sensitive", False))
+                elif how == "paste":
+                    # A PASTE, not keystrokes: what a person does with a block of
+                    # text (an AI-detector input, a long message). Typing 2000
+                    # chars at human cadence is ~25 min (guide, ai_detect twin
+                    # 2026-11-22). The click and ctrl+a/BackSpace are real XTEST
+                    # input; the text lands through Input.insertText (browser
+                    # input, not page JS), into a field that must hold focus.
+                    hands.click(loc)
+                    if not b.eval("(t => !!t && document.hasFocus() && (document.activeElement === t || t.contains(document.activeElement)))(%s)" % el(loc)):
+                        tries.append({"attempt": attempt, "refused": "paste: target field does not hold focus"})
+                        continue
+                    if c.get("clear", True):
+                        xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
+                    b.send("Input.insertText", {"text": c["value"]})
                 elif how == "select":
                     pick_option(loc, c["value"], t)
                 elif how == "key":
@@ -2612,9 +2626,12 @@ def job_serve(b, port, outdir):
             if "checked" in expect and b.eval("(e => e && !!e.checked)(%s)" % el(loc)) != expect["checked"]:
                 return False
             return True
-        if how == "type":
-            v = b.eval("(e => e && e.value)(%s)" % el(loc))
-            return c.get("sensitive") or (v is not None and c["value"] in v)
+        if how in ("type", "paste"):
+            # A contenteditable has no .value: read its text, and compare with
+            # whitespace collapsed (editors re-encode newlines as paragraphs).
+            v = b.eval("(e => e && ('value' in e && e.tagName !== 'DIV' ? e.value : e.innerText))(%s)" % el(loc))
+            n = lambda x: re.sub(r"\s+", " ", x or "").strip()
+            return c.get("sensitive") or (v is not None and n(c["value"]) in n(v))
         if how == "select":
             got = b.eval("(e => e && e.options && e.options[e.selectedIndex] && e.options[e.selectedIndex].text)(%s)" % el(loc))
             return bool(got) and re.search(c["value"], got, re.I) is not None

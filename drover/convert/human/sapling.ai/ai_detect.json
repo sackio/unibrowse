@@ -6,61 +6,46 @@
   "version": "1.0.3",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
- "params": {},
+ "converter": "hand 2026-11-22 unibrowse",
+ "hand": true,
+ "status": "hand",
+ "params": {
+  "text": {
+   "type": "string",
+   "required": true,
+   "description": "Text to check. Sapling's page takes up to 5,000 characters and needs at least 50 words; truncate before calling (the unibrowse macro used the first 2,000)."
+  }
+ },
  "steps": [
   {
-   "do": "focus",
-   "sel": "#content-editor",
-   "_line": 29
+   "do": "nav",
+   "url": "https://sapling.ai/ai-content-detector"
   },
   {
-   "do": "wait",
-   "seconds": 0.7,
-   "_line": 33
+   "do": "paste",
+   "sel": "#content-editor",
+   "text": "{{text}}"
   },
   {
    "do": "click",
-   "sel": "#checkButton",
-   "_line": 52
+   "sel": "#checkButton"
   },
   {
-   "do": "wait",
-   "seconds": 0.5,
-   "_line": 53
+   "do": "eval",
+   "as": "result",
+   "js": "new Promise(res=>{const dl=Date.now()+25000;const tick=()=>{const q=s=>document.querySelector(s);const ed=q('#content-editor');const txt=ed?ed.innerText:'';const words=txt.trim().split(/\\s+/).filter(Boolean).length;const fr=[...document.querySelectorAll('iframe')].some(f=>/recaptcha|hcaptcha|turnstile|challenges\\.cloudflare/.test(f.src));if(fr)return res({error:'captcha'});const p=q('#fake-prob'),v=q('#detector-verdict'),box=q('#fake-p');const shown=box&&box.offsetParent!==null;const n=p?parseFloat(p.textContent):NaN;if(shown&&!isNaN(n)&&v&&v.innerText.trim())return res({detector:'sapling',ai_probability:Math.round(n*10)/1000,verdict:v.innerText.trim(),words_used:words,chars_used:txt.length,truncated:false});const m=[...document.querySelectorAll('main p, main div')].find(e=>!e.children.length&&/Not enough text|Try at least \\d+ words/.test(e.textContent)&&e.offsetParent!==null);if(m)return res({error:'site-error',message:m.textContent.trim().slice(0,200)});if(Date.now()>dl)return res({error:'timeout',message:'no score shown in 25s'});setTimeout(tick,500)};tick()})"
   }
  ],
  "flags": [
   {
-   "line": 43,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (j, text, truncated) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 52,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!clicked && !btn.disabled) { btn.click(); clicked = true; }"
-  },
-  {
-   "line": 36,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (Date.now() < dl) {"
-  },
-  {
-   "line": 55,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (norm) -- read them with sense/eval in the live run",
-   "code": "return { error: 'timeout', message: window.__ubAidetect ? 'response text mismatch: ' + norm(window.__ubAidetect.sent).slice(0, 80) : 'no aidetect request seen' "
+   "kind": "note",
+   "note": "Reads the score from #fake-prob (percent) and #detector-verdict. drover evaluates in an isolated world, so the macro's XHR hook on /api/v1/aidetect cannot be used; each run is a fresh page load, so no stale earlier score is on the page. Text goes in as a paste (Input.insertText), not keystrokes."
   }
  ],
  "stats": {
   "humanWrites": 2,
-  "programmaticReads": 0,
+  "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-21T03:15:18-0500"
+ "converted_at": "2026-11-22T07:50:00-0500"
 }

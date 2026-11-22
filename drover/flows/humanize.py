@@ -72,6 +72,12 @@ def convert(names, everything):
             with open(path) as fh:
                 old = json.load(fh)
             old.pop("converted_at", None)
+            # A hand-written twin ("hand": true) replaces a conversion that could
+            # not express the flow; a re-convert must not clobber it. Its macro
+            # version still feeds the staleness guard in `run`.
+            if old.get("hand"):
+                tally["hand-kept"] = tally.get("hand-kept", 0) + 1
+                continue
             if old == r:
                 tally["unchanged"] = tally.get("unchanged", 0) + 1
                 continue
@@ -152,6 +158,8 @@ def run(a):
                 secret = bool(st.get("env")) or bool(SECRET_SEL.search(st.get("sel") or ""))
                 kw = {"value": os.environ.get(st["env"], "") if st.get("env") else st.get("text", ""), "sensitive": secret}
                 r = s.act("type", sel=st.get("sel"), clear=True, **kw)
+            elif do == "paste":
+                r = s.act("paste", sel=st.get("sel"), value=st.get("text", ""))
             elif do == "press":
                 r = s.act("key", sel=st.get("sel"), key=st["key"])
             elif do == "wait":
