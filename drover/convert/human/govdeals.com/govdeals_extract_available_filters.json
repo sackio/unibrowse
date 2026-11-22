@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const result = {\n        success: false,\n        filters: {},\n        error: null\n      };\n\n      try {\n        const filters = {\n          categories: [],\n          priceRanges: [],\n          statuses: [],\n          locations: [],\n          conditions: []\n        };\n\n        // Extract categories from dropdown or filter list\n        const categorySelectors = [\n          'select[name=\"category\"] option',\n          '#category option',\n          '.category-filter option',\n          '.filter-categories li'\n        ];\n\n        for (const selector of categorySelectors) {\n          const options = document.querySelectorAll(selector);\n          if (options.length > 0) {\n            options.forEach(opt => {\n              const text = opt.textContent.trim();\n              const value = opt.value || text;\n              if (text && text !== 'Select' && text !== 'All') {\n                filters.categories.push({ label: text, value: value });\n              }\n            });\n            break;\n          }\n        }\n\n        // Extract status filters\n        const statusSelectors = [\n          'select[name=\"status\"] option',\n          '#status option',\n          '.status-filter option'\n        ];\n\n        for (const selector of statusSelectors) {\n          const options = document.querySelectorAll(selector);\n          if (options.length > 0) {\n            options.forEach(opt => {\n              const text = opt.textContent.trim();\n              const value = opt.value || text;\n              if (text && text !== 'Select' && text !== 'All') {\n                filters.statuses.push({ label: text, value: value });\n              }\n            });\n            break;\n          }\n        }\n\n        // Extract condition filters\n        const conditionSelectors = [\n          'select[name=\"condition\"] option',\n          '#condition option',\n          '.condition-filter option'\n        ];\n\n        for (const selector of conditionSelectors) {\n          const options = document.querySelectorAll(selector);\n          if (options.length > 0) {\n            options.forEach(opt => {\n              const text = opt.textContent.trim();\n              const value = opt.value || text;\n              if (text && text !== 'Select' && text !== 'All') {\n                filters.conditions.push({ label: text, value: value });\n              }\n            });\n            break;\n          }\n        }\n\n        result.filters = filters;\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

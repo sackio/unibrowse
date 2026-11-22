@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "reason": {
    "text": "{{reason}}"
@@ -51,54 +51,62 @@
    "_line": 51
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "loop",
-   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
-   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
-  },
-  {
-   "line": 51,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 44,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (reasonTextarea) {"
-  },
-  {
-   "line": 41,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (params.reason) {"
-  },
-  {
-   "line": 55,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (rejectBtn) {"
-  },
-  {
-   "line": 65,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "loop",
+    "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+    "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+   },
+   {
+    "line": 51,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 44,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (reasonTextarea) {"
+   },
+   {
+    "line": 41,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (params.reason) {"
+   },
+   {
+    "line": 55,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (rejectBtn) {"
+   },
+   {
+    "line": 65,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const timestamp = new Date().toISOString();\n  \n  // Find reject button or action menu for the applicant\n  const rejectButtons = document.querySelectorAll('[aria-label*=\"Reject\"], button:contains(\"Reject\"), [data-qa*=\"reject\"]');\n  let applicantRow = null;\n  \n  // Find applicant row by name\n  Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {\n    if (row.textContent.includes(params.applicantName)) {\n      applicantRow = row;\n    }\n  });\n  \n  if (!applicantRow && rejectButtons.length === 0) {\n    return {\n      success: false,\n      action: \"error\",\n      message: \"Applicant not found or reject button not visible\"\n    };\n  }\n  \n  // Schedule rejection asynchronously\n  __h.timer(async () => {\n    let rejectBtn = null;\n    \n    // Try to find reject button in the applicant row\n    if (applicantRow) {\n      rejectBtn = applicantRow.querySelector('[aria-label*=\"Reject\"], button:contains(\"Reject\")');\n    }\n    \n    // Fall back to first available reject button\n    if (!rejectBtn && rejectButtons.length > 0) {\n      rejectBtn = rejectButtons[0];\n    }\n    \n    if (rejectBtn) {\n      (await __h.click(rejectBtn, 0));\n      \n      // If custom reason provided, fill it in\n      if (params.reason) {\n        __h.timer(async () => {\n          const reasonTextarea = document.querySelector('textarea[placeholder*=\"reason\"], textarea[aria-label*=\"reason\"]');\n          if (reasonTextarea) {\n            (await __h.set(reasonTextarea, \"value\", params.reason, \"=\"));\n            (await __h.dispatch(reasonTextarea, 0, new Event('input', { bubbles: true })));\n            \n            // Confirm rejection\n            __h.timer(async () => {\n              const confirmBtn = document.querySelector('[aria-label*=\"Confirm\"], button:contains(\"Confirm\"), button:contains(\"Reject\")');\n              if (confirmBtn) (await __h.click(confirmBtn, 0));\n            }, 300);\n          }\n        }, 400);\n      } else {\n        // If no custom reason, just confirm rejection\n        __h.timer(async () => {\n          const confirmBtn = document.querySelector('[aria-label*=\"Confirm\"], button:contains(\"Confirm\"), button:contains(\"Reject\")');\n          if (confirmBtn) (await __h.click(confirmBtn, 0));\n        }, 300);\n      }\n    }\n  }, 300);\n  \n  return {\n    success: true,\n    action: \"reject_applicant\",\n    applicantName: params.applicantName,\n    rejectionReason: params.reason || \"Not selected\",\n    timestamp: timestamp,\n    message: \"Applicant rejection scheduled\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

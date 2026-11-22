@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,18 +22,26 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (historyTab) historyTab.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (historyTab) historyTab.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Find alerts history section\n    const historyTab = Array.from(document.querySelectorAll('[role=\"tab\"], button'))\n      .find(el => el.textContent.toLowerCase().includes('history') || el.textContent.toLowerCase().includes('triggered'));\n    \n    if (historyTab) (await __h.click(historyTab, 0));\n    \n    setTimeout(() => {\n      // Extract triggered alerts\n      const historyContainer = document.querySelector('[data-testid*=\"history\"], [class*=\"history\"]') || \n        Array.from(document.querySelectorAll('div')).find(el => el.textContent.toLowerCase().includes('triggered'));\n      \n      if (!historyContainer) return resolve({ success: false, error: 'History container not found', alerts: [] });\n      \n      const alertElements = Array.from(historyContainer.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li'));\n      const alerts = alertElements.map(el => ({\n        name: el.querySelector('[class*=\"name\"]')?.textContent || el.textContent.split('\\n')[0],\n        symbol: el.textContent.match(/[A-Z]{1,5}/) ? el.textContent.match(/[A-Z]{1,5}/)[0] : 'Unknown',\n        triggered_at: el.querySelector('[class*=\"time\"], [class*=\"date\"]')?.textContent || 'Unknown'\n      })).filter(a => a.name?.length > 0);\n      \n      resolve({ success: true, alerts, count: alerts.length });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

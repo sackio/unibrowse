@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const limit = params.limit || 999;\n  const orders = [];\n  \n  // Find all order containers - Amazon uses #orderCard\n  const orderContainers = document.querySelectorAll('#orderCard, .a-box-group.a-spacing-top-base');\n  \n  orderContainers.forEach((container, index) => {\n    if (index >= limit) return;\n    \n    const orderData = {};\n    \n    // Extract order number from order details link\n    const orderDetailsLink = container.querySelector('a[href*=\"order-details\"]');\n    if (orderDetailsLink && orderDetailsLink.href) {\n      const orderMatch = orderDetailsLink.href.match(/orderID=([^&]+)/);\n      orderData.orderNumber = orderMatch ? orderMatch[1] : '';\n      orderData.detailsUrl = orderDetailsLink.href;\n    }\n    \n    // Extract order date from first column\n    const dateColumns = container.querySelectorAll('.a-column.a-span2');\n    if (dateColumns[0]) {\n      const dateEl = dateColumns[0].querySelector('.a-row.a-size-base');\n      orderData.orderDate = dateEl ? dateEl.textContent.trim() : '';\n    }\n    \n    // Extract total from second column\n    if (dateColumns[1]) {\n      const totalEl = dateColumns[1].querySelector('.a-row.a-size-base');\n      orderData.total = totalEl ? totalEl.textContent.trim() : '';\n    }\n    \n    // Extract shipping address from third column\n    if (dateColumns[2]) {\n      const shipEl = dateColumns[2].querySelector('.a-truncate-full, .a-truncate-cut');\n      orderData.shipTo = shipEl ? shipEl.textContent.trim() : '';\n    }\n    \n    // Extract items in this order\n    const items = [];\n    const itemElements = container.querySelectorAll('#itemDetail, .itemDetails');\n    \n    itemElements.forEach(itemEl => {\n      const item = {};\n      \n      // Item title/name - get the link with the full title\n      const titleLinks = itemEl.querySelectorAll('a[href*=\"/dp/\"]');\n      titleLinks.forEach(link => {\n        const title = link.textContent.trim();\n        if (title && title.length > 10) {\n          item.title = title;\n        }\n      });\n      \n      // Item ASIN from product link\n      const productLink = itemEl.querySelector('a[href*=\"/dp/\"]');\n      if (productLink && productLink.href) {\n        const asinMatch = productLink.href.match(/\\/dp\\/([A-Z0-9]{10})/);\n        item.asin = asinMatch ? asinMatch[1] : '';\n      }\n      \n      // Item price\n      const priceEl = itemEl.querySelector('.a-color-price');\n      item.price = priceEl ? priceEl.textContent.trim() : '';\n      \n      // Delivery status\n      const statusEl = container.querySelector('.a-color-base.a-text-bold, .a-color-success');\n      item.status = statusEl ? statusEl.textContent.trim() : '';\n      \n      if (item.title || item.asin) {\n        items.push(item);\n      }\n    });\n    \n    orderData.items = items;\n    orderData.itemCount = items.length;\n    \n    if (orderData.orderNumber || orderData.orderDate) {\n      orders.push(orderData);\n    }\n  });\n  \n  return {\n    totalOrders: orders.length,\n    orders: orders\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

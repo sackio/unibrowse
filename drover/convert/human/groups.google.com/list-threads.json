@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "group_email": {
@@ -29,5 +29,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { group_email = 'talkaboutgroton@googlegroups.com', raw = false } = params;\n  const slug = group_email.split('@')[0];\n\n  const r = await __h.fetch('/g/' + encodeURIComponent(slug), { credentials: 'include' });\n  if (!r.ok) throw new Error('HTTP ' + r.status);\n  const html = await r.text();\n  if (raw) return { html };\n\n  const stripHtml = (s) => {\n    if (typeof s !== 'string') return '';\n    return s\n      .replace(/<[^>]+>/g, '')\n      .replace(/&[a-z]+;/gi, m => ({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'\"','&#39;':\"'\",'&nbsp;':' '}[m] || m))\n      .replace(/\\s+/g, ' ').trim();\n  };\n\n  // Find the ds:11 callback. It's emitted as:\n  //   AF_initDataCallback({key: 'ds:11', hash: 'N', data:[...], sideChannel: {}});\n  // The `data:` value is the JSON we want. Walk balanced brackets to extract it.\n  const marker = \"AF_initDataCallback({key: 'ds:11'\";\n  const idx = html.indexOf(marker);\n  if (idx === -1) throw new Error('ds:11 initial-data block not found in page');\n  const dataKey = 'data:';\n  const dataIdx = html.indexOf(dataKey, idx);\n  if (dataIdx === -1) throw new Error('data: field not found in ds:11 block');\n  let p = dataIdx + dataKey.length;\n  while (p < html.length && (html[p] === ' ' || html[p] === '\\n')) p++;\n  if (html[p] !== '[') throw new Error('expected [ at start of ds:11 data');\n  // Walk to the matching ]\n  let depth = 0, inStr = false, esc = false;\n  let end = p;\n  for (; end < html.length; end++) {\n    const ch = html[end];\n    if (esc) { esc = false; continue; }\n    if (ch === '\\\\') { esc = true; continue; }\n    if (ch === '\"') { inStr = !inStr; continue; }\n    if (inStr) continue;\n    if (ch === '[') depth++;\n    else if (ch === ']') { depth--; if (depth === 0) { end++; break; } }\n  }\n  let data;\n  try { data = JSON.parse(html.slice(p, end)); }\n  catch (e) { throw new Error('Failed to parse ds:11 data: ' + e.message); }\n\n  const nextCursor = typeof data?.[1] === 'number' ? data[1] : null;\n  const tuples = Array.isArray(data?.[2]) ? data[2] : [];\n  const threads = tuples.map(tuple => {\n    const meta = Array.isArray(tuple?.[0]) ? tuple[0] : null;\n    if (!meta) return null;\n    const [groupUid, threadId, title, snippet, createdT, updatedT, messageCount, , , authorsBlock] = meta;\n    const authors = Array.isArray(authorsBlock?.[0])\n      ? authorsBlock[0].map(a => Array.isArray(a) ? {\n          name: typeof a[0] === 'string' ? a[0] : null,\n          photoUrl: typeof a[1] === 'string' ? (a[1].startsWith('//') ? 'https:' + a[1] : a[1]) : null,\n          userId: typeof a[3] === 'string' ? a[3] : null,\n        } : null).filter(Boolean)\n      : [];\n    return {\n      groupUid,\n      threadId,\n      title: typeof title === 'string' ? title : null,\n      snippet: stripHtml(snippet),\n      createdAt: Array.isArray(createdT) ? createdT[0] : null,\n      updatedAt: Array.isArray(updatedT) ? updatedT[0] : null,\n      messageCount: typeof messageCount === 'number' ? messageCount : null,\n      authors,\n      threadUrl: 'https://groups.google.com/g/' + slug + '/c/' + threadId,\n    };\n  }).filter(Boolean);\n\n  return { group: group_email, count: threads.length, nextCursor, threads };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

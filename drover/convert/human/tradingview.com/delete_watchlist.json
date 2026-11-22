@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 25,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (confirmBtn, stillExists) -- read them with sense/eval in the live run",
-   "code": "setTimeout(() => {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 25,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (confirmBtn, stillExists) -- read them with sense/eval in the live run",
+    "code": "setTimeout(() => {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { watchlist_name, confirm = true } = params;\n  \n  // Find the watchlist item by name\n  const watchlistItems = document.querySelectorAll('[class*=\"watchlist\"]');\n  const targetItem = Array.from(watchlistItems).find(item => \n    item.textContent.includes(watchlist_name));\n  \n  if (!targetItem) {\n    throw new Error(`Watchlist \"${watchlist_name}\" not found`);\n  }\n  \n  // Right-click or find delete option\n  const deleteBtn = targetItem.querySelector('button[aria-label*=\"Delete\"]') ||\n                   targetItem.querySelector('[data-icon=\"delete\"]');\n  \n  if (!deleteBtn) {\n    throw new Error('Delete button not found for watchlist');\n  }\n  \n  (await __h.click(deleteBtn, 0));\n  \n  return new Promise((resolve, reject) => {\n    // Wait for confirmation dialog\n    __h.timer(async () => {\n      if (confirm) {\n        const confirmBtn = document.querySelector('button[aria-label*=\"Confirm\"]') ||\n                          Array.from(document.querySelectorAll('button')).find(b => \n                            b.textContent.includes('Delete') || b.textContent.includes('Yes'));\n        \n        if (!confirmBtn) {\n          reject(new Error('Confirmation dialog not found'));\n          return;\n        }\n        \n        (await __h.click(confirmBtn, 0));\n        \n        // Verify deletion\n        setTimeout(() => {\n          const stillExists = Array.from(document.querySelectorAll('[class*=\"watchlist\"]'))\n            .some(item => item.textContent.includes(watchlist_name));\n          \n          resolve({ \n            success: !stillExists, \n            deleted: watchlist_name,\n            confirmed: true \n          });\n        }, 500);\n      } else {\n        resolve({ success: false, cancelled: true });\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

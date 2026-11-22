@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Get products\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='s-search-result']\");\n      productElements.forEach(el => {\n        const title = el.querySelector(\"h2 a span\")?.innerText || \"\";\n        const price = el.querySelector(\".a-price-whole\")?.innerText || \"\";\n        const link = el.querySelector(\"h2 a\")?.href || \"\";\n        const image = el.querySelector(\"img\")?.src || \"\";\n        products.push({ title, price, link, image });\n      });\n      \n      // Get pagination\n      const paginationButtons = Array.from(document.querySelectorAll(\"a.s-pagination-item\")).map(btn => parseInt(btn.innerText)).filter(n => !isNaN(n));\n      const currentPage = parseInt(document.querySelector(\"a.s-pagination-selected\")?.innerText) || 1;\n      \n      // Get filters\n      const filterElements = document.querySelectorAll(\"[data-filter-name]\");\n      const filters = {\n        availableCategories: [],\n        availableBrands: [],\n        priceRanges: [],\n        featureFilters: []\n      };\n      \n      filterElements.forEach(el => {\n        const text = el.innerText;\n        if (el.getAttribute('data-filter-name') === 'price') filters.priceRanges.push(text);\n        else if (el.getAttribute('data-filter-name') === 'brand') filters.availableBrands.push(text);\n      });\n      \n      return { products, pagination: { currentPage, totalPages: Math.max(...paginationButtons, 1), hasNextPage: currentPage < Math.max(...paginationButtons, 1) }, filters, sort: { currentSort: \"Featured\", availableSorts: [\"Featured\", \"Price: Low to High\", \"Price: High to Low\", \"Avg. Customer Review\", \"Newest Arrivals\"] }, totalResults: productElements.length + \"+\" };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

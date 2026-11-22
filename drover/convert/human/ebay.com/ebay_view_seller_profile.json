@@ -6,31 +6,39 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "returnToProduct": {
    "text": "{{returnToProduct}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 25,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (sellerUsername, sellerUrl, productUrl) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 25,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (sellerUsername, sellerUrl, productUrl) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { returnToProduct = false } = params;\n\n      // Find seller link (multiple fallbacks)\n      const sellerLink = document.querySelector('.x-sellercard-atf__info__about-seller a') ||\n                        document.querySelector('.ux-seller-section__item--seller a') ||\n                        document.querySelector('a[href*=\"/usr/\"]') ||\n                        document.querySelector('a[href*=\"/str/\"]') ||\n                        document.querySelector('[class*=\"seller\"] a[href*=\"/usr/\"]');\n\n      if (!sellerLink) {\n        return { success: false, error: 'Seller link not found on this page' };\n      }\n\n      const sellerUrl = sellerLink.href;\n      const sellerUsername = sellerUrl.match(/\\/usr\\/([^\\/\\?]+)/)?.[1] ||\n                            sellerUrl.match(/\\/str\\/([^\\/\\?]+)/)?.[1] ||\n                            sellerLink.textContent.trim() ||\n                            'unknown';\n      const productUrl = returnToProduct ? window.location.href : null;\n\n      // Click seller link\n      (await __h.click(sellerLink, 0));\n\n      return {\n        success: true,\n        sellerUsername: sellerUsername,\n        sellerUrl: sellerUrl,\n        storedProductUrl: productUrl\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "exampleName": {
    "text": "{{exampleName}}"
@@ -26,24 +26,32 @@
    "_line": 21
   }
  ],
- "flags": [
-  {
-   "line": 21,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "dropdown.value = option.value;"
-  },
-  {
-   "line": 27,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (option) -- read them with sense/eval in the live run",
-   "code": "return { success: true, message: `Loaded example: ${option.text}` };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 21,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "dropdown.value = option.value;"
+   },
+   {
+    "line": 27,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (option) -- read them with sense/eval in the live run",
+    "code": "return { success: true, message: `Loaded example: ${option.text}` };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { exampleName } = params;\n  \n  // Find the example dropdown\n  const dropdown = document.querySelector('select');\n  \n  if (!dropdown) {\n    return { success: false, message: 'Example dropdown not found' };\n  }\n  \n  // Find the option with matching value\n  const option = Array.from(dropdown.options).find(opt => \n    opt.value === exampleName || opt.text.toLowerCase().includes(exampleName.toLowerCase())\n  );\n  \n  if (!option) {\n    return { success: false, message: `Example \"${exampleName}\" not found` };\n  }\n  \n  // Select the option\n  (await __h.set(dropdown, \"value\", option.value, \"=\"));\n  \n  // Trigger change event\n  const event = new Event('change', { bubbles: true });\n  (await __h.dispatch(dropdown, 0, event));\n  \n  return { success: true, message: `Loaded example: ${option.text}` };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

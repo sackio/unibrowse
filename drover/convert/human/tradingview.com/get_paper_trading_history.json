@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "limit": {
    "text": "{{limit}}"
@@ -37,24 +37,32 @@
    "_line": 17
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (portfolioBtn) portfolioBtn.click();"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (historyTab) historyTab.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (portfolioBtn) portfolioBtn.click();"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (historyTab) historyTab.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { limit = 50 } = params;\n  return __h.promise(async (resolve) => {\n    // Find paper trading section\n    const portfolioBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('paper') || el.textContent.toLowerCase().includes('portfolio'));\n    \n    if (portfolioBtn) (await __h.click(portfolioBtn, 0));\n    \n    __h.timer(async () => {\n      // Find history or closed trades tab\n      const historyTab = Array.from(document.querySelectorAll('[role=\"tab\"], button'))\n        .find(el => el.textContent.toLowerCase().includes('history') || \n                    el.textContent.toLowerCase().includes('closed'));\n      if (historyTab) (await __h.click(historyTab, 0));\n      \n      setTimeout(() => {\n        // Extract trade history\n        const tradeRows = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"trade\"]')).slice(0, limit);\n        const trades = tradeRows.map(el => ({\n          symbol: el.querySelector('[class*=\"symbol\"]')?.textContent || el.textContent.match(/[A-Z]{1,5}/)?.[0] || 'Unknown',\n          entry_date: el.querySelector('[class*=\"entry\"]')?.textContent || 'Unknown',\n          exit_date: el.querySelector('[class*=\"exit\"]')?.textContent || 'Unknown',\n          quantity: el.querySelector('[class*=\"qty\"]')?.textContent || 'Unknown',\n          pnl: el.querySelector('[class*=\"pnl\"]')?.textContent || '0',\n          return_percent: el.querySelector('[class*=\"return\"], [class*=\"percent\"]')?.textContent || '0%'\n        }));\n        \n        resolve({ success: true, trades, count: trades.length, limit });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

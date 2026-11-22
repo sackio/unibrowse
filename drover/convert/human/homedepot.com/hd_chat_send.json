@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,24 +16,32 @@
    "_line": 32
   }
  ],
- "flags": [
-  {
-   "line": 34,
-   "kind": "write-event",
-   "note": "dispatches synthetic '' () -- no human equivalent",
-   "code": "ta.dispatchEvent(new w.KeyboardEvent(t, { key: 'Enter', code: 'Enter',"
-  },
-  {
-   "line": 37,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (ta) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, staged: true, dryRun: false, valueVerified: true,"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 34,
+    "kind": "write-event",
+    "note": "dispatches synthetic '' () -- no human equivalent",
+    "code": "ta.dispatchEvent(new w.KeyboardEvent(t, { key: 'Enter', code: 'Enter',"
+   },
+   {
+    "line": 37,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (ta) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, staged: true, dryRun: false, valueVerified: true,"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const msg = params && params.message;\n  const dryRun = !(params && params.dryRun === false); // default TRUE \u2014 staging is the safe default\n  if (typeof msg !== 'string' || !msg.length) {\n    return { ok: false, reason: 'no-message', mustVerifyWith: 'hd_chat_read' };\n  }\n  const f = [...document.querySelectorAll('iframe')].find(x => x.name === 'spr-chat__box-frame');\n  if (!f || !f.contentDocument) {\n    // A chat that has not rendered looks identical to one with no input box, and typing on\n    // the strength of the wrong reading puts text in front of a real person.\n    return { ok: false, reason: 'chat-not-ready', mustVerifyWith: 'hd_chat_read' };\n  }\n  const d = f.contentDocument, w = f.contentWindow;\n  const ta = d.getElementById('COMPOSER_ID');\n  if (!ta) return { ok: false, reason: 'no-composer', mustVerifyWith: 'hd_chat_read' };\n  if (ta.disabled) return { ok: false, reason: 'composer-disabled', mustVerifyWith: 'hd_chat_read' };\n\n  // React tracks its own value; a plain assignment is reverted on the next render.\n  const setter = Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, 'value').set;\n  (await __h.call(setter, ta, msg));\n  (await __h.dispatch(ta, 0, new w.Event('input',  { bubbles: true })));\n  (await __h.dispatch(ta, 0, new w.Event('change', { bubbles: true })));\n  if (ta.value !== msg) {\n    return { ok: false, reason: 'value-rejected', staged: false, dryRun,\n             valueVerified: false, mustVerifyWith: 'hd_chat_read' };\n  }\n  if (dryRun) {\n    return { ok: true, staged: true, dryRun: true, valueVerified: true,\n             note: 'STAGED ONLY \u2014 nothing was sent. Pass dryRun:false to submit.',\n             mustVerifyWith: 'hd_chat_read' };\n  }\n  (await __h.focus(ta, 0, \"focus\"));\n  for (const t of ['keydown', 'keypress', 'keyup']) {\n    (await __h.dispatch(ta, 0, new w.KeyboardEvent(t, { key: 'Enter', code: 'Enter',\n      keyCode: 13, which: 13, bubbles: true, cancelable: true })));\n  }\n  return { ok: true, staged: true, dryRun: false, valueVerified: true,\n           boxClearedAfterEnter: ta.value === '',\n           note: 'Box clearing is a HINT, not delivery. Confirm the text appears as your own row via hd_chat_read.',\n           mustVerifyWith: 'hd_chat_read' };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

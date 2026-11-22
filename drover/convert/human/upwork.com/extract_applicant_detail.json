@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "includeWorkHistory": {
@@ -29,5 +29,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params = {}) => {\n  const { includeWorkHistory = true, includePortfolio = true } = params;\n  \n  // Find modal/detail panel\n  const detailPanel = document.querySelector('[data-test*=\"ProfileCard\"], [class*=\"detail\"], [class*=\"modal\"]') || document.body;\n  \n  // Personal info\n  const nameEl = detailPanel.querySelector('[data-test*=\"name\"], [class*=\"profile-name\"]');\n  const locationEl = detailPanel.querySelector('[data-test*=\"location\"], [class*=\"location\"]');\n  const profileLink = detailPanel.querySelector('a[href*=\"/freelancers/\"]');\n  const verifiedBadge = !!detailPanel.querySelector('[class*=\"verified\"], [data-test*=\"verified\"]');\n  \n  // Proposal details\n  const rateEl = detailPanel.querySelector('[data-test*=\"rate\"], [class*=\"rate\"]');\n  const coverLetterEl = detailPanel.querySelector('[class*=\"cover-letter\"], [data-test*=\"cover\"], [class*=\"ProposalDescription\"]');\n  const boostedEl = detailPanel.querySelector('[class*=\"Boosted\"], [data-test*=\"boost\"]');\n  \n  // Stats\n  const successEl = detailPanel.querySelector('[data-test*=\"success\"], [class*=\"JobSuccess\"]');\n  const jobsEl = detailPanel.querySelector('[class*=\"completed\"], [data-test*=\"completed\"]');\n  const hoursEl = detailPanel.querySelector('[class*=\"hours\"], [data-test*=\"hours\"]');\n  const earnedEl = detailPanel.querySelector('[class*=\"earned\"], [data-test*=\"earned\"]');\n  \n  // Skills\n  const skillElements = detailPanel.querySelectorAll('[data-test*=\"skill\"], [class*=\"skill\"]');\n  const skills = Array.from(skillElements).map(el => el.textContent?.trim()).filter(Boolean);\n  \n  // Screening questions\n  const screeningContainer = detailPanel.querySelector('[class*=\"screening\"], [data-test*=\"screening\"]');\n  const questionElements = screeningContainer?.querySelectorAll('[class*=\"question\"], [data-test*=\"question\"]') || [];\n  const screeningQuestions = [];\n  questionElements.forEach(qEl => {\n    const question = qEl.textContent?.trim();\n    const answerEl = qEl.parentElement?.querySelector('[class*=\"answer\"], [data-test*=\"answer\"]');\n    const answer = answerEl?.textContent?.trim() || 'Not answered';\n    if (question) screeningQuestions.push({ question, answer });\n  });\n  \n  // Work history\n  const workHistoryText = includeWorkHistory ? 'Work history available in modal' : null;\n  \n  // Badges\n  const badgesText = detailPanel.textContent || '';\n  \n  return {\n    personalInfo: {\n      name: nameEl?.textContent?.trim() || 'Unknown',\n      location: locationEl?.textContent?.trim() || 'Unknown',\n      profileUrl: profileLink?.href || 'Unknown',\n      isVerified: verifiedBadge,\n      badges: {\n        risingTalent: badgesText.includes('Rising Talent'),\n        topRated: badgesText.includes('Top Rated') && !badgesText.includes('Top Rated Plus'),\n        topRatedPlus: badgesText.includes('Top Rated Plus')\n      }\n    },\n    proposal: {\n      rate: rateEl?.textContent?.trim() || 'Not specified',\n      isBoosted: !!boostedEl,\n      coverLetter: coverLetterEl?.textContent?.trim() || 'No cover letter'\n    },\n    screeningQuestions: screeningQuestions,\n    stats: {\n      jobSuccess: successEl?.textContent?.trim() || 'N/A',\n      completedJobs: parseInt(jobsEl?.textContent?.match(/\\d+/)?.[0] || '0'),\n      totalHours: parseInt(hoursEl?.textContent?.match(/\\d+/)?.[0] || '0'),\n      totalEarned: earnedEl?.textContent?.trim() || 'Not available'\n    },\n    skills: skills,\n    workHistory: workHistoryText\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const limit = params.limit || 20;\n  const tiles = Array.from(document.querySelectorAll('div[data-item-id]'));\n  const num = s => { const m = (s || '').replace(/,/g, '').match(/[0-9]+(\\.[0-9]+)?/); return m ? parseFloat(m[0]) : null; };\n  const items = [];\n  for (const e of tiles) {\n    const id = e.getAttribute('data-item-id');\n    const titleEl = e.querySelector('[data-automation-id=product-title]');\n    const title = titleEl ? titleEl.textContent.replace(/\\s+/g, ' ').trim() : '';\n    if (!title) continue;\n    const priceBlock = ((e.querySelector('[data-automation-id=product-price]') || {}).textContent || '').replace(/\\s+/g, ' ');\n    let price = null;\n    const pm = priceBlock.match(/current price \\$([0-9,.]+)/i);\n    if (pm) price = num(pm[1]); else { const pm2 = priceBlock.match(/\\$([0-9,.]+)/); if (pm2) price = num(pm2[1]); }\n    const txt = e.textContent.replace(/\\s+/g, ' ');\n    let shipping = null, shipStr = '';\n    if (/free shipping/i.test(txt)) { shipping = 0; shipStr = 'Free shipping'; }\n    else { const sm = txt.match(/\\+\\s?\\$([0-9,.]+)\\s?shipping/i); if (sm) { shipping = num(sm[1]); shipStr = '+$' + sm[1] + ' shipping'; } }\n    const rm = txt.match(/(?<![0-9.])([0-5](?:\\.[0-9])?) out of 5/i); const rating = rm ? parseFloat(rm[1]) : null;\n    const cm = txt.match(/([0-9,]+) reviews?\\b/i); const reviewCount = cm ? parseInt(cm[1].replace(/,/g, ''), 10) : null;\n    const sponsored = /sponsored/i.test(txt.slice(0, 40));\n    const a = e.querySelector('a[link-identifier]') || e.querySelector('a[href^=\"/ip/\"]');\n    const href = a ? a.getAttribute('href') : '';\n    const link = href ? (href.startsWith('http') ? href : 'https://www.walmart.com' + href.split('?')[0]) : '';\n    const delivered = (price != null && shipping != null) ? Math.round((price + shipping) * 100) / 100 : price;\n    items.push({ itemId: id, title: title.slice(0, 120), price, shipping, shipStr, delivered, rating, reviewCount, sponsored, link });\n  }\n  if (params.sortByDelivered !== false) items.sort((a, b) => (a.delivered == null ? 1e9 : a.delivered) - (b.delivered == null ? 1e9 : b.delivered));\n  return { count: items.length, items: items.slice(0, limit) };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

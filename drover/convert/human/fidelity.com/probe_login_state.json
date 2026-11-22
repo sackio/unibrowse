@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "async () => {\n  const u = document.querySelector('input#dom-username-input');\n  const p = document.querySelector('input#dom-pswd-input');\n  const btn = document.querySelector('button#dom-login-button');\n  const errs = Array.from(document.querySelectorAll('[id$=\"-error-alert\"], .pvd-inline-alert--error, .pvd-alert, [role=\"alert\"]'))\n    .map(e => ({ tag: e.tagName, id: e.id, hidden: e.hidden, text: (e.textContent || '').trim().slice(0, 200) }))\n    .filter(e => e.text);\n  return {\n    href: location.href,\n    title: document.title,\n    usernameValueLen: u ? u.value.length : null,\n    passwordValueLen: p ? p.value.length : null,\n    loginBtnDisabled: btn ? btn.disabled : null,\n    loginBtnVisible: btn ? !!(btn.offsetParent) : null,\n    bodyTextSample: document.body.innerText.slice(0, 600),\n    errors: errs\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

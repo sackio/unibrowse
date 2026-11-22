@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Count story cards\n      const storyCards = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"]');\n      const visibleStories = Array.from(storyCards).filter(el => {\n        const rect = el.getBoundingClientRect();\n        return rect.height > 0 && rect.width > 0;\n      });\n\n      // Try to get total count from page\n      const pageText = document.body.textContent;\n      const totalMatch = pageText.match(new RegExp('(\\\\d+)\\\\s+(?:total\\\\s+)?stories'));\n\n      return {\n        success: true,\n        visibleStories: visibleStories.length,\n        totalAvailable: totalMatch ? parseInt(totalMatch[1]) : visibleStories.length\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

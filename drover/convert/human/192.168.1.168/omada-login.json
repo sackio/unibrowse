@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -62,36 +62,44 @@
    "_line": 14
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try{ await ctx.realisticClick(uSel); await ctx.realisticType(uSel, params.username||'ben'); }catch(e){}"
-  },
-  {
-   "line": 9,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try{ await ctx.realisticClick(pSel); await ctx.realisticType(pSel, params.password); }catch(e){}"
-  },
-  {
-   "line": 12,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try{ await ctx.realisticClick('button'); }catch(e){}"
-  },
-  {
-   "line": 16,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (check) -- read them with sense/eval in the live run",
-   "code": "return { loggedIn: check && !check.stillLogin, detail: check };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 6,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try{ await ctx.realisticClick(uSel); await ctx.realisticType(uSel, params.username||'ben'); }catch(e){}"
+   },
+   {
+    "line": 9,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try{ await ctx.realisticClick(pSel); await ctx.realisticType(pSel, params.password); }catch(e){}"
+   },
+   {
+    "line": 12,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try{ await ctx.realisticClick('button'); }catch(e){}"
+   },
+   {
+    "line": 16,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (check) -- read them with sense/eval in the live run",
+    "code": "return { loggedIn: check && !check.stillLogin, detail: check };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const base = 'https://192.168.1.168:8043/';\n  await ctx.navigate(base);\n  await new Promise(r=>setTimeout(r,1500));\n  // fill via realistic input (React-controlled form)\n  const uSel='input[placeholder*=\"Username\"],input[placeholder*=\"TP-Link\"]';\n  const pSel='input[type=password]';\n  try{ await ctx.realisticClick(uSel); await ctx.realisticType(uSel, params.username||'ben'); }catch(e){}\n  try{ await ctx.realisticClick(pSel); await ctx.realisticType(pSel, params.password); }catch(e){}\n  await new Promise(r=>setTimeout(r,300));\n  // click Log in\n  try{ await ctx.realisticClick('button'); }catch(e){}\n  await ctx.evaluate(`(()=>{const b=[...document.querySelectorAll('button,a,span,div')].find(x=>/^\\\\s*log ?in\\\\s*$/i.test((x.textContent||'').trim()));if(b)b.click();return !!b;})()`);\n  await new Promise(r=>setTimeout(r,3000));\n  const check = await ctx.evaluate(`(()=>({hash:location.hash, stillLogin:/Log in/.test(document.body.innerText.slice(0,80))}))()`);\n  return { loggedIn: check && !check.stillLogin, detail: check };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

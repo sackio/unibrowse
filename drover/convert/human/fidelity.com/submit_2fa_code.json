@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -31,24 +31,32 @@
    "_line": 43
   }
  ],
- "flags": [
-  {
-   "line": 39,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (trustBox && !!trustBox.checked !== trustDevice) trustBox.click();"
-  },
-  {
-   "line": 54,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 39,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (trustBox && !!trustBox.checked !== trustDevice) trustBox.click();"
+   },
+   {
+    "line": 54,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const p = params || {};\n  const code = String(p.code || '').trim();\n  const trustDevice = !!p.trustDevice;\n  if (!/^\\d{6}$/.test(code)) {\n    return { submitted: false, error: 'invalid_code', message: 'code must be 6 digits' };\n  }\n\n  const waitFor = (sel, timeoutMs) => new Promise((resolve, reject) => {\n    const limit = timeoutMs || 10000;\n    const start = Date.now();\n    const tick = () => {\n      const el = document.querySelector(sel);\n      if (el) return resolve(el);\n      if (Date.now() - start > limit) return reject(new Error('timeout: ' + sel));\n      setTimeout(tick, 100);\n    };\n    tick();\n  });\n\n  const setInput = async (input, value) => {\n    const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');\n    if (desc && desc.set) (await __h.call(desc.set, input, value));\n    else (await __h.set(input, \"value\", value, \"=\"));\n    (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n    (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n  };\n\n  let codeInput, continueBtn;\n  try {\n    codeInput = await waitFor('input#dom-totp-security-code-input', 8000);\n    continueBtn = await waitFor('button#dom-totp-code-continue-button', 8000);\n  } catch (e) {\n    return { submitted: false, error: 'page_not_ready', message: String(e), at: location.href };\n  }\n\n  try {\n    const trustBox = document.querySelector('input#dom-trust-device-checkbox');\n    if (trustBox && !!trustBox.checked !== trustDevice) (await __h.click(trustBox, 0));\n  } catch (_) { /* non-fatal */ }\n\n  (await setInput(codeInput, code));\n  await new Promise(r => setTimeout(r, 200));\n\n  // Error alert pre-submit (e.g. previous bad code shown)\n  const preErr = document.querySelector('[id$=\"-error-alert\"]:not([hidden])')\n    || document.querySelector('.pvd-inline-alert--error');\n  if (preErr && preErr.textContent && preErr.textContent.trim()) {\n    return { submitted: false, error: 'pre_submit_error', message: preErr.textContent.trim().slice(0, 200), at: location.href };\n  }\n\n  const urlAtSubmit = location.href;\n  (await __h.click(continueBtn, 0));\n  return {\n    submitted: true,\n    urlAtSubmit: urlAtSubmit,\n    hint: 'poll for /ftgw/digital/portfolio; if URL stays on signin path with an error alert, the code was rejected'\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

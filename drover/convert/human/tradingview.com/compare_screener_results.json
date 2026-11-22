@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "screener1": {
    "text": "{{screener1}}"
@@ -23,17 +23,25 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { screener1, screener2 } = params;\n  return __h.promise(async (resolve) => {\n    // Load first screener\n    const screenerItems = Array.from(document.querySelectorAll('[class*=\"screener\"], [data-testid*=\"screener\"]'));\n    const item1 = screenerItems.find(el => el.textContent.includes(screener1));\n    if (!item1) return resolve({ success: false, error: 'First screener not found' });\n    (await __h.click(item1, 0));\n    setTimeout(() => {\n      // Extract results from first screener\n      const results1 = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]')).map(row => row.textContent.split(/\\\\s+/)[0]).filter(s => s.length > 0 && s.length <= 10);\n      \n      // Load second screener\n      __h.timer(async () => {\n        const item2 = screenerItems.find(el => el.textContent.includes(screener2));\n        if (!item2) return resolve({ success: false, error: 'Second screener not found' });\n        (await __h.click(item2, 0));\n        setTimeout(() => {\n          const results2 = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]')).map(row => row.textContent.split(/\\\\s+/)[0]).filter(s => s.length > 0 && s.length <= 10);\n          \n          // Compare\n          const onlyIn1 = results1.filter(s => !results2.includes(s));\n          const onlyIn2 = results2.filter(s => !results1.includes(s));\n          const common = results1.filter(s => results2.includes(s));\n          \n          resolve({ \n            success: true, \n            screener1: screener1, \n            screener2: screener2, \n            common_count: common.length, \n            only_in_first: onlyIn1.length, \n            only_in_second: onlyIn2.length, \n            common_symbols: common \n          });\n        }, 500);\n      }, 500);\n    }, 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

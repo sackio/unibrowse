@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,18 +22,26 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (ideasBtn) ideasBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (ideasBtn) ideasBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Navigate to my ideas section\n    const ideasBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('idea') || el.getAttribute('aria-label')?.includes('idea'));\n    \n    if (ideasBtn) (await __h.click(ideasBtn, 0));\n    \n    setTimeout(() => {\n      // Extract all published ideas\n      const ideaElements = Array.from(document.querySelectorAll('[role=\"row\"], li[class*=\"idea\"], div[class*=\"idea-card\"]'));\n      const ideas = ideaElements.map(el => ({\n        title: el.querySelector('[class*=\"title\"]')?.textContent || el.textContent.split('\\n')[0],\n        symbol: el.textContent.match(/[A-Z]{1,5}/) ? el.textContent.match(/[A-Z]{1,5}/)[0] : 'Unknown',\n        published_date: el.querySelector('[class*=\"date\"]')?.textContent || 'Unknown',\n        views: el.querySelector('[class*=\"views\"]')?.textContent.match(/\\d+/) ? el.querySelector('[class*=\"views\"]')?.textContent.match(/\\d+/)[0] : 0\n      }));\n      \n      resolve({ success: true, ideas, count: ideas.length });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

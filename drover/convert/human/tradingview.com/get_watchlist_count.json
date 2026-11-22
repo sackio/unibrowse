@@ -6,31 +6,39 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 31,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (count) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 31,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (count) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { watchlist_name } = params;\n  \n  // Find the watchlist\n  const watchlistItems = document.querySelectorAll('[class*=\"watchlist\"]');\n  const targetItem = Array.from(watchlistItems).find(item => \n    item.textContent.includes(watchlist_name));\n  \n  if (!targetItem) {\n    throw new Error(`Watchlist \"${watchlist_name}\" not found`);\n  }\n  \n  // Try to find the symbol count from the UI\n  const countElement = targetItem.querySelector('[class*=\"count\"]') ||\n                      targetItem.parentElement.querySelector('[class*=\"count\"]');\n  \n  let count = 0;\n  if (countElement) {\n    count = parseInt(countElement.textContent) || 0;\n  } else {\n    // Count symbols in the open watchlist view\n    (await __h.click(targetItem, 0));\n    \n    setTimeout(() => {\n      const symbolRows = document.querySelectorAll('[class*=\"symbol-row\"]') ||\n                        document.querySelectorAll('[class*=\"row\"]');\n      count = symbolRows.length;\n    }, 300);\n  }\n  \n  return {\n    success: true,\n    watchlist: watchlist_name,\n    symbol_count: count\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

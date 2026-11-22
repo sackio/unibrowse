@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "screener_name": {
    "text": "{{screener_name}}"
@@ -127,78 +127,86 @@
    "_line": 46
   }
  ],
- "flags": [
-  {
-   "line": 11,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeSelect) {"
-  },
-  {
-   "line": 24,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "if (filterType) filterType.value = filter.type;"
-  },
-  {
-   "line": 24,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterType) filterType.value = filter.type;"
-  },
-  {
-   "line": 26,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "if (filterOp) filterOp.value = filter.operator;"
-  },
-  {
-   "line": 26,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterOp) filterOp.value = filter.operator;"
-  },
-  {
-   "line": 28,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "if (filterVal) filterVal.value = filter.value;"
-  },
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterVal) filterVal.value = filter.value;"
-  },
-  {
-   "line": 18,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filters.length > 0 && addFilterBtn) {"
-  },
-  {
-   "line": 40,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (nameInput) {"
-  },
-  {
-   "line": 45,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 36,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 9,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 11,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeSelect) {"
+   },
+   {
+    "line": 24,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "if (filterType) filterType.value = filter.type;"
+   },
+   {
+    "line": 24,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterType) filterType.value = filter.type;"
+   },
+   {
+    "line": 26,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "if (filterOp) filterOp.value = filter.operator;"
+   },
+   {
+    "line": 26,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterOp) filterOp.value = filter.operator;"
+   },
+   {
+    "line": 28,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "if (filterVal) filterVal.value = filter.value;"
+   },
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterVal) filterVal.value = filter.value;"
+   },
+   {
+    "line": 18,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filters.length > 0 && addFilterBtn) {"
+   },
+   {
+    "line": 40,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (nameInput) {"
+   },
+   {
+    "line": 45,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 36,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { screener_name, screener_type, filters = [] } = params;\n  return __h.promise(async (resolve) => {\n    // Find and click screener button\n    const screenerBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('screener'));\n    if (!screenerBtn) return resolve({ success: false, error: 'Screener button not found' });\n    (await __h.click(screenerBtn, 0));\n    __h.timer(async () => {\n      // Select screener type\n      const typeSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"]'))[0];\n      if (typeSelect) {\n        (await __h.set(typeSelect, \"value\", screener_type, \"=\"));\n        (await __h.dispatch(typeSelect, 0, new Event('change', { bubbles: true })));\n      }\n      setTimeout(() => {\n        // Add initial filters\n        const addFilterBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('add filter'));\n        if (filters.length > 0 && addFilterBtn) {\n          filters.forEach((filter, idx) => {\n            __h.timer(async () => {\n              (await __h.click(addFilterBtn, 0));\n              __h.timer(async () => {\n                const filterType = document.querySelector('[class*=\"filter-type\"]');\n                if (filterType) (await __h.set(filterType, \"value\", filter.type, \"=\"));\n                const filterOp = document.querySelector('[class*=\"filter-operator\"]');\n                if (filterOp) (await __h.set(filterOp, \"value\", filter.operator, \"=\"));\n                const filterVal = document.querySelector('input[type=\"text\"]');\n                if (filterVal) (await __h.set(filterVal, \"value\", filter.value, \"=\"));\n              }, 150);\n            }, idx * 300);\n          });\n        }\n        // Save screener\n        __h.timer(async () => {\n          const saveBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('save'));\n          if (saveBtn) {\n            (await __h.click(saveBtn, 0));\n            __h.timer(async () => {\n              const nameInput = document.querySelector('input[type=\"text\"], [class*=\"input\"]');\n              if (nameInput) {\n                (await __h.set(nameInput, \"value\", screener_name, \"=\"));\n                (await __h.dispatch(nameInput, 0, new Event('change', { bubbles: true })));\n              }\n              const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('save') || el.textContent.toLowerCase().includes('ok'));\n              if (confirmBtn) (await __h.click(confirmBtn, 0));\n              setTimeout(() => resolve({ success: true, screener: screener_name, type: screener_type, filters_added: filters.length }), 300);\n            }, 300);\n          } else {\n            resolve({ success: true, screener: screener_name, type: screener_type, filters_added: filters.length });\n          }\n        }, filters.length * 400);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

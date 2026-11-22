@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "timeout_ms": {
    "text": "{{timeout_ms}}"
@@ -36,18 +36,26 @@
    "_line": 60
   }
  ],
- "flags": [
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (location.hostname === 'www.ecobee.com' && !location.pathname.startsWith('/consumerportal')) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (location.hostname === 'www.ecobee.com' && !location.pathname.startsWith('/consumerportal')) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n  const setReactValue = async (el, val) => {\n    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;\n    (await __h.call(setter, el, val));\n    (await __h.dispatch(el, 0, new Event('input', { bubbles: true })));\n    (await __h.dispatch(el, 0, new Event('change', { bubbles: true })));\n  };\n  const waitFor = async (predicate, label, maxMs = 10000, intervalMs = 200) => {\n    const t0 = Date.now();\n    while (Date.now() - t0 < maxMs) {\n      try { if (predicate()) return true; } catch (e) {}\n      await sleep(intervalMs);\n    }\n    throw new Error(`timeout waiting for ${label}`);\n  };\n\n  // If we're on www.ecobee.com homepage, kick off Auth0 by clicking the sign-in link.\n  if (location.hostname === 'www.ecobee.com' && !location.pathname.startsWith('/consumerportal')) {\n    const link = document.querySelector('a[href*=\"auth.ecobee.com/authorize\"]');\n    if (!link) throw new Error('No sign-in link on the homepage; navigate to /en-us/ first.');\n    (await __h.click(link, 0));\n  }\n\n  // Step 1: identifier (username) page\n  await waitFor(() => location.href.includes('/u/login/identifier') && document.getElementById('username'),\n                'identifier page');\n  const uEl = document.getElementById('username');\n  (await setReactValue(uEl, params.username));\n  const uForm = uEl.closest('form');\n  const uBtn = uForm.querySelector('button[type=\"submit\"]');\n  (await __h.click(uBtn, 0));\n\n  // Step 2: password page\n  await waitFor(() => location.href.includes('/u/login/password') && document.getElementById('password'),\n                'password page');\n  // Auth0's password page may render with the field disabled briefly; wait until interactive.\n  const pEl = await (async () => {\n    let el; for (let i = 0; i < 25; i++) { el = document.getElementById('password'); if (el && !el.disabled) return el; await sleep(150); }\n    throw new Error('password input never became interactive');\n  })();\n  (await setReactValue(pEl, params.password));\n  const pForm = pEl.closest('form');\n  const pBtn = pForm.querySelector('button[type=\"submit\"]');\n  (await __h.click(pBtn, 0));\n\n  // Step 3: wait for the consumerportal to land OR an error to surface\n  const timeout = params.timeout_ms ?? 15000;\n  const t0 = Date.now();\n  while (Date.now() - t0 < timeout) {\n    if (location.href.includes('/consumerportal')) {\n      return { ok: true, landedAt: location.href };\n    }\n    const err = document.querySelector('[role=\"alert\"], [class*=\"error\"]');\n    if (err && err.textContent && err.textContent.trim().length > 0) {\n      return { ok: false, error: err.textContent.trim().slice(0, 300), stuckAt: location.href };\n    }\n    await sleep(250);\n  }\n  return { ok: false, error: 'timeout waiting for portal', stuckAt: location.href };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "timeframe": {
    "text": "{{timeframe}}"
@@ -36,18 +36,26 @@
    "_line": 11
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (option) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (option) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { timeframe } = params;\n  return __h.promise(async (resolve) => {\n    const timeframeSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"], button')).find(el => el.getAttribute('aria-label')?.toLowerCase().includes('timeframe') || el.textContent.match(/^[0-9]+[mhD]/));\n    if (!timeframeSelect) return resolve({ success: false, error: 'Timeframe selector not found' });\n    (await __h.click(timeframeSelect, 0));\n    __h.timer(async () => {\n      const option = Array.from(document.querySelectorAll('[role=\"option\"]')).find(el => el.textContent.includes(timeframe));\n      if (option) {\n        (await __h.click(option, 0));\n        setTimeout(() => resolve({ success: true, timeframe: timeframe, changed: true }), 500);\n      } else {\n        resolve({ success: false, error: 'Timeframe option not found' });\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

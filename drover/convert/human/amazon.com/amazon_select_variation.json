@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,23 +16,31 @@
    "_line": 11
   }
  ],
- "flags": [
-  {
-   "line": 13,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (newPrice, availability) -- read them with sense/eval in the live run",
-   "code": "return { selected: true, variationType: params.variationType, value: params.value, priceChanged: true, newPrice, availability };"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 13,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (newPrice, availability) -- read them with sense/eval in the live run",
+    "code": "return { selected: true, variationType: params.variationType, value: params.value, priceChanged: true, newPrice, availability };"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const buttons = Array.from(document.querySelectorAll(\"button, div[role='button']\")).filter(btn =>\n        btn.getAttribute('aria-label')?.toLowerCase().includes(params.value.toLowerCase())\n      );\n      \n      if (buttons.length === 0) return { selected: false, message: \"Variation not found\" };\n      \n      const newPrice = document.querySelector(\"[data-a-color='price']\")?.innerText || \"$N/A\";\n      const availability = document.querySelector(\"#availability span\")?.innerText || \"Unknown\";\n      \n      __h.timer(async () => (await __h.click(buttons[0], 0)), 300);\n      \n      return { selected: true, variationType: params.variationType, value: params.value, priceChanged: true, newPrice, availability };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

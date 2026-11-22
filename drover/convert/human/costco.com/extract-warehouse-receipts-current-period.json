@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "maxOrders": {
    "text": "{{maxOrders}}"
@@ -29,42 +29,50 @@
    "_line": 62
   }
  ],
- "flags": [
-  {
-   "line": 11,
-   "kind": "loop",
-   "note": "map over \"[data-bi-tc*=\"View Receipt\"]\": converted for ONE element",
-   "code": "const headerRows = [...document.querySelectorAll('[data-bi-tc*=\"View Receipt\"]')].map(b => {"
-  },
-  {
-   "line": 13,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (row) -- read them with sense/eval in the live run",
-   "code": "return row ? row.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) : '';"
-  },
-  {
-   "line": 60,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (closeBtn) closeBtn.click();"
-  },
-  {
-   "line": 16,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < N; i++) {"
-  },
-  {
-   "line": 65,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
-   "code": "return { count: results.length, trips: results };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 11,
+    "kind": "loop",
+    "note": "map over \"[data-bi-tc*=\"View Receipt\"]\": converted for ONE element",
+    "code": "const headerRows = [...document.querySelectorAll('[data-bi-tc*=\"View Receipt\"]')].map(b => {"
+   },
+   {
+    "line": 13,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (row) -- read them with sense/eval in the live run",
+    "code": "return row ? row.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) : '';"
+   },
+   {
+    "line": 60,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (closeBtn) closeBtn.click();"
+   },
+   {
+    "line": 16,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < N; i++) {"
+   },
+   {
+    "line": 65,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
+    "code": "return { count: results.length, trips: results };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const maxOrders = params?.maxOrders ?? 50;\n  const delayMs = params?.delayMs ?? 800;\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n\n  const results = [];\n  const buttons = [...document.querySelectorAll('[automation-id=\"ViewInWareHouseReciept\"]')];\n  const N = Math.min(buttons.length, maxOrders);\n\n  // Capture trip headers from the order list rows BEFORE any clicks\n  const headerRows = [...document.querySelectorAll('[data-bi-tc*=\"View Receipt\"]')].map(b => {\n    let row = b.closest('[class*=\"MuiCard\"], li, div'); for (let i=0; row && i<6 && !/\\$[\\d.,]+/.test(row.textContent); i++) row = row.parentElement;\n    return row ? row.textContent.replace(/\\s+/g, ' ').trim().slice(0, 300) : '';\n  });\n\n  for (let i = 0; i < N; i++) {\n    const btn = [...document.querySelectorAll('[automation-id=\"ViewInWareHouseReciept\"]')][i];\n    if (!btn) break;\n    (await __h.click(btn, 0));\n    await sleep(delayMs);\n\n    // Parse receipt from page text \u2014 modal renders in DOM\n    const txt = document.body.innerText;\n    // Extract receipt block: starts at \"In-Warehouse Receipt\" or \"Print Receipt\", ends at \"Close\" or \"Items Sold:\"\n    const startIdx = Math.max(txt.lastIndexOf('In-Warehouse Receipt'), txt.lastIndexOf('Print Receipt'));\n    const endIdx = txt.indexOf('Close', startIdx);\n    const block = txt.slice(startIdx, endIdx > 0 ? endIdx : startIdx + 8000);\n\n    const lines = block.split(/\\n/).map(l => l.replace(/\\s+$/, ''));\n    const trip = { headerRow: headerRows[i] || '', rawBlock: block.slice(0, 200), lines: [], discounts: [] };\n\n    for (const ln of lines) {\n      // Item line: optional prefix letter, item code (4-7 digits), name (caps), price, optional tax code\n      let m = ln.match(/^([EF])?\\s*(\\d{4,7})\\s+([A-Z0-9 &/.\\-*+]{2,40})\\s+(\\d+\\.\\d{2})\\s*([N4]?)\\s*$/);\n      if (m) { trip.lines.push({ prefix: m[1] || '', code: m[2], name: m[3].trim(), price: parseFloat(m[4]), taxCode: m[5] || '' }); continue; }\n      // Discount line: code /refcode amount-\n      m = ln.match(/^(\\d{4,7})\\s*\\/\\s*(\\d{4,7})\\s+(\\d+\\.\\d{2})-/);\n      if (m) { trip.discounts.push({ code: m[1], refCode: m[2], amount: -parseFloat(m[3]) }); continue; }\n      // Receipt # (long digit string)\n      m = ln.match(/^(\\d{20,})\\s*$/); if (m) { trip.receiptNumber = m[1]; continue; }\n      // Member\n      m = ln.match(/Member\\s+(\\d+)/); if (m) { trip.member = m[1]; continue; }\n      // Warehouse line\n      m = ln.match(/^([A-Z]+)\\s+#(\\d+)$/); if (m) { trip.warehouseName = m[1]; trip.warehouseId = m[2]; continue; }\n      // Subtotal/tax/total\n      if (/SUBTOTAL\\s+(\\d+\\.\\d{2})/.test(ln)) { trip.subtotal = parseFloat(RegExp.$1); continue; }\n      if (/TAX\\s+(\\d+\\.\\d{2})/.test(ln) && !trip.tax) { trip.tax = parseFloat(RegExp.$1); continue; }\n      if (/TOTAL\\s+(\\d+\\.\\d{2})/.test(ln) && !/TOTAL TAX/.test(ln) && !/SUB/.test(ln)) { trip.total = parseFloat(RegExp.$1); continue; }\n      if (/INSTANT SAVINGS\\s+\\$?(\\d+\\.\\d{2})/.test(ln)) { trip.instantSavings = parseFloat(RegExp.$1); continue; }\n      if (/Whse:\\s*(\\d+)/.test(ln)) { trip.whse = RegExp.$1; }\n      if (/Trn:\\s*(\\d+)/.test(ln)) { trip.trn = RegExp.$1; }\n      if (/Items Sold:\\s*(\\d+)/.test(ln)) { trip.itemsSold = parseInt(RegExp.$1, 10); }\n      if (/^VISA\\s+(\\d+\\.\\d{2})$/.test(ln)) { trip.payment = 'VISA $' + RegExp.$1; }\n    }\n\n    results.push(trip);\n\n    // Close modal \u2014 try Close button first, fall back to Escape\n    const closeBtn = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Close');\n    if (closeBtn) (await __h.click(closeBtn, 0));\n    else (await __h.dispatch(document, 0, new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })));\n    await sleep(400);\n  }\n\n  return { count: results.length, trips: results };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

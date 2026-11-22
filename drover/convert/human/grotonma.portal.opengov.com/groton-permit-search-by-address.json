@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -41,48 +41,56 @@
    "_line": 64
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "unknown-ctx",
-   "note": "ctx.switchTab has no drover mapping",
-   "code": "if (ctx.switchTab) { try { await ctx.switchTab({}); } catch (e) {} }"
-  },
-  {
-   "line": 4,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
-  },
-  {
-   "line": 4,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
-  },
-  {
-   "line": 4,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
-  },
-  {
-   "line": 50,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (const p of out.permits.filter(x => !/^complete$/i.test(x.status))) {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "return out;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 6,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "unknown-ctx",
+    "note": "ctx.switchTab has no drover mapping",
+    "code": "if (ctx.switchTab) { try { await ctx.switchTab({}); } catch (e) {} }"
+   },
+   {
+    "line": 4,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+   },
+   {
+    "line": 4,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+   },
+   {
+    "line": 4,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };"
+   },
+   {
+    "line": 50,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (const p of out.permits.filter(x => !/^complete$/i.test(x.status))) {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "return out;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const B = 'https://grotonma.portal.opengov.com';\n  const J = (v) => { try { const s = typeof v === 'string' ? v : JSON.stringify(v);\n    return JSON.parse(s.replace(/^\"|\"$/g, '').replace(/\\\\\"/g, '\"')); } catch (e) { return null; } };\n\n  // \u26d4 CDP input goes to the browser's ACTIVE tab; a background tab has no focus.\n  if (ctx.switchTab) { try { await ctx.switchTab({}); } catch (e) {} }\n  // \u26a0\ufe0f ctx.realisticType's arg shape is not stable across runners \u2014 object form\n  // once yielded \"Typed undefined character(s)\". Try both.\n  const type = async (text) => {\n    try { return await ctx.realisticType({text, pressEnter: true}); }\n    catch (e) { return await ctx.realisticType(text, {pressEnter: true}); }\n  };\n  // focus() beats coordinates: x/y to ctx.realisticClick failed to deserialize.\n  const focusIn = async (sel) => J(await ctx.evaluate(\n    `(async()=>{for(let i=0;i<25;i++){const e=document.querySelector('${sel}');\n      if(e){e.focus();return JSON.stringify(document.activeElement===e)}\n      await new Promise(r=>setTimeout(r,400));}return JSON.stringify(false)})()`));\n\n  await ctx.navigate(B + '/search');\n  if (!(await focusIn('#locationSearchKey')))\n    return {error: 'search input never mounted \u2014 use the HOST browser, not container chromium'};\n  await type(params.address);\n\n  const hit = J(await ctx.evaluate(`(async()=>{await new Promise(r=>setTimeout(r,4000));\n    const ls=[...document.querySelectorAll('a')].filter(a=>/,\\\\s*Groton,\\\\s*MA/i.test(a.textContent));\n    if(!ls.length)return JSON.stringify({none:true,typed:(document.querySelector('#locationSearchKey')||{}).value});\n    if(ls.length>1)return JSON.stringify({matches:ls.map(a=>a.textContent.trim()).slice(0,25)});\n    return JSON.stringify({href:ls[0].getAttribute('href'),label:ls[0].textContent.trim()})})()`));\n  if (!hit || hit.none)\n    return {error: `no Groton address matched \"${params.address}\"`, typedIntoField: hit && hit.typed};\n  if (hit.matches) return {matches: hit.matches, note: 'ambiguous \u2014 rerun with a house number'};\n\n  await ctx.navigate(B + hit.href);\n  // \u2b50 AN EMPTY PERMIT LIST HAS TWO CAUSES AND THEY MUST NOT LOOK ALIKE. The portal\n  // prints \"No records at this location...\" when a parcel is genuinely clean; if\n  // that string is absent and the list is still empty, the parse broke. Verified\n  // on 126 Wyman Rd, which really has none.\n  const loc = J(await ctx.evaluate(`(async()=>{await new Promise(r=>setTimeout(r,4500));\n    const rows=[...document.querySelectorAll('tr')].map(tr=>[...(tr.cells||[])].map(c=>c.innerText.trim()))\n      .filter(c=>c.length>=3&&c[0]&&c[0]!=='Record #');\n    const t=document.body.innerText.replace(/\\\\s+/g,' ');\n    return JSON.stringify({owner:(t.match(/Property Owner ([^,]{2,60}),/)||[])[1]||null,\n      saysEmpty:/No records at this location/i.test(t),\n      permits:rows.map(c=>({record:c[0],type:c[1],status:c[2]}))})})()`));\n  const out = {address: hit.label, owner: loc && loc.owner, permits: (loc && loc.permits) || []};\n  if (!out.permits.length && loc && loc.saysEmpty) out.confirmedEmpty = true;\n  if (!params.detail || !out.permits.length) return out;\n\n  for (const p of out.permits.filter(x => !/^complete$/i.test(x.status))) {\n    await ctx.navigate(B + '/search');\n    await ctx.evaluate(`(async()=>{for(let i=0;i<25;i++){const t=[...document.querySelectorAll('a,button,li,div')]\n      .find(e=>e.textContent.trim()==='Records'&&e.children.length===0);\n      if(t){t.click();await new Promise(r=>setTimeout(r,1200));break}\n      await new Promise(r=>setTimeout(r,400));}return 'ok'})()`);\n    if (!(await focusIn('#recordSearchKey'))) { p.detail = 'records tab did not mount'; continue; }\n    await type(p.record);\n    const href = J(await ctx.evaluate(`(async()=>{await new Promise(r=>setTimeout(r,4500));\n      const want=${JSON.stringify(p.record)}.toLowerCase();\n      const a=[...document.querySelectorAll('a')].find(x=>{const t=x.textContent.replace(/\\\\s+/g,' ').toLowerCase();\n        return t.startsWith('record '+want+' ')||t==='record '+want;});\n      return JSON.stringify(a?a.getAttribute('href'):null)})()`));\n    if (!href) { p.detail = 'no public record page found'; continue; }\n    await ctx.navigate(B + href);\n    p.detail = J(await ctx.evaluate(`(async()=>{await new Promise(r=>setTimeout(r,4500));\n      const t=document.body.innerText.replace(/\\\\s+/g,' ');\n      const g=(re)=>{const m=t.match(re);return m?m[1].trim():null};\n      return JSON.stringify({url:location.href,\n        applicant:g(/Applicant ([^]{2,40}?) Location/),\n        created:g(/Created ([A-Z][a-z]{2} \\\\d{1,2}, \\\\d{4})/),\n        cost:g(/Project Cost \\\\* toggle tooltip ([\\\\d,]+)/),\n        work:g(/Description of Proposed [^*]*\\\\* ([^]{3,220}?) (?:Location of Proposed|Service Information|Who is)/)})})()`)) || 'unreadable';\n  }\n  return out;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

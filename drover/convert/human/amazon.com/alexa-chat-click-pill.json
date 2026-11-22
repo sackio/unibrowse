@@ -6,8 +6,8 @@
   "version": "1.0.1",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -52,24 +52,32 @@
    "_line": 10
   }
  ],
- "flags": [
-  {
-   "line": 70,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(box.x, box.y);"
-  },
-  {
-   "line": 88,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (after, before, found, reply) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 4,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 70,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(box.x, box.y);"
+   },
+   {
+    "line": 88,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (after, before, found, reply) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const want = params && params.text;\n  if (!want) return { success: false, message: 'No pill text provided (pass params.text)' };\n  const timeoutMs = (params && params.timeoutMs) || 25000;\n  const t0 = Date.now();\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n\n  const val = (r) => {\n    if (r == null) return r;\n    if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }\n    if (typeof r === 'object' && r.result !== undefined && r.found === undefined && r.present === undefined && r.x === undefined) return val(r.result);\n    return r;\n  };\n\n  // \u26d4 The real pill control. '.rufus-html-turn-contextual-pills' matched nothing\n  // on the live page \u2014 verified 0 elements \u2014 so it is kept only as a harmless\n  // trailing fallback in case Amazon reintroduces it.\n  const SEL = \"button.rufus-pill, .rufus-html-turn-contextual-pills button, .rufus-html-turn-contextual-pills [role='button']\";\n\n  const locate = async (needle) => val(await ctx.evaluate(`(() => {\n    const needle = ${JSON.stringify(String(needle).toLowerCase())};\n    const els = Array.from(document.querySelectorAll(${JSON.stringify(SEL)}));\n    const norm = e => (e.innerText||'').replace(/\\\\s+/g,' ').trim();\n    const all = els.map(norm).filter(Boolean);\n    let hit = els.find(e => norm(e).toLowerCase() === needle);\n    if (!hit) hit = els.find(e => norm(e).toLowerCase().includes(needle));\n    if (!hit) return { found:false, available: all };\n    hit.scrollIntoView({ block:'center' });\n    return { found:true, label: norm(hit), available: all };\n  })()`));\n\n  const conv = async () => val(await ctx.evaluate(`(() => {\n    const c = document.querySelector('#rufus-conversation-container');\n    if (!c) return { present:false };\n    return { present:true, text:(c.innerText||'').replace(/\\\\s+/g,' ').trim(), busy: !!c.querySelector('.rufus-papyrus-active-turn.animate') };\n  })()`));\n\n  const before = await conv();\n  if (!before || !before.present) return { success: false, message: 'Ask Alexa panel not open. Run alexa-chat-open first.' };\n\n  const found = await locate(want);\n  if (!found || !found.found) {\n    return { success: false, message: 'No pill matching \"' + want + '\"', availablePrompts: (found && found.available) || [] };\n  }\n\n  // Measure AFTER the scroll settles \u2014 a rect read in the same call as the scroll\n  // is stale and the click misses. Hit-test too, so an occluded pill fails loudly\n  // rather than clicking whatever is painted on top of it.\n  await sleep(900);\n  const box = val(await ctx.evaluate(`(() => {\n    const needle = ${JSON.stringify(String(want).toLowerCase())};\n    const els = Array.from(document.querySelectorAll(${JSON.stringify(SEL)}));\n    const norm = e => (e.innerText||'').replace(/\\\\s+/g,' ').trim();\n    let hit = els.find(e => norm(e).toLowerCase() === needle) || els.find(e => norm(e).toLowerCase().includes(needle));\n    if (!hit) return null;\n    const r = hit.getBoundingClientRect();\n    const x = Math.round(r.left + r.width/2), y = Math.round(r.top + r.height/2);\n    const top = document.elementFromPoint(x, y);\n    return {\n      x: x, y: y,\n      onscreen: r.top >= 0 && r.bottom <= innerHeight,\n      reachable: !!top && (top === hit || hit.contains(top) || top.contains(hit)),\n      occludedBy: top ? (top.id ? '#'+top.id : top.tagName + '.' + String(top.className||'').split(' ')[0]) : null\n    };\n  })()`));\n  if (!box) return { success: false, message: 'Pill vanished between locate and measure \u2014 re-read and retry.' };\n  if (!box.onscreen) return { success: false, message: 'Pill is off-screen after scrolling; cannot click reliably.', measured: box };\n  if (!box.reachable) return { success: false, message: 'Pill is occluded by ' + box.occludedBy + '; a click would hit that instead.', measured: box };\n\n  await ctx.realisticClick(box.x, box.y);\n\n  let stable = 0, lastLen = -1, after = before;\n  while (Date.now() - t0 < timeoutMs) {\n    await sleep(600);\n    after = await conv();\n    if (!after || !after.present) break;\n    if (!after.busy && after.text.length === lastLen && after.text.length > 0) { if (++stable >= 2) break; }\n    else { stable = 0; }\n    lastLen = after.text.length;\n  }\n\n  const pills = val(await ctx.evaluate(`Array.from(new Set(Array.from(document.querySelectorAll(${JSON.stringify(SEL)})).map(e => (e.innerText||'').replace(/\\\\s+/g,' ').trim()).filter(t => t && t.toLowerCase() !== 'submit')))`)) || [];\n\n  let reply = '';\n  if (after && after.text && before.text && after.text.startsWith(before.text)) reply = after.text.slice(before.text.length).trim();\n  else if (after) reply = (after.text || '').trim();\n\n  return {\n    success: !!after && after.present && after.text !== before.text,\n    clicked: found.label,\n    matchedFrom: found.available,\n    reply: reply,\n    suggestedPrompts: pills,\n    stillStreaming: after ? !!after.busy : null,\n    elapsedMs: Date.now() - t0\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "viewMode": {
    "text": "{{viewMode}}"
@@ -27,17 +27,25 @@
    "_line": 34
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 2,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { viewMode } = params;\n\n      // Find view toggle buttons\n      const viewButtons = Array.from(document.querySelectorAll('button, a')).filter(el => {\n        const text = el.textContent.toLowerCase();\n        return text.includes('view') || text.includes('chart') || text.includes('list') || text.includes('grid');\n      });\n\n      if (viewButtons.length === 0) {\n        return { success: false, error: 'View toggle controls not found' };\n      }\n\n      if (viewMode) {\n        const targetButton = viewButtons.find(el =>\n          el.textContent.toLowerCase().includes(viewMode.toLowerCase())\n        );\n\n        if (!targetButton) {\n          return { success: false, error: 'View mode not found: ' + viewMode };\n        }\n\n        (await __h.click(targetButton, 0));\n        return {\n          success: true,\n          viewMode: viewMode,\n          message: 'Toggled to ' + viewMode + ' view'\n        };\n      }\n\n      // Toggle to next view\n      (await __h.click(viewButtons[0], 0));\n\n      return {\n        success: true,\n        message: 'Toggled view mode'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

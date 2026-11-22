@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "symbol": {
    "text": "{{symbol}}"
@@ -98,48 +98,56 @@
    "_line": 48
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (symbolInput) {"
-  },
-  {
-   "line": 25,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (drawingAlert) drawingAlert.click();"
-  },
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (drawingSelect) drawingSelect.click();"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (nameInput) {"
-  },
-  {
-   "line": 34,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (name) {"
-  },
-  {
-   "line": 46,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (createBtn) createBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 6,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (symbolInput) {"
+   },
+   {
+    "line": 25,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (drawingAlert) drawingAlert.click();"
+   },
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (drawingSelect) drawingSelect.click();"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (nameInput) {"
+   },
+   {
+    "line": 34,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (name) {"
+   },
+   {
+    "line": 46,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (createBtn) createBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { symbol, drawing_name, name } = params;\n  return __h.promise(async (resolve) => {\n    // Find alert creation button\n    const alertBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('alert'));\n    \n    if (!alertBtn) return resolve({ success: false, error: 'Alert button not found' });\n    \n    (await __h.click(alertBtn, 0));\n    \n    __h.timer(async () => {\n      // Fill symbol\n      const symbolInput = Array.from(document.querySelectorAll('input'))\n        .find(el => el.placeholder?.toLowerCase().includes('symbol'));\n      if (symbolInput) {\n        (await __h.set(symbolInput, \"value\", symbol, \"=\"));\n        (await __h.dispatch(symbolInput, 0, new Event('input', { bubbles: true })));\n      }\n      \n      __h.timer(async () => {\n        // Select drawing alert type\n        const drawingAlert = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n          .find(el => el.textContent.toLowerCase().includes('drawing'));\n        if (drawingAlert) (await __h.click(drawingAlert, 0));\n        \n        __h.timer(async () => {\n          // Select specific drawing\n          const drawingSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n            .find(el => el.textContent.toLowerCase().includes(drawing_name.toLowerCase()));\n          if (drawingSelect) (await __h.click(drawingSelect, 0));\n          \n          __h.timer(async () => {\n            if (name) {\n              const nameInput = Array.from(document.querySelectorAll('input'))\n                .find(el => el.placeholder?.toLowerCase().includes('name'));\n              if (nameInput) {\n                (await __h.set(nameInput, \"value\", name, \"=\"));\n                (await __h.dispatch(nameInput, 0, new Event('input', { bubbles: true })));\n              }\n            }\n            \n            __h.timer(async () => {\n              const createBtn = Array.from(document.querySelectorAll('button'))\n                .find(el => el.textContent.toLowerCase().includes('create'));\n              if (createBtn) (await __h.click(createBtn, 0));\n              \n              setTimeout(() => {\n                resolve({ success: true, symbol, drawing_name, name: name || drawing_name + ' Alert' });\n              }, 300);\n            }, 300);\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

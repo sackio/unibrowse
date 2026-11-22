@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const limit = (params && params.limit) ? params.limit : 60;\n  const clean = s => (s || '').replace(/\\s+/g, ' ').trim();\n  const cards = [...document.querySelectorAll('li.s-card')].filter(c => {\n    const a = c.querySelector('a.s-card__link[href*=\"/itm/\"]');\n    return a && !/Shop on eBay/i.test(c.innerText);\n  });\n  const out = [];\n  for (const c of cards) {\n    if (out.length >= limit) break;\n    const cardText = clean(c.innerText);\n    const link = c.querySelector('a.s-card__link[href*=\"/itm/\"]');\n    const rawUrl = link ? link.href : null;\n    const url = rawUrl ? rawUrl.split('?')[0] : null;\n    const idm = rawUrl && rawUrl.match(/\\/itm\\/(\\d+)/);\n    const itemId = idm ? idm[1] : (c.getAttribute('data-listingid') || null);\n    const header = c.querySelector('.su-card-container__header');\n    const titleEl = (header && header.querySelector('.su-styled-text')) || c.querySelector('.su-styled-text.primary.default');\n    const title = clean(titleEl ? titleEl.textContent : '').replace(/Opens in a new window or tab/ig, '').trim();\n    const priceEl = c.querySelector('.s-card__price');\n    const priceText = clean(priceEl ? priceEl.textContent : '');\n    const price = priceText ? parseFloat(priceText.replace(/[^0-9.]/g, '')) : null;\n    const condEl = c.querySelector('.su-styled-text.secondary.default');\n    let condition = clean(condEl ? condEl.textContent : '');\n    if (!/^(Brand New|New \\(Other\\)|New|Pre-Owned|Open Box|Used|Parts Only|Seller Refurbished|Certified)/i.test(condition)) {\n      const cm = cardText.match(/Brand New|New \\(Other\\)|Pre-Owned|Open Box|Parts Only|Seller Refurbished|Certified - Refurbished|Used|New/i);\n      condition = cm ? cm[0] : (condition || null);\n    }\n    const rows = [...c.querySelectorAll('.su-styled-text.secondary.large')].map(e => clean(e.textContent));\n    let shippingCost = null, freeShipping = false;\n    const shipRow = rows.find(r => /delivery|shipping/i.test(r));\n    if (shipRow) {\n      if (/free/i.test(shipRow)) { freeShipping = true; shippingCost = 0; }\n      else { const sm = shipRow.match(/\\$([0-9.]+)/); if (sm) shippingCost = parseFloat(sm[1]); }\n    }\n    const bidsM = cardText.match(/(\\d+)\\s+bids?\\b/i);\n    const bidCount = bidsM ? parseInt(bidsM[1], 10) : null;\n    let timeLeft = null;\n    const tEl = c.querySelector('.s-card__time-left');\n    if (tEl) { const tm = clean(tEl.textContent).match(/(\\d+d\\s*\\d+h|\\d+h\\s*\\d+m|\\d+m\\s*\\d+s|\\d+d|\\d+h|\\d+m|\\d+s)/i); if (tm) timeLeft = tm[1]; }\n    if (!timeLeft) { const tRow = rows.find(r => /left/i.test(r)); if (tRow) { const tm = tRow.match(/(\\d+d\\s*\\d+h|\\d+h\\s*\\d+m|\\d+d|\\d+h|\\d+m)\\b/i); if (tm) timeLeft = clean(tm[1]); } }\n    const hasBIN = /Buy It Now/i.test(cardText);\n    const hasBO = /Best Offer/i.test(cardText);\n    let listingType = 'unknown';\n    if (bidCount !== null && hasBIN) listingType = 'both';\n    else if (bidCount !== null) listingType = 'auction';\n    else if (hasBIN) listingType = 'buyItNow';\n    else if (hasBO) listingType = 'bestOffer';\n    let seller = null, sellerFeedbackPct = null, sellerFeedbackCount = null;\n    const sm = cardText.match(/([A-Za-z0-9_.\\-*]{2,})\\s+([\\d.]+)%\\s+positive\\s*\\(([\\d.,KkMm]+)\\)/);\n    if (sm) { seller = sm[1]; sellerFeedbackPct = parseFloat(sm[2]); sellerFeedbackCount = sm[3]; }\n    else {\n      const sEls = [...c.querySelectorAll('.su-styled-text.primary.large')].map(e => clean(e.textContent)).filter(Boolean);\n      const fbEl = sEls.find(t => /%\\s*positive/i.test(t));\n      if (fbEl) { const fm = fbEl.match(/([\\d.]+)%\\s*positive\\s*\\(([\\d.,KkMm]+)\\)/); if (fm) { sellerFeedbackPct = parseFloat(fm[1]); sellerFeedbackCount = fm[2]; } }\n      const nameEl = sEls.find(t => !/%|positive/i.test(t) && !/\\$/.test(t));\n      if (nameEl) seller = nameEl;\n    }\n    const totalPrice = (price != null) ? +(price + (shippingCost || 0)).toFixed(2) : null;\n    out.push({ itemId, title, price, priceText, shippingCost, freeShipping, totalPrice, condition, listingType, bidCount, timeLeft, seller, sellerFeedbackPct, sellerFeedbackCount, url });\n  }\n  return { success: true, count: out.length, products: out };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

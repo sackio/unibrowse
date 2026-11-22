@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "quantity": {
    "text": "{{quantity}}"
@@ -36,24 +36,32 @@
    "_line": 12
   }
  ],
- "flags": [
-  {
-   "line": 4,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (qtyInput) qtyInput.value = qty;"
-  },
-  {
-   "line": 14,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (productTitle, qty, cartTotal) -- read them with sense/eval in the live run",
-   "code": "return { added: true, productTitle, quantity: qty, cartTotal, itemsInCart: qty };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 4,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (qtyInput) qtyInput.value = qty;"
+   },
+   {
+    "line": 14,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (productTitle, qty, cartTotal) -- read them with sense/eval in the live run",
+    "code": "return { added: true, productTitle, quantity: qty, cartTotal, itemsInCart: qty };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const qty = params.quantity || 1;\n      const qtyInput = document.querySelector(\"input[name='quantity']\");\n      if (qtyInput) (await __h.set(qtyInput, \"value\", qty, \"=\"));\n      \n      const addButton = document.querySelector(\"#add-to-cart-button\");\n      if (!addButton) return { added: false, message: \"Add to cart button not found\" };\n      \n      const productTitle = document.querySelector(\"h1 span\")?.innerText || \"Product\";\n      const cartTotal = document.querySelector(\".a-price-whole\")?.innerText || \"$0.00\";\n      \n      __h.timer(async () => (await __h.click(addButton, 0)), 300);\n      \n      return { added: true, productTitle, quantity: qty, cartTotal, itemsInCart: qty };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

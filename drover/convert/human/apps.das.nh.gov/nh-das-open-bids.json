@@ -6,28 +6,37 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 4,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const r = await fetch('/NHProcurement/api/v1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',"
-  },
-  {
-   "line": 21,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (b, rows) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, total: b.totalItems, count: b.items.length, tsv: rows.join('\\n') + '\\n' };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-10T03:15:18-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 4,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const r = await fetch('/NHProcurement/api/v1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',"
+   },
+   {
+    "line": 21,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (b, rows) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, total: b.totalItems, count: b.items.length, tsv: rows.join('\\n') + '\\n' };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const take = (params && params.take) || 500;\n  const q = 'query Items($take: Int!, $skip: Int!, $filter: String!) { bid(sort: [{ closing: ASC }], take: $take, skip: $skip, filter: $filter) { items { title, description, closing, url, agencies { title } } totalItems } }';\n  const r = await __h.fetch('/NHProcurement/api/v1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',\n    body: JSON.stringify({ query: q, variables: { take, skip: 0, filter: 'isLive == true and (approvalStatus == \"Open\")' } }) });\n  if (!r.ok) return { ok: false, status: r.status };\n  const j = await r.json();\n  const b = j && j.data && j.data.bid;\n  if (!b) return { ok: false, error: JSON.stringify(j).slice(0, 300) };\n  const clean = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/[\\t\\r\\n]+/g, ' ').replace(/\\s+/g, ' ').trim();\n  const rx = /\\b(?:RF[ABIPQ]|ITB|IFB)[\\s_#-]*[A-Z0-9][\\w.\\-]*|\\bBid\\s+\\d+-\\d+/i;\n  const rows = ['bid_no\\ttitle\\tagency\\tdue_date\\turl'];\n  for (const it of b.items) {\n    let t = clean(it.title);\n    const m = t.match(rx);\n    const bidNo = m ? m[0] : '';\n    // Statewide \"Bid NN-NN\" items carry the number as the title and the item name in the description.\n    if (bidNo && t === bidNo) { const d = clean(it.description); if (d) t = d.length > 160 ? d.slice(0, 157) + '...' : d; }\n    rows.push([bidNo, t, clean((it.agencies || []).map(a => a.title).join('; ')), String(it.closing || '').slice(0, 10), 'https://apps.das.nh.gov/NHProcurement/Bid/' + it.url].join('\\t'));\n  }\n  return { ok: true, total: b.totalItems, count: b.items.length, tsv: rows.join('\\n') + '\\n' };\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

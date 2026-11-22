@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "alert_name": {
    "text": "{{alert_name}}"
@@ -31,24 +31,32 @@
    "_line": 33
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { alert_name } = params;\n  return __h.promise(async (resolve) => {\n    // Find alert item\n    const alertElement = Array.from(document.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li, div'))\n      .find(el => el.textContent.includes(alert_name));\n    \n    if (!alertElement) return resolve({ success: false, error: 'Alert not found' });\n    \n    // Right-click or find delete button\n    const deleteBtn = alertElement.querySelector('button[class*=\"delete\"], [aria-label*=\"delete\"], [title*=\"delete\"]') ||\n      Array.from(alertElement.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('delete') || el.textContent.toLowerCase().includes('\u00d7'));\n    \n    if (deleteBtn) {\n      (await __h.click(deleteBtn, 0));\n    } else {\n      const ctx = new MouseEvent('contextmenu', { bubbles: true });\n      (await __h.dispatch(alertElement, 0, ctx));\n      \n      __h.timer(async () => {\n        const contextDelete = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n          .find(el => el.textContent.toLowerCase().includes('delete'));\n        if (contextDelete) (await __h.click(contextDelete, 0));\n      }, 300);\n    }\n    \n    __h.timer(async () => {\n      // Confirm deletion if prompted\n      const confirmBtn = Array.from(document.querySelectorAll('button'))\n        .find(el => el.textContent.toLowerCase().includes('delete') || el.textContent.toLowerCase().includes('yes'));\n      if (confirmBtn) (await __h.click(confirmBtn, 0));\n      \n      setTimeout(() => {\n        resolve({ success: true, alert_name });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

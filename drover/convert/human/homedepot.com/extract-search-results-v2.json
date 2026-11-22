@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const limit = params.limit || 20;\n  const pods = [...document.querySelectorAll('[data-testid=\"product-pod\"]')].slice(0, limit);\n  return pods.map(pod => {\n    const url = pod.querySelector('a[href*=\"/p/\"]')?.href || '';\n    const brand = pod.querySelector('[data-testid=\"attribute-brandname-inline\"]')?.innerText?.trim() || '';\n    const name = pod.querySelector('[data-testid=\"attribute-product-label\"]')?.innerText?.trim() || '';\n    const priceRaw = pod.querySelector('[data-testid=\"price-simple\"]')?.innerText?.trim() || '';\n    const price = priceRaw.replace(/\\s+/g, '').replace(/^\\$/, '$');\n    const ratingText = pod.querySelector('[data-testid=\"product-pod__ratings-link\"]')?.innerText?.trim() || '';\n    const ratingMatch = ratingText.match(/([\\d.]+)\\s*\\/\\s*[\\d.]+/);\n    const reviewMatch = ratingText.match(/\\/([\\d,]+)\\)/);\n    return {\n      brand,\n      name,\n      price,\n      rating: ratingMatch ? parseFloat(ratingMatch[1]) : null,\n      reviews: reviewMatch ? parseInt(reviewMatch[1].replace(/,/g, '')) : null,\n      url\n    };\n  }).filter(p => p.name);\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

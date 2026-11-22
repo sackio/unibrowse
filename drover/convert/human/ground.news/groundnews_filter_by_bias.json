@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "biasFilter": {
    "text": "{{biasFilter}}"
@@ -44,42 +44,50 @@
    "_line": 45
   }
  ],
- "flags": [
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (leftFilter) leftFilter.click();"
-  },
-  {
-   "line": 24,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (biasFilter === 'left_blindspot') {"
-  },
-  {
-   "line": 29,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else if (biasFilter === 'right_blindspot') {"
-  },
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (blindspotLink) {"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (biasFilter.includes('blindspot')) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (leftFilter) leftFilter.click();"
+   },
+   {
+    "line": 24,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (biasFilter === 'left_blindspot') {"
+   },
+   {
+    "line": 29,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else if (biasFilter === 'right_blindspot') {"
+   },
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (blindspotLink) {"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (biasFilter.includes('blindspot')) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { biasFilter } = params;\n\n      const validFilters = ['left_blindspot', 'right_blindspot', 'balanced'];\n\n      if (!validFilters.includes(biasFilter)) {\n        return {\n          success: false,\n          error: 'Invalid bias filter. Valid options: ' + validFilters.join(', ')\n        };\n      }\n\n      // Navigate to blindspot feed\n      if (biasFilter.includes('blindspot')) {\n        const blindspotLink = Array.from(document.querySelectorAll('a')).find(el =>\n          el.textContent.toLowerCase().includes('blindspot')\n        );\n\n        if (blindspotLink) {\n          (await __h.click(blindspotLink, 0));\n\n          __h.timer(async () => {\n            // Apply left/right filter if needed\n            if (biasFilter === 'left_blindspot') {\n              const leftFilter = Array.from(document.querySelectorAll('button, a')).find(el =>\n                el.textContent.toLowerCase().includes('left')\n              );\n              if (leftFilter) (await __h.click(leftFilter, 0));\n            } else if (biasFilter === 'right_blindspot') {\n              const rightFilter = Array.from(document.querySelectorAll('button, a')).find(el =>\n                el.textContent.toLowerCase().includes('right')\n              );\n              if (rightFilter) (await __h.click(rightFilter, 0));\n            }\n          }, 500);\n\n          return {\n            success: true,\n            filter: biasFilter,\n            message: 'Applied bias filter'\n          };\n        }\n      }\n\n      return { success: false, error: 'Could not apply bias filter' };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

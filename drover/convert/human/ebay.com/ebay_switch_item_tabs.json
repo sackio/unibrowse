@@ -6,8 +6,8 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "tab": {
    "text": "{{tab}}"
@@ -21,23 +21,31 @@
    "_line": 63
   }
  ],
- "flags": [
-  {
-   "line": 41,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (availableTabs) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 41,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (availableTabs) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { tab } = params;\n\n      // Map common tab names to likely text patterns\n      const tabPatterns = {\n        'description': ['description', 'about this item', 'about', 'details'],\n        'shipping': ['shipping', 'delivery', 'postage'],\n        'returns': ['returns', 'return policy', 'refunds']\n      };\n\n      // Find tabs container\n      const tabButtons = Array.from(document.querySelectorAll('[role=\"tab\"], .tabs__tab, button[class*=\"tab\"]'));\n\n      if (tabButtons.length === 0) {\n        return { success: false, error: 'No tabs found on this page' };\n      }\n\n      // Find matching tab by text content with flexible matching\n      let targetTab = null;\n      const tabLower = tab.toLowerCase();\n\n      // First try exact pattern matching\n      if (tabPatterns[tabLower]) {\n        for (const pattern of tabPatterns[tabLower]) {\n          targetTab = tabButtons.find(btn =>\n            btn.textContent.toLowerCase().includes(pattern)\n          );\n          if (targetTab) break;\n        }\n      }\n\n      // Fallback: try direct substring match\n      if (!targetTab) {\n        targetTab = tabButtons.find(btn =>\n          btn.textContent.toLowerCase().includes(tabLower)\n        );\n      }\n\n      if (!targetTab) {\n        const availableTabs = tabButtons.map(btn => btn.textContent.trim());\n        return {\n          success: false,\n          error: `Tab \"${tab}\" not found. Try using part of the actual tab text.`,\n          availableTabs: availableTabs\n        };\n      }\n\n      // Check if already active\n      const isActive = targetTab.getAttribute('aria-selected') === 'true' ||\n                      targetTab.classList.contains('active');\n\n      if (isActive) {\n        return {\n          success: true,\n          message: 'Tab already active',\n          tab: tab\n        };\n      }\n\n      // Click tab\n      (await __h.click(targetTab, 0));\n\n      return {\n        success: true,\n        tab: tab,\n        message: `Switched to ${tab} tab`\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -11,10 +11,12 @@ programmatic, writes become real input.
   humanize.py run NAME --profile P --seat S [--egress us-vpn] [--param k=v ...]
                        [--stop-before REGEX] [--force]
 
-`run` drives a LIVE session (flows/live.py): every write is a verified `act`
-(sensed before, effect checked after, blockers dismissed), every read an eval.
-It refuses a conversion whose status is `partial`/`failed` (a write that has no
-human equivalent) unless --force, and `--stop-before` refuses to act on any
+`run` drives a LIVE session (flows/live.py). Two ways to run, picked by itself:
+  bridge  the macro's own code, control flow and all, with every write served as
+          real input (flows/bridge.py). The default for every stored macro.
+  steps   a linear step list: hand-written and recorded twins, and `--linear`.
+It refuses a twin whose status is `partial`/`failed` (a write that has no human
+equivalent) unless --force, and `--stop-before` refuses to act on any
 target whose text matches -- the airtight "do not Submit" guard for tests on
 live accounts.
 """
@@ -50,10 +52,11 @@ def convert(names, everything):
     tmp = os.path.join(CONV, ".batch-in.json")
     with open(tmp, "w") as fh:
         json.dump(macros, fh)
-    js = ("import fs from 'node:fs'; import {convert} from '/c/macro2drover.mjs';"
+    js = ("import fs from 'node:fs'; import {convert} from '/c/macro2drover.mjs'; import {twin} from '/c/twin.mjs';"
           "const a=JSON.parse(fs.readFileSync('/c/.batch-in.json','utf8'));"
-          "process.stdout.write(JSON.stringify(a.map(m=>{try{return convert({...m,id:m.id||(m._id&&m._id.$oid)})}"
-          "catch(e){return {macro:{name:m.name,site:m.site,id:m.id},status:'crash',flags:[{kind:'crash',note:String(e)}],steps:[]}}})))")
+          "process.stdout.write(JSON.stringify(a.map(m=>{const x={...m,id:m.id||(m._id&&m._id.$oid)};"
+          "let r;try{r=convert(x)}catch(e){r={macro:{name:m.name,site:m.site,id:x.id,version:m.version,kind:m.kind||'page'},status:'crash',flags:[{kind:'crash',note:String(e)}],steps:[],params:{}}}"
+          "return twin(x,r)})))")
     p = subprocess.run(["docker", "run", "--rm", "-v", f"{CONV}:/c", NODE, "node", "--input-type=module", "-e", js],
                        capture_output=True, text=True, timeout=300)
     os.unlink(tmp)
@@ -111,6 +114,21 @@ def find(name):
     raise SystemExit(f"no human version of {name!r} -- run: humanize.py convert {name}")
 
 
+def find_id(mid):
+    for root, _, files in os.walk(HUMAN):
+        for f in files:
+            if f.endswith(".json"):
+                h = json.load(open(os.path.join(root, f)))
+                if mid in (h["macro"].get("id"), h["macro"].get("name")) and h.get("bridge"):
+                    if h["status"] in BAD:
+                        raise RuntimeError(f"macro {mid} is {h['status']}")
+                    return h
+    raise RuntimeError(f"no human version of macro {mid!r}")
+
+
+BAD = ("partial", "failed", "crash")
+
+
 def fill(v, params):
     if isinstance(v, str):
         if v == "{{params}}":
@@ -137,7 +155,27 @@ def run(a):
                          f"re-run: humanize.py convert {a.name}")
     params = dict(kv.split("=", 1) for kv in a.param)
     env_names = [v["env"] for v in h.get("params", {}).values() if isinstance(v, dict) and v.get("env")]
+    for kv in a.param_env:                      # a secret: the value comes from the environment, never argv
+        k, e = kv.split("=", 1)
+        if not os.environ.get(e):
+            raise SystemExit(f"--param-env {k}: ${e} is not set")
+        params[k] = os.environ[e]
+    if a.params_json:
+        params = {**json.loads(a.params_json), **params}
     stop = re.compile(a.stop_before, re.I) if a.stop_before else None
+    if h.get("bridge") and not a.linear:
+        import bridge
+        with Live(a.profile, a.seat, a.egress) as s:
+            if a.url:
+                s.nav(a.url)
+            if h["bridge"]["kind"] == "read":
+                r = s.op("eval_main" if h["bridge"].get("world") == "main" else "eval",
+                         expr="(%s)(%s)" % (h["bridge"]["js"], json.dumps(params)))
+                res = {"status": "error" if "error" in r else "done", "actions": 0, **r}
+            else:
+                res = bridge.run_twin(s, h, params, find_id, stop, log=lambda m: print(m, flush=True))
+        print(json.dumps(res)[:20000])
+        raise SystemExit(0 if res["status"] in ("done", "navigated", "stopped") else 1)
     results = {}
     with Live(a.profile, a.seat, a.egress, env=env_names) as s:
         if a.url:                       # a page macro runs on the page it was written for
@@ -192,6 +230,9 @@ def main():
     r = sp.add_parser("run"); r.add_argument("name"); r.add_argument("--profile", required=True)
     r.add_argument("--seat", required=True); r.add_argument("--egress", default="house", choices=["house", "us-vpn"])
     r.add_argument("--param", action="append", default=[]); r.add_argument("--stop-before")
+    r.add_argument("--param-env", action="append", default=[], metavar="NAME=ENVVAR", help="a secret param, read from the environment")
+    r.add_argument("--params-json", help="params that are not strings (lists, numbers)")
+    r.add_argument("--linear", action="store_true", help="run the linear step list, not the bridge")
     r.add_argument("--force", action="store_true"); r.add_argument("--url", help="open this page first")
     a = ap.parse_args()
     if a.cmd == "convert":

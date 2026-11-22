@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "minPrice": {
    "text": "{{minPrice}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 103,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 103,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { minPrice, maxPrice } = params;\n\n      const result = {\n        success: false,\n        action: \"price_filter_applied\",\n        priceRange: { min: minPrice, max: maxPrice },\n        filterApplied: false,\n        error: null\n      };\n\n      try {\n        let minFilled = false;\n        let maxFilled = false;\n\n        // Fill minimum price\n        if (minPrice !== undefined) {\n          const minPriceSelectors = [\n            'input[name=\"priceMin\"]',\n            'input[name=\"minPrice\"]',\n            '#priceMin',\n            '#minPrice',\n            'input[placeholder*=\"Min\" i][placeholder*=\"Price\" i]'\n          ];\n\n          let minInput = null;\n          for (const selector of minPriceSelectors) {\n            minInput = document.querySelector(selector);\n            if (minInput) break;\n          }\n\n          if (minInput) {\n            (await __h.set(minInput, \"value\", minPrice.toString(), \"=\"));\n            (await __h.dispatch(minInput, 0, new Event('input', { bubbles: true })));\n            (await __h.dispatch(minInput, 0, new Event('change', { bubbles: true })));\n            minFilled = true;\n          }\n        }\n\n        // Fill maximum price\n        if (maxPrice !== undefined) {\n          const maxPriceSelectors = [\n            'input[name=\"priceMax\"]',\n            'input[name=\"maxPrice\"]',\n            '#priceMax',\n            '#maxPrice',\n            'input[placeholder*=\"Max\" i][placeholder*=\"Price\" i]'\n          ];\n\n          let maxInput = null;\n          for (const selector of maxPriceSelectors) {\n            maxInput = document.querySelector(selector);\n            if (maxInput) break;\n          }\n\n          if (maxInput) {\n            (await __h.set(maxInput, \"value\", maxPrice.toString(), \"=\"));\n            (await __h.dispatch(maxInput, 0, new Event('input', { bubbles: true })));\n            (await __h.dispatch(maxInput, 0, new Event('change', { bubbles: true })));\n            maxFilled = true;\n          }\n        }\n\n        if (!minFilled && !maxFilled) {\n          throw new Error('Could not find price filter fields');\n        }\n\n        // Look for apply button\n        const applyBtnSelectors = [\n          'button.apply-filter',\n          'button[type=\"submit\"]',\n          'button.filter-btn',\n          'input[type=\"submit\"]'\n        ];\n\n        let applyBtn = null;\n        for (const selector of applyBtnSelectors) {\n          applyBtn = document.querySelector(selector);\n          if (applyBtn) break;\n        }\n\n        if (applyBtn) {\n          (await __h.click(applyBtn, 0));\n          result.filterApplied = true;\n        } else {\n          // Trigger form submission via Enter key on last field\n          const lastField = maxFilled ?\n            document.querySelector('input[name=\"priceMax\"], input[name=\"maxPrice\"]') :\n            document.querySelector('input[name=\"priceMin\"], input[name=\"minPrice\"]');\n\n          if (lastField) {\n            (await __h.dispatch(lastField, 0, new KeyboardEvent('keypress', { key: 'Enter', keyCode: 13, bubbles: true })));\n            result.filterApplied = true;\n          }\n        }\n\n        result.success = minFilled || maxFilled;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

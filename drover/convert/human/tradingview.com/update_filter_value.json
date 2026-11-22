@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "filter_type": {
@@ -40,5 +40,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { filter_type, new_value } = params;\n  return __h.promise(async (resolve) => {\n    const filterRows = Array.from(document.querySelectorAll('[class*=\"filter\"], [data-testid*=\"filter\"]'));\n    const filterRow = filterRows.find(el => el.textContent.toLowerCase().includes(filter_type));\n    if (!filterRow) return resolve({ success: false, error: 'Filter not found' });\n    const valueInput = filterRow.querySelector('input[type=\"text\"], input[type=\"number\"]');\n    if (!valueInput) return resolve({ success: false, error: 'Value input not found' });\n    (await __h.set(valueInput, \"value\", '', \"=\"));\n    (await __h.dispatch(valueInput, 0, new Event('input', { bubbles: true })));\n    (await __h.set(valueInput, \"value\", new_value, \"=\"));\n    (await __h.dispatch(valueInput, 0, new Event('change', { bubbles: true })));\n    setTimeout(() => resolve({ success: true, filter_type: filter_type, new_value: new_value, updated: true }), 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

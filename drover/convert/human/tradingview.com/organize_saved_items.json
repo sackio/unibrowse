@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "item_type": {
    "text": "{{item_type}}"
@@ -68,42 +68,50 @@
    "_line": 38
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (selectAll) selectAll.click();"
-  },
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (prefixInput) {"
-  },
-  {
-   "line": 36,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (applyBtn) applyBtn.click();"
-  },
-  {
-   "line": 18,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (prefix) {"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (bulkEditBtn) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (selectAll) selectAll.click();"
+   },
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (prefixInput) {"
+   },
+   {
+    "line": 36,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (applyBtn) applyBtn.click();"
+   },
+   {
+    "line": 18,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (prefix) {"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (bulkEditBtn) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { item_type, prefix } = params;\n  return __h.promise(async (resolve) => {\n    // Navigate to items section\n    const section = Array.from(document.querySelectorAll('div, section'))\n      .find(el => el.textContent.toLowerCase().includes(item_type));\n    \n    if (!section) return resolve({ success: false, error: 'Item section not found' });\n    \n    // Find bulk edit option\n    const bulkEditBtn = Array.from(section.querySelectorAll('button'))\n      .find(el => el.textContent.toLowerCase().includes('bulk') || el.textContent.toLowerCase().includes('edit'));\n    \n    if (bulkEditBtn) {\n      (await __h.click(bulkEditBtn, 0));\n      \n      __h.timer(async () => {\n        if (prefix) {\n          // Select all items\n          const selectAll = Array.from(document.querySelectorAll('input[type=\"checkbox\"]'))\n            .find(el => el.getAttribute('aria-label')?.includes('all'));\n          if (selectAll) (await __h.click(selectAll, 0));\n          \n          __h.timer(async () => {\n            // Apply prefix\n            const prefixInput = Array.from(document.querySelectorAll('input'))\n              .find(el => el.placeholder?.toLowerCase().includes('prefix'));\n            if (prefixInput) {\n              (await __h.set(prefixInput, \"value\", prefix, \"=\"));\n              (await __h.dispatch(prefixInput, 0, new Event('input', { bubbles: true })));\n            }\n            \n            __h.timer(async () => {\n              const applyBtn = Array.from(document.querySelectorAll('button'))\n                .find(el => el.textContent.toLowerCase().includes('apply'));\n              if (applyBtn) (await __h.click(applyBtn, 0));\n              \n              setTimeout(() => {\n                resolve({ success: true, item_type, prefix, organized: true });\n              }, 300);\n            }, 300);\n          }, 300);\n        }\n      }, 300);\n    }\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

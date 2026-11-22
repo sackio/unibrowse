@@ -6,7 +6,7 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "thermostat_name": {
@@ -28,15 +28,9 @@
  ],
  "flags": [
   {
-   "line": 67,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (id, days, replaced, post) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, thermostat_name, id, target_climate_ref, replacement_climate_ref, daysApplied: days, replaced, post, verify };"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
+   "line": 28,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
   }
  ],
  "stats": {
@@ -44,5 +38,25 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 67,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (id, days, replaced, post) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, thermostat_name, id, target_climate_ref, replacement_climate_ref, daysApplied: days, replaced, post, verify };"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { thermostat_name, target_climate_ref, replacement_climate_ref } = params || {};\n  const day_indices = params && params.day_indices;\n  const hour_indices = params && params.hour_indices;\n  const passedToken = params && params.bearer_token;\n  if (typeof window.angular === 'undefined') return { error: 'angular not present \u2014 open the ecobee consumer portal (#/devices) first' };\n  if (!thermostat_name || !target_climate_ref || !replacement_climate_ref) return { error: 'thermostat_name, target_climate_ref, replacement_climate_ref are required' };\n  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));\n\n  // 1. Locate the thermostat by display name AND clone its program up front (before any nav).\n  let therm = null;\n  const els = document.querySelectorAll('*');\n  for (let i = 0; i < els.length && !therm; i++) { let sc; try { sc = window.angular.element(els[i]).scope(); } catch (e) { continue; } if (!sc) continue;\n    for (const k in sc) { if (k[0] === '$') continue; const v = sc[k]; const arr = Array.isArray(v) ? v : (v && v.identifier ? [v] : []);\n      for (const o of arr) { if (o && o.identifier && o.name === thermostat_name && o.program && o.program.schedule) { therm = o; break; } } if (therm) break; }\n  }\n  if (!therm) return { error: 'thermostat not found by name: ' + thermostat_name };\n  const id = therm.identifier;\n  const mod = JSON.parse(JSON.stringify(therm.program));\n  if (!mod.schedule || mod.schedule.length !== 7 || mod.schedule[0].length !== 48) return { error: 'unexpected schedule shape', shape: (mod.schedule || []).length + 'x' + ((mod.schedule && mod.schedule[0]) || []).length };\n\n  // 2. Bearer token. Hook BOTH fetch + XHR (portal uses fetch() for some authed calls),\n  //    and if none cached, ACTIVELY force a thermostatSummary refetch via the settings route.\n  if (!window.__ecobeeTokPatch) {\n    const proto = XMLHttpRequest.prototype, oOpen = proto.open, oSet = proto.setRequestHeader;\n    proto.open = function (m, u) { this.__u = u; return oOpen.apply(this, arguments); };\n    proto.setRequestHeader = function (h, val) { try { if (String(h).toLowerCase() === 'authorization' && /api\\.ecobee\\.com/.test(this.__u || '')) window.__ecobeeTok = val; } catch (e) {} return oSet.apply(this, arguments); };\n    const of = window.fetch; if (of) { window.fetch = function (u, opt) { try { const url = (typeof u === 'string') ? u : (u && u.url); if (/api\\.ecobee\\.com/.test(url || '')) { const a = (opt && opt.headers && (opt.headers.Authorization || opt.headers.authorization)); if (a) window.__ecobeeTok = a; } } catch (e) {} return of.apply(this, arguments); }; }\n    window.__ecobeeTokPatch = true;\n  }\n  let token = passedToken || window.__ecobeeTok;\n  if (!token) {\n    let $state = null;\n    try { $state = window.angular.element(document.body).injector().get('$state'); } catch (e) {}\n    if ($state) { try { $state.go('layoutPortal.settings', { thermostatId: id }); } catch (e) {} }\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000 && !window.__ecobeeTok) { await sleep(300); }\n    token = window.__ecobeeTok;\n    if ($state) { try { $state.go('layoutPortal.overview'); } catch (e) {} await sleep(400); }\n  }\n  if (!token) return { error: 'could not obtain bearer token (fetch/XHR sniff + forced settings-refetch both yielded nothing) \u2014 pass bearer_token explicitly', tokenCaptureArmed: true };\n\n  // 3. Apply the replacement to the clone (schedule only; climates untouched \u2192 reversible).\n  const days = (Array.isArray(day_indices) && day_indices.length) ? day_indices : [0, 1, 2, 3, 4, 5, 6];\n  let replaced = 0;\n  for (const di of days) { const day = mod.schedule[di]; if (!day) continue;\n    const slots = (Array.isArray(hour_indices) && hour_indices.length) ? hour_indices : day.map((_, idx) => idx);\n    for (const si of slots) { if (day[si] === target_climate_ref) { day[si] = replacement_climate_ref; replaced++; } } }\n  if (replaced === 0) return { error: 'no matching slots (target_climate_ref not present in the specified day/hour range) \u2014 nothing written', id, thermostat_name };\n\n  // 4. POST the updated program.\n  const $http = window.angular.element(document.body).injector().get('$http');\n  let post;\n  try { const r = await $http({ method: 'POST', url: 'https://api.ecobee.com/1/thermostat?format=json', data: { selection: { selectionType: 'thermostats', selectionMatch: id }, thermostat: { program: mod } }, headers: { Authorization: token, 'Content-Type': 'application/json' } });\n    post = { httpStatus: r.status, apiCode: r.data && r.data.status && r.data.status.code, apiMsg: r.data && r.data.status && r.data.status.message };\n  } catch (e) { return { error: 'POST failed', httpStatus: e && e.status, apiMsg: (e && e.data && e.data.status && e.data.status.message) || (e && e.statusText) || 'error', replaced, id }; }\n  if (post.apiCode !== 0) return { error: 'ecobee API rejected update', post, replaced, id };\n\n  // 5. Verify via a fresh authed GET.\n  let verify;\n  try { const sel = { selection: { selectionType: 'thermostats', selectionMatch: id, includeProgram: true } };\n    const gr = await $http({ method: 'GET', url: 'https://api.ecobee.com/1/thermostat?format=json&json=' + encodeURIComponent(JSON.stringify(sel)), headers: { Authorization: token } });\n    const t = (gr.data.thermostatList || [])[0]; let remaining = 0; (t.program.schedule || []).forEach((d) => d.forEach((rf) => { if (rf === target_climate_ref) remaining++; }));\n    verify = { targetRefRemainingInSchedule: remaining, note: remaining === 0 ? 'target fully removed from schedule' : 'some target slots remain (expected if you scoped day/hour_indices)' };\n  } catch (e) { verify = { warning: 'POST succeeded but verify GET failed: ' + ((e && e.statusText) || 'err') }; }\n\n  return { ok: true, thermostat_name, id, target_climate_ref, replacement_climate_ref, daysApplied: days, replaced, post, verify };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

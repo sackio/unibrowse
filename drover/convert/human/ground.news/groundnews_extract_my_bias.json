@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Find \"My News Bias\" section\n      const biasSection = Array.from(document.querySelectorAll('section, div')).find(el =>\n        el.textContent.includes('My News Bias') || el.textContent.includes('My Bias')\n      );\n\n      if (!biasSection) {\n        return { success: false, error: 'My News Bias section not found (may need to be logged in)' };\n      }\n\n      const text = biasSection.textContent;\n\n      // Extract stories/articles read\n      const storiesMatch = text.match(new RegExp('(\\\\d+)\\\\s+Stories'));\n      const articlesMatch = text.match(new RegExp('(\\\\d+)\\\\s+Articles'));\n\n      // Extract bias distribution\n      const leftMatch = text.match(new RegExp('L\\\\s*(\\\\d+)%'));\n      const centerMatch = text.match(new RegExp('C\\\\s*(\\\\d+)%'));\n      const rightMatch = text.match(new RegExp('R\\\\s*(\\\\d+)%'));\n\n      return {\n        success: true,\n        myBias: {\n          storiesRead: storiesMatch ? parseInt(storiesMatch[1]) : 0,\n          articlesRead: articlesMatch ? parseInt(articlesMatch[1]) : 0,\n          distribution: {\n            left: leftMatch ? parseInt(leftMatch[1]) : 0,\n            center: centerMatch ? parseInt(centerMatch[1]) : 0,\n            right: rightMatch ? parseInt(rightMatch[1]) : 0\n          }\n        }\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

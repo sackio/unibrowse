@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "screener_name": {
    "text": "{{screener_name}}"
@@ -67,30 +67,38 @@
    "_line": 24
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (overwriteBtn) overwriteBtn.click();"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (overwrite) {"
-  },
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 5,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (overwriteBtn) overwriteBtn.click();"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (overwrite) {"
+   },
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { screener_name, overwrite = false } = params;\n  return __h.promise(async (resolve) => {\n    const saveBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('save') || el.getAttribute('aria-label')?.toLowerCase().includes('save'));\n    if (!saveBtn) return resolve({ success: false, error: 'Save button not found' });\n    (await __h.click(saveBtn, 0));\n    __h.timer(async () => {\n      const nameInput = document.querySelector('input[type=\"text\"], [class*=\"input\"]');\n      if (!nameInput) return resolve({ success: false, error: 'Name input not found' });\n      (await __h.set(nameInput, \"value\", '', \"=\"));\n      (await __h.dispatch(nameInput, 0, new Event('input', { bubbles: true })));\n      (await __h.set(nameInput, \"value\", screener_name, \"=\"));\n      (await __h.dispatch(nameInput, 0, new Event('change', { bubbles: true })));\n      __h.timer(async () => {\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('save') || el.textContent.toLowerCase().includes('ok') || el.textContent.toLowerCase().includes('create'));\n        if (confirmBtn) {\n          (await __h.click(confirmBtn, 0));\n          __h.timer(async () => {\n            // Check for overwrite confirmation\n            if (overwrite) {\n              const overwriteBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('overwrite') || el.textContent.toLowerCase().includes('yes'));\n              if (overwriteBtn) (await __h.click(overwriteBtn, 0));\n            }\n            setTimeout(() => resolve({ success: true, screener: screener_name, saved: true }), 300);\n          }, 300);\n        } else {\n          resolve({ success: true, screener: screener_name, saved: true });\n        }\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

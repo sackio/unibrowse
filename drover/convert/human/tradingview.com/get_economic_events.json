@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "country": {
    "text": "{{country}}"
@@ -39,30 +39,38 @@
    "_line": 18
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (economicBtn) economicBtn.click();"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (countrySelect) countrySelect.click();"
-  },
-  {
-   "line": 12,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (country) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (economicBtn) economicBtn.click();"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (countrySelect) countrySelect.click();"
+   },
+   {
+    "line": 12,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (country) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { country, days_ahead = 30 } = params;\n  return __h.promise(async (resolve) => {\n    // Find economic calendar\n    const economicBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('economic') || el.textContent.toLowerCase().includes('calendar'));\n    \n    if (economicBtn) (await __h.click(economicBtn, 0));\n    \n    __h.timer(async () => {\n      // Filter by country if provided\n      if (country) {\n        const countrySelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n          .find(el => el.textContent.includes(country));\n        if (countrySelect) (await __h.click(countrySelect, 0));\n      }\n      \n      setTimeout(() => {\n        // Get economic events\n        const eventRows = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"event\"]'));\n        const events = eventRows.map(el => ({\n          event: el.querySelector('[class*=\"event-name\"]')?.textContent || el.textContent.split('\\n')[0],\n          date: el.querySelector('[class*=\"date\"]')?.textContent || 'Unknown',\n          importance: el.querySelector('[class*=\"importance\"], [class*=\"impact\"]')?.textContent || 'Medium',\n          country: el.querySelector('[class*=\"country\"]')?.textContent || country || 'Unknown'\n        }));\n        \n        resolve({ success: true, events, count: events.length, days_ahead });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

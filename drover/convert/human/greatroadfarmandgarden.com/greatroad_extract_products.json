@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const items = document.querySelectorAll('.grid-item.search-result');\n  const results = [];\n  for (const el of items) {\n    const linkEl = el.querySelector('a.product-grid-item, a[href*=\"/products/\"]');\n    const imgEl = el.querySelector('img[alt]');\n    const priceEl = el.querySelector('.visually-hidden');\n    // Get all visually-hidden spans to find price\n    const allHidden = el.querySelectorAll('.visually-hidden');\n    let priceText = null;\n    for (const span of allHidden) {\n      const t = span.innerText.trim();\n      if (t.startsWith('$')) { priceText = t; break; }\n    }\n    const title = imgEl ? imgEl.alt : (linkEl ? linkEl.innerText.trim() : null);\n    const url = linkEl ? linkEl.href : null;\n    // Parse price\n    let price = null;\n    if (priceText) {\n      price = parseFloat(priceText.replace(/[^0-9.]/g, ''));\n    }\n    // Parse weight from title\n    let weightLbs = null;\n    if (title) {\n      const m = title.match(/(\\d+(?:\\.\\d+)?)\\s*(?:lb|lbs|pound|pounds)/i);\n      if (m) weightLbs = parseFloat(m[1]);\n      // oz\n      const oz = title.match(/(\\d+(?:\\.\\d+)?)\\s*oz/i);\n      if (oz && !weightLbs) weightLbs = parseFloat(oz[1]) / 16;\n    }\n    const unitPricePerLb = (price && weightLbs) ? Math.round((price / weightLbs) * 100) / 100 : null;\n    results.push({ title, price, weightLbs, unitPricePerLb, url });\n  }\n  return results;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

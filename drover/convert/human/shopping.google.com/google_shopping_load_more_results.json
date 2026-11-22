@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const scrollTarget = document.querySelector(\"div[role='main']\") || document.body;\n      const initialCount = document.querySelectorAll(\"div[data-component-type='shopping-result']\").length;\n      \n      (await __h.set(scrollTarget, \"scrollTop\", scrollTarget.scrollHeight, \"=\"));\n      \n      return new Promise(resolve => {\n        setTimeout(() => {\n          const newCount = document.querySelectorAll(\"div[data-component-type='shopping-result']\").length;\n          resolve({ success: true, currentProductCount: newCount, message: `Loaded more results, now showing ${newCount} products` });\n        }, 2000);\n      });\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

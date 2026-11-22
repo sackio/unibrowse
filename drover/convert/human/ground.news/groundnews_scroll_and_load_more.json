@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "scrollCount": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { scrollCount = 3 } = params;\n\n      let storiesLoaded = 0;\n      const initialCount = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]').length;\n\n      // Scroll function\n      const scrollDown = async () => {\n        (await __h.scrollTo(window, 0, 0, document.body.scrollHeight));\n      };\n\n      // Perform scrolls with delays\n      let scrollsCompleted = 0;\n\n      const doScroll = async () => {\n        if (scrollsCompleted >= scrollCount) {\n          const finalCount = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]').length;\n          storiesLoaded = finalCount - initialCount;\n          return;\n        }\n\n        (await scrollDown());\n        scrollsCompleted++;\n\n        __h.timer(doScroll, 1000);\n      };\n\n      (await doScroll());\n\n      return {\n        success: true,\n        scrollsPerformed: scrollCount,\n        message: 'Scrolling initiated, wait for loading to complete'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

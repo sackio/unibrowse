@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,18 +16,26 @@
    "_line": 4
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "return { matched: m.url, transitionType: m.transitionType };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "return { matched: m.url, transitionType: m.transitionType };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  // Arm observer BEFORE the navigation so we don't miss the commit event\n  const sub = await ctx.observeNavigations({ pattern: 'probe=1' });\n  await ctx.navigate('https://example.com/?probe=1');\n  const m = await sub.first({ timeoutMs: 5000 });\n  await sub.dispose();\n  return { matched: m.url, transitionType: m.transitionType };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

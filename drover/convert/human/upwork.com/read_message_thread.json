@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxMessages": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params = {}) => {\n  const { maxMessages = 50 } = params;\n  \n  const threadTitleEl = document.querySelector('[data-test*=\"thread-title\"], [class*=\"thread-title\"]') || document.querySelector('h2');\n  const threadSubtitleEl = document.querySelector('[data-test*=\"thread-subtitle\"], [class*=\"with-\"]');\n  \n  const messageElements = document.querySelectorAll('[data-test*=\"message\"], [class*=\"message\"], [class*=\"msg\"]');\n  const messages = [];\n  \n  messageElements.forEach((msgEl, index) => {\n    if (index >= maxMessages) return;\n    \n    const senderEl = msgEl.querySelector('[class*=\"sender\"], [data-test*=\"sender\"]');\n    const timeEl = msgEl.querySelector('[class*=\"time\"], [data-test*=\"time\"], time');\n    const contentEl = msgEl.querySelector('[class*=\"content\"], [data-test*=\"content\"], [class*=\"text\"]');\n    const isSystemMsg = msgEl.className?.includes('system') || msgEl.getAttribute('data-test')?.includes('system');\n    \n    const message = {\n      index: index,\n      sender: senderEl?.textContent?.trim() || (isSystemMsg ? 'System' : 'Unknown'),\n      time: timeEl?.textContent?.trim() || timeEl?.getAttribute('datetime') || 'Unknown',\n      message: contentEl?.textContent?.trim() || msgEl.textContent?.trim()?.substring(0, 300),\n      isSystem: isSystemMsg\n    };\n    \n    messages.push(message);\n  });\n  \n  return {\n    success: messages.length > 0,\n    threadTitle: threadTitleEl?.textContent?.trim() || 'Unknown Thread',\n    threadSubtitle: threadSubtitleEl?.textContent?.trim() || '',\n    messageCount: messages.length,\n    messages: messages\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

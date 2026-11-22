@@ -6,31 +6,39 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "section": {
    "text": "{{section}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 30,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (wasExpanded) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 30,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (wasExpanded) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { section } = params;\n\n      const validSections = ['sources', 'timeline', 'related'];\n\n      if (!validSections.includes(section.toLowerCase())) {\n        return {\n          success: false,\n          error: 'Invalid section. Valid options: ' + validSections.join(', ')\n        };\n      }\n\n      // Find expand buttons\n      const expandButtons = Array.from(document.querySelectorAll('button, [role=\"button\"], [class*=\"expand\"]')).filter(el => {\n        const text = el.textContent.toLowerCase();\n        return text.includes(section.toLowerCase()) ||\n               text.includes('show more') ||\n               text.includes('expand');\n      });\n\n      if (expandButtons.length === 0) {\n        return { success: false, error: 'Expand control not found for: ' + section };\n      }\n\n      const button = expandButtons[0];\n      const wasExpanded = button.getAttribute('aria-expanded') === 'true';\n\n      (await __h.click(button, 0));\n\n      return {\n        success: true,\n        section: section,\n        expanded: !wasExpanded,\n        message: (wasExpanded ? 'Collapsed ' : 'Expanded ') + section\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "freeShipping": {
    "env": "P_FREESHIPPING"
@@ -20,23 +20,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 76,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 76,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { freeShipping = false, shipFrom, fastDelivery = false } = params;\n  \n  const result = {\n    success: false,\n    action: 'shipping_filter_applied',\n    filters: { freeShipping, shipFrom, fastDelivery },\n    error: null\n  };\n  \n  try {\n    // Free shipping checkbox\n    if (freeShipping) {\n      const freeShipSelectors = [\n        'input[type=\"checkbox\"][data-role*=\"freeshipping\"]',\n        'input[type=\"checkbox\"][name*=\"free\"]'\n      ];\n      \n      // Also try text match\n      const allCheckboxes = document.querySelectorAll('input[type=\"checkbox\"]');\n      for (const checkbox of allCheckboxes) {\n        const label = checkbox.parentElement;\n        if (label && /free.*shipping/i.test(label.textContent)) {\n          if (!checkbox.checked) {\n            (await __h.click(checkbox, 0));\n          }\n          break;\n        }\n      }\n    }\n    \n    // Ship from dropdown\n    if (shipFrom) {\n      const shipFromSelectors = [\n        'select[name=\"shipFromCountry\"]',\n        'select[name*=\"ship\"]'\n      ];\n      \n      for (const selector of shipFromSelectors) {\n        const select = document.querySelector(selector);\n        if (select) {\n          const options = select.querySelectorAll('option');\n          for (const option of options) {\n            if (option.value === shipFrom || option.textContent.includes(shipFrom)) {\n              (await __h.set(select, \"value\", option.value, \"=\"));\n              (await __h.dispatch(select, 0, new Event('change', { bubbles: true })));\n              break;\n            }\n          }\n          break;\n        }\n      }\n    }\n    \n    // Fast delivery checkbox\n    if (fastDelivery) {\n      const allCheckboxes = document.querySelectorAll('input[type=\"checkbox\"]');\n      for (const checkbox of allCheckboxes) {\n        const label = checkbox.parentElement;\n        if (label && /fast.*delivery/i.test(label.textContent)) {\n          if (!checkbox.checked) {\n            (await __h.click(checkbox, 0));\n          }\n          break;\n        }\n      }\n    }\n    \n    result.success = true;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

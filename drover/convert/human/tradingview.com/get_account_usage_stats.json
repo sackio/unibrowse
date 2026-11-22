@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,18 +22,26 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (statsBtn) statsBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (statsBtn) statsBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Find account or stats section\n    const statsBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('stats') || el.textContent.toLowerCase().includes('usage'));\n    \n    if (statsBtn) (await __h.click(statsBtn, 0));\n    \n    setTimeout(() => {\n      const stats = {\n        watchlists: 0,\n        screeners: 0,\n        alerts: 0,\n        layouts: 0,\n        ideas: 0,\n        total_items: 0\n      };\n      \n      // Extract numbers from visible text\n      const textContent = document.body.textContent;\n      const patterns = {\n        watchlists: /(\\d+)\\s*watchlist/i,\n        screeners: /(\\d+)\\s*screener/i,\n        alerts: /(\\d+)\\s*alert/i,\n        layouts: /(\\d+)\\s*layout/i,\n        ideas: /(\\d+)\\s*idea/i\n      };\n      \n      Object.entries(patterns).forEach(([key, pattern]) => {\n        const match = textContent.match(pattern);\n        if (match) stats[key] = parseInt(match[1]);\n      });\n      \n      stats.total_items = Object.values(stats).slice(0, -1).reduce((a, b) => a + b, 0);\n      \n      resolve({ success: true, stats });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -32,54 +32,62 @@
    "_line": 76
   }
  ],
- "flags": [
-  {
-   "line": 41,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
-   "code": "return e ? (e.innerText || '').trim() : '';"
-  },
-  {
-   "line": 57,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "desc.set.call(input, question);"
-  },
-  {
-   "line": 56,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (desc && desc.set) {"
-  },
-  {
-   "line": 58,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 41,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
-   "code": "return e ? (e.innerText || '').trim() : '';"
-  },
-  {
-   "line": 41,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
-   "code": "return e ? (e.innerText || '').trim() : '';"
-  },
-  {
-   "line": 105,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (isFresh, question, response, maxMs) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 41,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+    "code": "return e ? (e.innerText || '').trim() : '';"
+   },
+   {
+    "line": 57,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "desc.set.call(input, question);"
+   },
+   {
+    "line": 56,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (desc && desc.set) {"
+   },
+   {
+    "line": 58,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 41,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+    "code": "return e ? (e.innerText || '').trim() : '';"
+   },
+   {
+    "line": 41,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (e) -- read them with sense/eval in the live run",
+    "code": "return e ? (e.innerText || '').trim() : '';"
+   },
+   {
+    "line": 105,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (isFresh, question, response, maxMs) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  try {\n    const question = (params && params.question) || '';\n    if (!question) return { success: false, message: 'No question provided (pass params.question)' };\n\n    // Amazon migrated its shopping AI from \"Rufus\" to \"Ask Alexa\" (codename Nile/REX).\n    // The widget lives below the fold on product detail pages \u2014 Amazon defers its\n    // render until the area is near the viewport, so we scroll first.\n    const scrollTarget = document.querySelector('#nile-inline-btf_feature_div')\n                      || document.querySelector('[data-feature-name=\"nile-inline-btf\"]')\n                      || document.querySelector('[data-feature-name=\"ask\"]');\n    if (scrollTarget && scrollTarget.scrollIntoView) {\n      (await __h.nop(scrollTarget, 0, \"scrollIntoView\", { block: 'center' }));\n    } else {\n      (await __h.scrollTo(window, 0, 0, Math.max(1500, document.body.scrollHeight * 0.4)));\n    }\n\n    // Wait up to 10s for the input to appear (it's injected lazily after scroll)\n    let input = document.querySelector('#dpx-rex-nile-search-text-input');\n    if (!input) {\n      const waitStart = Date.now();\n      while (Date.now() - waitStart < 10000) {\n        await new Promise(r => setTimeout(r, 400));\n        input = document.querySelector('#dpx-rex-nile-search-text-input');\n        if (input) break;\n      }\n    }\n    if (!input) {\n      return { success: false, message: 'Ask Alexa widget did not appear on this page within 10s \u2014 open a product detail page (amazon.com/dp/<ASIN>) with the assistant available' };\n    }\n    const btn = document.querySelector('#dpx-rex-nile-submit-button-announce')\n             || document.querySelector('#dpx-rex-nile-submit-button button')\n             || document.querySelector('#dpx-rex-nile-submit-button');\n    if (!btn) return { success: false, message: 'Ask Alexa submit button not found' };\n\n    const ansTextEl = () => document.querySelector('#dpx-rex-nile-inline-answer-text-container');\n    const ansContainerEl = () => document.querySelector('#dpx-rex-nile-inline-answer-container');\n    const loadingEl = () => document.querySelector('#dpx-rex-nile-loading-response-text');\n    const readAnswer = () => {\n      const e = ansTextEl() || ansContainerEl();\n      return e ? (e.innerText || '').trim() : '';\n    };\n    const isStreaming = () => {\n      const l = loadingEl();\n      if (!l || !l.classList) return false;\n      return !l.classList.contains('dpx-rex-nile-inline-hidden');\n    };\n\n    // Snapshot prior answer \u2014 the widget doesn't always clear before a new question\n    const priorAnswer = readAnswer();\n\n    // Set value safely: try the native setter, but fall back to direct assignment\n    // if the descriptor lookup fails in this runtime context.\n    try {\n      const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');\n      if (desc && desc.set) {\n        (await __h.call(desc.set, input, question));\n      } else {\n        (await __h.set(input, \"value\", question, \"=\"));\n      }\n    } catch (e) {\n      (await __h.set(input, \"value\", question, \"=\"));\n    }\n    (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n    (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n\n    (await __h.click(btn, 0));\n\n    const start = Date.now();\n    const maxMs = 12000;\n    let lastLen = priorAnswer.length;\n    let stableTicks = 0;\n    let sawFreshContent = false;\n\n    while (Date.now() - start < maxMs) {\n      await new Promise(r => setTimeout(r, 400));\n      const cur = readAnswer();\n      if (!sawFreshContent && (isStreaming() || (cur.length > 0 && cur !== priorAnswer))) {\n        sawFreshContent = true;\n        lastLen = 0;\n      }\n      if (!sawFreshContent) continue;\n      if (cur.length === lastLen && !isStreaming() && cur.length > 0) {\n        if (++stableTicks >= 2) break;\n      } else {\n        stableTicks = 0;\n      }\n      lastLen = cur.length;\n    }\n\n    const response = readAnswer();\n    const isFresh = response.length > 0 && (response !== priorAnswer || sawFreshContent);\n\n    const recommendations = Array.from(\n      document.querySelectorAll('#dpx-rex-nile-inline-answer-container a[href*=\"/dp/\"], #dpx-rex-nile-inline-answer-container [data-asin]')\n    ).slice(0, 12).map(e => {\n      const asinMatch = e.href && e.href.match(/\\/dp\\/([A-Z0-9]{10})/);\n      return {\n        asin: e.getAttribute('data-asin') || (asinMatch ? asinMatch[1] : null),\n        text: ((e.innerText || '').trim()).slice(0, 100),\n        href: e.href || null,\n      };\n    }).filter(r => r.asin || r.text);\n\n    return {\n      success: isFresh,\n      question,\n      response: isFresh ? response : '(no fresh response captured within ' + Math.round(maxMs/1000) + 's \u2014 try again, or Ask Alexa may be rate-limited)',\n      productRecommendations: recommendations,\n      elapsedMs: Date.now() - start,\n      sawStreamingIndicator: sawFreshContent,\n    };\n  } catch (err) {\n    return {\n      success: false,\n      message: 'Macro error: ' + ((err && (err.message || err.toString())) || 'unknown'),\n      errorName: err && err.name ? err.name : 'Error',\n      errorStack: err && err.stack ? String(err.stack).slice(0, 600) : null,\n    };\n  }\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

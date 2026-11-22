@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const pageText = document.body.textContent;\n\n      // Extract factuality percentages\n      const highMatch = pageText.match(new RegExp('(\\\\d+)%.*?High Factuality|High Factuality.*?(\\\\d+)%'));\n      const mixedMatch = pageText.match(new RegExp('(\\\\d+)%.*?Mixed|Mixed.*?(\\\\d+)%'));\n\n      // Extract source counts by factuality\n      const sourceText = pageText;\n      const highSourceMatch = sourceText.match(new RegExp('High.*?(\\\\d+)\\\\s+sources?'));\n      const mixedSourceMatch = sourceText.match(new RegExp('Mixed.*?(\\\\d+)\\\\s+sources?'));\n      const lowSourceMatch = sourceText.match(new RegExp('Low.*?(\\\\d+)\\\\s+sources?'));\n\n      const highPercentage = highMatch ? parseInt(highMatch[1] || highMatch[2]) : 0;\n      const mixedPercentage = mixedMatch ? parseInt(mixedMatch[1] || mixedMatch[2]) : 0;\n      const lowPercentage = 100 - highPercentage - mixedPercentage;\n\n      return {\n        success: true,\n        factuality: {\n          highFactuality: highPercentage,\n          mixedOrLower: mixedPercentage + lowPercentage,\n          breakdown: {\n            high: highSourceMatch ? parseInt(highSourceMatch[1]) : 0,\n            mixed: mixedSourceMatch ? parseInt(mixedSourceMatch[1]) : 0,\n            low: lowSourceMatch ? parseInt(lowSourceMatch[1]) : 0\n          }\n        }\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

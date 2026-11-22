@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "name": {
@@ -19,16 +19,9 @@
  "steps": [],
  "flags": [
   {
-   "line": 13,
+   "line": 1,
    "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const resp = await fetch('https://app.alpaca.markets/internal/paper_accounts', {"
-  },
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (resp) -- read them with sense/eval in the live run",
-   "code": "return await resp.json();"
+   "note": "an API write (fetch POST) is refused in human mode"
   }
  ],
  "stats": {
@@ -36,5 +29,26 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 13,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const resp = await fetch('https://app.alpaca.markets/internal/paper_accounts', {"
+   },
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (resp) -- read them with sense/eval in the live run",
+    "code": "return await resp.json();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { name, cash = 1000000 } = params;\n  if (!name) throw new Error('name is required');\n\n  function getAuthHeaders() {\n    const idEntry = document.cookie.split('; ').find(c => c.split('=')[0].endsWith('.idToken'));\n    const idToken = idEntry?.split('=').slice(1).join('=');\n    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };\n    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;\n    return headers;\n  }\n\n  const resp = await __h.fetch('https://app.alpaca.markets/internal/paper_accounts', {\n    method: 'POST',\n    credentials: 'include',\n    headers: getAuthHeaders(),\n    body: JSON.stringify({ name, cash }),\n  });\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);\n  return await resp.json();\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

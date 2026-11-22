@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (removeSymbols) -- read them with sense/eval in the live run",
-   "code": "return removeSymbols();"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (removeSymbols) -- read them with sense/eval in the live run",
+    "code": "return removeSymbols();"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, symbols } = params;\n  const removeSymbols = () => {\n    let removed = []; let failed = [];\n    return __h.promise(async (resolve) => {\n      const processNext = async (index) => {\n        if (index >= symbols.length) return resolve({ success: removed.length === symbols.length, watchlist: watchlist_name, removed_count: removed.length, failed_count: failed.length, removed_symbols: removed, failed_symbols: failed });\n        const symbol = symbols[index];\n        const symbolRows = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]'));\n        const symbolRow = symbolRows.find(el => el.textContent.includes(symbol));\n        if (!symbolRow) { failed.push(symbol); return (await processNext(index + 1)); }\n        const removeBtn = symbolRow.querySelector('[class*=\"remove\"], [aria-label*=\"remove\"], [title*=\"Remove\"]');\n        if (!removeBtn) { failed.push(symbol); return (await processNext(index + 1)); }\n        (await __h.click(removeBtn, 0)); removed.push(symbol);\n        __h.timer(async () => (await processNext(index + 1)), 200);\n      };\n      (await processNext(0));\n    });\n  };\n  return removeSymbols();\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

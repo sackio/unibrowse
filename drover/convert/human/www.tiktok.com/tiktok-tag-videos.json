@@ -6,7 +6,7 @@
   "version": "1.0.3",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "max": {
@@ -34,15 +34,9 @@
  ],
  "flags": [
   {
-   "line": 60,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (all, offset, nextOffset, items) -- read them with sense/eval in the live run",
-   "code": "return Object.assign({ ok: all.length > 0, offset, nextOffset, items }, base, all.length ? {} : { error: 'no items: ' + (st.pages ? 'item_list returned empty pa"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
+   "line": 15,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
   }
  ],
  "stats": {
@@ -50,5 +44,25 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-10T03:15:18-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 60,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (all, offset, nextOffset, items) -- read them with sense/eval in the live run",
+    "code": "return Object.assign({ ok: all.length > 0, offset, nextOffset, items }, base, all.length ? {} : { error: 'no items: ' + (st.pages ? 'item_list returned empty pa"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  params = params || {};\n  const tag = String(params.tag || '').replace(/^#/, '').trim();\n  const max = params.max || 200;\n  const budget = params.timeoutMs || 20000;\n  const offset = params.offset || 0;\n  const limit = params.limit || 25;\n  const descMax = params.descMax || 300;\n  if (!tag) return { ok: false, error: 'tag required' };\n  const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const t0 = Date.now();\n  if (!window.__ttTagHookV2) {\n    window.__ttTagHookV2 = 1;\n    const of = window.fetch;\n    window.fetch = async function (...a) {\n      const r = await of.apply(this, a);\n      try {\n        const u = String(a[0] && a[0].url || a[0]);\n        if (/\\/api\\/challenge\\/item_list/.test(u)) r.clone().text().then(t => { try { const st = window.__ttTag; if (st) st.cap.push(JSON.parse(t)); } catch (e) { const st = window.__ttTag; if (st) st.bad = (st.bad || 0) + 1; } });\n      } catch (e) {}\n      return r;\n    };\n  }\n  let st = window.__ttTag;\n  if (!st || st.tag !== tag || params.restart) {\n    st = window.__ttTag = { tag, cap: [], byId: new Map(), pages: 0, bad: 0, hasMore: true, lastN: -1, stall: 0, started: Date.now(), done: false };\n    const go = async p => { history.pushState({}, '', p); (await __h.dispatch(window, 0, new PopStateEvent('popstate', { state: {} }))); };\n    if (decodeURIComponent(location.pathname).replace(/\\/$/, '') === '/tag/' + tag) { (await go('/explore')); await sleep(2500); }\n    (await go('/tag/' + encodeURIComponent(tag)));\n  }\n  while (!st.done && Date.now() - t0 < budget) {\n    await sleep(1500);\n    while (st.cap.length) {\n      const j = st.cap.shift(); st.pages++;\n      if (j && typeof j.hasMore !== 'undefined') st.hasMore = !!j.hasMore;\n      for (const it of (j && j.itemList) || []) {\n        if (!it || !it.id || st.byId.has(it.id)) continue;\n        const s = it.stats || {}, s2 = it.statsV2 || {};\n        const num = k => (s[k] != null ? Number(s[k]) : (s2[k] != null ? Number(s2[k]) : null));\n        st.byId.set(it.id, {\n          id: it.id, createTime: it.createTime, desc: typeof it.desc === 'string' ? it.desc.slice(0, descMax) : it.desc,\n          stats: { playCount: num('playCount'), diggCount: num('diggCount'), commentCount: num('commentCount'), shareCount: num('shareCount'), collectCount: num('collectCount') },\n          challenges: (it.challenges || []).map(c => c.title).filter(Boolean),\n          video: { duration: it.video ? it.video.duration : null },\n          music: { title: it.music ? it.music.title : null },\n          isAd: !!it.isAd\n        });\n      }\n    }\n    if (st.byId.size >= max || (!st.hasMore && st.pages > 0)) { st.done = true; break; }\n    if (st.byId.size === st.lastN) { if (++st.stall > 12) { st.done = true; break; } } else { st.stall = 0; st.lastN = st.byId.size; }\n    (await __h.scrollTo(window, 0, 0, document.body.scrollHeight));\n  }\n  const all = [...st.byId.values()].slice(0, max);\n  const pageText = (document.body.innerText || '').slice(0, 160).replace(/\\s+/g, ' ');\n  const base = { done: st.done, tag, count: all.length, pages: st.pages, badPages: st.bad, hasMore: st.hasMore, elapsedMs: Date.now() - st.started };\n  if (!st.done) return Object.assign({ ok: true }, base);\n  const items = all.slice(offset, offset + limit);\n  const nextOffset = offset + limit < all.length ? offset + limit : null;\n  return Object.assign({ ok: all.length > 0, offset, nextOffset, items }, base, all.length ? {} : { error: 'no items: ' + (st.pages ? 'item_list returned empty pages' : 'no item_list fetch seen') + ' | page: ' + pageText });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

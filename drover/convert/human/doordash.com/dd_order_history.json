@@ -6,28 +6,37 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 3,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const r = await fetch('/graphql/getConsumerOrdersWithDetails?operation=getConsumerOrdersWithDetails', {method:'POST', credentials:'include', headers:{'content-t"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (orders) -- read them with sense/eval in the live run",
-   "code": "return {ok:true, count:orders.length, orders};"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 3,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const r = await fetch('/graphql/getConsumerOrdersWithDetails?operation=getConsumerOrdersWithDetails', {method:'POST', credentials:'include', headers:{'content-t"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (orders) -- read them with sense/eval in the live run",
+    "code": "return {ok:true, count:orders.length, orders};"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const q = 'query getConsumerOrdersWithDetails($offset: Int!, $limit: Int!, $includeCancelled: Boolean) { getConsumerOrdersWithDetails(offset: $offset, limit: $limit, includeCancelled: $includeCancelled) { orderUuid createdAt cancelledAt fulfilledAt isRetail isPickup store { id name } grandTotal { unitAmount displayString } orders { items { name quantity originalItemPrice purchaseType purchaseQuantity { continuousQuantity { quantity unit } discreteQuantity { quantity } } fulfillQuantity { continuousQuantity { quantity unit } discreteQuantity { quantity } } } } } }';\n  const r = await __h.fetch('/graphql/getConsumerOrdersWithDetails?operation=getConsumerOrdersWithDetails', {method:'POST', credentials:'include', headers:{'content-type':'application/json','x-channel-id':'marketplace','x-experience-id':'doordash'}, body:JSON.stringify({operationName:'getConsumerOrdersWithDetails', variables:{offset:params.offset||0, limit:params.limit||10, includeCancelled:true}, query:q})});\n  const j = await r.json();\n  if (j.errors) return {ok:false, status:r.status, errors:j.errors.map(e=>e.message)};\n  const qty = x => x ? (x.continuousQuantity ? x.continuousQuantity.quantity + ' ' + x.continuousQuantity.unit : (x.discreteQuantity ? x.discreteQuantity.quantity : null)) : null;\n  const orders = j.data.getConsumerOrdersWithDetails.filter(o => params.retailOnly === false || o.isRetail).map(o => ({\n    orderUuid:o.orderUuid, store:o.store && o.store.name, storeId:o.store && o.store.id, created:o.createdAt, fulfilled:o.fulfilledAt, cancelled:o.cancelledAt, pickup:o.isPickup, total:o.grandTotal && o.grandTotal.displayString,\n    items:(o.orders||[]).flatMap(s => s.items.map(i => ({name:i.name, unit_price_cents:i.originalItemPrice, type:i.purchaseType === 'PURCHASE_TYPE_MEASUREMENT' ? 'by-weight' : 'unit', ordered:qty(i.purchaseQuantity) || i.quantity, fulfilled:(i.fulfillQuantity||[]).map(qty).join(',')})))\n  }));\n  return {ok:true, count:orders.length, orders};\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

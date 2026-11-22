@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "days_unused": {
    "text": "{{days_unused}}"
@@ -54,36 +54,44 @@
    "_line": 27
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (cleanupBtn) cleanupBtn.click();"
-  },
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (daysInput) {"
-  },
-  {
-   "line": 29,
-   "kind": "loop",
-   "note": "map over \"[role=\"row\"], li, div[class*=\"item\"]\": converted for ONE element",
-   "code": "const unusedItems = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (unusedOption) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (cleanupBtn) cleanupBtn.click();"
+   },
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (daysInput) {"
+   },
+   {
+    "line": 29,
+    "kind": "loop",
+    "note": "map over \"[role=\"row\"], li, div[class*=\"item\"]\": converted for ONE element",
+    "code": "const unusedItems = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (unusedOption) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { days_unused = 30 } = params;\n  return __h.promise(async (resolve) => {\n    // Find cleanup or maintenance section\n    const cleanupBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('cleanup') || el.textContent.toLowerCase().includes('maintenance'));\n    \n    if (cleanupBtn) (await __h.click(cleanupBtn, 0));\n    \n    __h.timer(async () => {\n      // Find unused items option\n      const unusedOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('unused'));\n      \n      if (unusedOption) {\n        (await __h.click(unusedOption, 0));\n        \n        __h.timer(async () => {\n          // Set days threshold\n          const daysInput = Array.from(document.querySelectorAll('input[type=\"number\"]'))\n            .find(el => el.placeholder?.toLowerCase().includes('days'));\n          if (daysInput) {\n            (await __h.set(daysInput, \"value\", days_unused, \"=\"));\n            (await __h.dispatch(daysInput, 0, new Event('input', { bubbles: true })));\n          }\n          \n          setTimeout(() => {\n            // Get unused items list\n            const unusedItems = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))\n              .map(el => ({ name: el.textContent.split('\\n')[0], last_used: el.querySelector('[class*=\"date\"]')?.textContent }));\n            \n            resolve({ success: true, days_unused, unused_items: unusedItems });\n          }, 300);\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

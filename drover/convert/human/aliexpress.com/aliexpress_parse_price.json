@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "priceText": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const { priceText } = params;\n  \n  const result = {\n    success: false,\n    price: {\n      amount: null,\n      currency: null,\n      formatted: priceText\n    },\n    error: null\n  };\n  \n  try {\n    // Currency patterns\n    const patterns = [\n      { regex: /US\\s*\\$([\\d,]+\\.?\\d*)/, currency: 'USD' },\n      { regex: /\\$([\\d,]+\\.?\\d*)/, currency: 'USD' },\n      { regex: /\u20ac([\\d,]+\\.?\\d*)/, currency: 'EUR' },\n      { regex: /\u00a3([\\d,]+\\.?\\d*)/, currency: 'GBP' },\n      { regex: /\u00a5([\\d,]+\\.?\\d*)/, currency: 'CNY' },\n      { regex: /([\\d,]+\\.?\\d*)\\s*USD/, currency: 'USD' }\n    ];\n    \n    for (const pattern of patterns) {\n      const match = priceText.match(pattern.regex);\n      if (match) {\n        result.price.amount = parseFloat(match[1].replace(/,/g, ''));\n        result.price.currency = pattern.currency;\n        result.success = true;\n        break;\n      }\n    }\n    \n    if (!result.success) {\n      result.error = 'Could not parse price from: ' + priceText;\n    }\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

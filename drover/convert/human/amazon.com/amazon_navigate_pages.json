@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,29 +16,37 @@
    "_line": 16
   }
  ],
- "flags": [
-  {
-   "line": 17,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else if (params.direction === 'next') {"
-  },
-  {
-   "line": 25,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (currentPage, totalPages) -- read them with sense/eval in the live run",
-   "code": "return { navigated: true, currentPage, totalPages, hasNextPage: currentPage < totalPages, hasPreviousPage: currentPage > 1 };"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 17,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else if (params.direction === 'next') {"
+   },
+   {
+    "line": 25,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (currentPage, totalPages) -- read them with sense/eval in the live run",
+    "code": "return { navigated: true, currentPage, totalPages, hasNextPage: currentPage < totalPages, hasPreviousPage: currentPage > 1 };"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const paginationButtons = document.querySelectorAll(\"a.s-pagination-item\");\n      let currentPage = 1;\n      let totalPages = 0;\n      \n      Array.from(paginationButtons).forEach(btn => {\n        const num = parseInt(btn.innerText);\n        if (!isNaN(num)) {\n          totalPages = Math.max(totalPages, num);\n          if (btn.classList.contains('s-pagination-selected')) currentPage = num;\n        }\n      });\n      \n      if (params.page) {\n        const targetBtn = Array.from(paginationButtons).find(btn => btn.innerText === String(params.page));\n        if (targetBtn) __h.timer(async () => (await __h.click(targetBtn, 0)), 300);\n      } else if (params.direction === 'next') {\n        const nextBtn = document.querySelector(\"a.s-pagination-next\");\n        if (nextBtn) __h.timer(async () => (await __h.click(nextBtn, 0)), 300);\n      } else if (params.direction === 'previous') {\n        const prevBtn = document.querySelector(\"a.s-pagination-previous\");\n        if (prevBtn) __h.timer(async () => (await __h.click(prevBtn, 0)), 300);\n      }\n      \n      return { navigated: true, currentPage, totalPages, hasNextPage: currentPage < totalPages, hasPreviousPage: currentPage > 1 };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

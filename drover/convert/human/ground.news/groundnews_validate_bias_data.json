@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "biasData": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const { biasData } = params;\n\n      if (!biasData || typeof biasData !== 'object') {\n        return { success: false, error: 'biasData object is required' };\n      }\n\n      const left = parseInt(biasData.left) || 0;\n      const center = parseInt(biasData.center) || 0;\n      const right = parseInt(biasData.right) || 0;\n\n      const total = left + center + right;\n      const valid = total === 100;\n\n      // Normalize if not valid\n      let normalized = { left, center, right };\n\n      if (!valid && total > 0) {\n        normalized = {\n          left: Math.round((left / total) * 100),\n          center: Math.round((center / total) * 100),\n          right: Math.round((right / total) * 100)\n        };\n\n        // Adjust for rounding errors\n        const normalizedTotal = normalized.left + normalized.center + normalized.right;\n        if (normalizedTotal !== 100) {\n          const diff = 100 - normalizedTotal;\n          normalized.center += diff; // Add/subtract difference to center\n        }\n      }\n\n      return {\n        success: true,\n        valid: valid,\n        total: total,\n        original: { left, center, right },\n        normalized: normalized\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,18 +22,26 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (savedBtn) savedBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (savedBtn) savedBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Navigate to saved items section\n    const savedBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('saved') || el.textContent.toLowerCase().includes('my items'));\n    \n    if (savedBtn) (await __h.click(savedBtn, 0));\n    \n    setTimeout(() => {\n      // Collect all item types and counts\n      const items = {\n        watchlists: [],\n        screeners: [],\n        layouts: [],\n        indicators: [],\n        alerts: [],\n        ideas: []\n      };\n      \n      // Get watchlists\n      const watchlistSection = Array.from(document.querySelectorAll('div, section')).find(el => el.textContent.toLowerCase().includes('watchlist'));\n      if (watchlistSection) {\n        items.watchlists = Array.from(watchlistSection.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))\n          .map(el => ({ name: el.textContent.split('\\n')[0] }));\n      }\n      \n      // Get screeners\n      const screenerSection = Array.from(document.querySelectorAll('div, section')).find(el => el.textContent.toLowerCase().includes('screener'));\n      if (screenerSection) {\n        items.screeners = Array.from(screenerSection.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))\n          .map(el => ({ name: el.textContent.split('\\n')[0] }));\n      }\n      \n      // Get layouts\n      const layoutSection = Array.from(document.querySelectorAll('div, section')).find(el => el.textContent.toLowerCase().includes('layout'));\n      if (layoutSection) {\n        items.layouts = Array.from(layoutSection.querySelectorAll('[role=\"row\"], li, div[class*=\"item\"]'))\n          .map(el => ({ name: el.textContent.split('\\n')[0] }));\n      }\n      \n      const totalItems = Object.values(items).reduce((sum, arr) => sum + arr.length, 0);\n      resolve({ success: true, items, totalItems });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

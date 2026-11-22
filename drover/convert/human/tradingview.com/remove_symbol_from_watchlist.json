@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 16,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (rows, symbolRow, removeBtn, stillExists) -- read them with sense/eval in the live run",
-   "code": "setTimeout(() => {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (rows, symbolRow, removeBtn, stillExists) -- read them with sense/eval in the live run",
+    "code": "setTimeout(() => {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { watchlist_name, symbol } = params;\n  \n  // Open the watchlist\n  const watchlistItems = document.querySelectorAll('[class*=\"watchlist\"]');\n  const targetWatchlist = Array.from(watchlistItems).find(item => \n    item.textContent.includes(watchlist_name));\n  \n  if (!targetWatchlist) {\n    throw new Error(`Watchlist \"${watchlist_name}\" not found`);\n  }\n  \n  (await __h.click(targetWatchlist, 0));\n  \n  return new Promise((resolve, reject) => {\n    __h.timer(async () => {\n      // Find the symbol row\n      const rows = document.querySelectorAll('[class*=\"row\"]');\n      const symbolRow = Array.from(rows).find(row => \n        row.textContent.includes(symbol.toUpperCase()));\n      \n      if (!symbolRow) {\n        reject(new Error(`Symbol \"${symbol}\" not found in watchlist`));\n        return;\n      }\n      \n      // Find remove button in the row\n      const removeBtn = symbolRow.querySelector('button[aria-label*=\"Remove\"]') ||\n                       symbolRow.querySelector('[data-icon=\"trash\"]') ||\n                       symbolRow.querySelector('[data-icon=\"delete\"]');\n      \n      if (!removeBtn) {\n        reject(new Error('Remove button not found'));\n        return;\n      }\n      \n      (await __h.click(removeBtn, 0));\n      \n      // Verify removal\n      setTimeout(() => {\n        const stillExists = Array.from(document.querySelectorAll('[class*=\"row\"]'))\n          .some(row => row.textContent.includes(symbol.toUpperCase()));\n        \n        resolve({\n          success: !stillExists,\n          symbol: symbol.toUpperCase(),\n          watchlist: watchlist_name\n        });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

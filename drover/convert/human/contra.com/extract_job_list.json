@@ -6,21 +6,29 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "failed",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 1,
-   "kind": "not-a-function",
-   "note": "macro code is not a function expression"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "failed",
+  "flags": [
+   {
+    "line": 1,
+    "kind": "not-a-function",
+    "note": "macro code is not a function expression"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "() => { const txt = document.body.innerText; const total = (txt.match(/All\\s*\\n?\\s*(\\d+)/) || [])[1]; const blocks = txt.split(/\\nApply\\n/).map(b => b.split('\\n').map(s => s.trim()).filter(Boolean)); const jobs = []; for (const b of blocks) { const i = b.findIndex(s => /^\\$[\\d,]+/.test(s)); if (i < 1) continue; const dot = b.lastIndexOf('\u2022', i); const client = dot > 0 ? b[dot - 1] : null; const age = dot > 0 ? b[dot + 1] : null; jobs.push({ client, age, title: b[i - 1], budget: b[i], skills: b.slice(i + 1).filter(s => s !== 'Dismiss').slice(0, 10) }); } return { total: total ? +total : null, visible: jobs }; }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

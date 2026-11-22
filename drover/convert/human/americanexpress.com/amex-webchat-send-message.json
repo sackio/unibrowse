@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -38,5 +38,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => { const el = document.getElementById('webChatInputTextField'); if(!el) return {ok:false, err:'no chat input field (is a chat open?)'}; const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set; (await __h.focus(el, 0, \"focus\")); (await __h.call(setter, el, params.message)); (await __h.dispatch(el, 0, new Event('input',{bubbles:true}))); (await __h.dispatch(el, 0, new Event('change',{bubbles:true}))); const b = document.getElementById('webChatSendDataButton'); if(!b) return {ok:false, err:'no send button (webChatSendDataButton)'}; __h.timer(async ()=>{ try{ (await __h.click(b, 0)); }catch(e){} }, 250); return {ok:true, sentLen: (params.message||'').length}; }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

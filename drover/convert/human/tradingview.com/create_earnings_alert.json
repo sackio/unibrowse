@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "symbol": {
    "text": "{{symbol}}"
@@ -44,24 +44,32 @@
    "_line": 30
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeSelect) typeSelect.click();"
-  },
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (createBtn) createBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeSelect) typeSelect.click();"
+   },
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (createBtn) createBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { symbol, notification_type = 'notification' } = params;\n  return __h.promise(async (resolve) => {\n    // Find earnings for symbol\n    const earningsRow = Array.from(document.querySelectorAll('[role=\"row\"], li, div'))\n      .find(el => el.textContent.includes(symbol));\n    \n    if (!earningsRow) return resolve({ success: false, error: 'Symbol not found in earnings calendar' });\n    \n    // Find create alert button\n    const alertBtn = earningsRow.querySelector('[class*=\"alert\"], button[aria-label*=\"alert\"]') ||\n      Array.from(earningsRow.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('alert'));\n    \n    if (!alertBtn) return resolve({ success: false, error: 'Alert button not found' });\n    \n    (await __h.click(alertBtn, 0));\n    \n    __h.timer(async () => {\n      // Select notification type\n      const typeSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes(notification_type.toLowerCase()));\n      if (typeSelect) (await __h.click(typeSelect, 0));\n      \n      __h.timer(async () => {\n        // Create alert\n        const createBtn = Array.from(document.querySelectorAll('button'))\n          .find(el => el.textContent.toLowerCase().includes('create') || el.textContent.toLowerCase().includes('ok'));\n        if (createBtn) (await __h.click(createBtn, 0));\n        \n        setTimeout(() => {\n          resolve({ success: true, symbol, notification_type, alert_created: true });\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

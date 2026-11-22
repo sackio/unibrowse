@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "action": {
    "text": "{{action}}"
@@ -23,18 +23,26 @@
    "_line": 92
   }
  ],
- "flags": [
-  {
-   "line": 94,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (currentPage, targetPage, totalPages) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 94,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (currentPage, targetPage, totalPages) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { action, pageNumber } = params;\n\n      if (!['next', 'previous', 'goto'].includes(action)) {\n        return {\n          success: false,\n          error: 'Invalid action. Must be \"next\", \"previous\", or \"goto\"'\n        };\n      }\n\n      // Get pagination info\n      const pagination = document.querySelector('.s-pagination, .pagination');\n      if (!pagination) {\n        return { success: false, error: 'Pagination not found' };\n      }\n\n      // Extract current page info\n      const currentPageEl = pagination.querySelector('[aria-current=\"page\"]');\n      const currentPage = currentPageEl ? parseInt(currentPageEl.textContent) : 1;\n\n      // Get total pages from page links\n      const pageLinks = pagination.querySelectorAll('.pagination__item:not(.pagination__next):not(.pagination__previous) a');\n      const totalPages = pageLinks.length > 0 ?\n        Math.max(...Array.from(pageLinks).map(a => parseInt(a.textContent) || 0)) :\n        currentPage;\n\n      let targetButton = null;\n      let targetPage = null;\n\n      if (action === 'next') {\n        targetButton = pagination.querySelector('.pagination__next:not(.pagination__next--disabled)');\n        targetPage = currentPage + 1;\n\n        if (!targetButton || targetButton.classList.contains('pagination__next--disabled')) {\n          return {\n            success: false,\n            error: 'Already on last page',\n            currentPage: currentPage,\n            totalPages: totalPages\n          };\n        }\n      }\n      else if (action === 'previous') {\n        targetButton = pagination.querySelector('.pagination__previous:not(.pagination__previous--disabled)');\n        targetPage = currentPage - 1;\n\n        if (!targetButton || targetButton.classList.contains('pagination__previous--disabled')) {\n          return {\n            success: false,\n            error: 'Already on first page',\n            currentPage: currentPage,\n            totalPages: totalPages\n          };\n        }\n      }\n      else if (action === 'goto') {\n        if (!pageNumber) {\n          return { success: false, error: 'pageNumber required for goto action' };\n        }\n\n        if (pageNumber < 1 || pageNumber > totalPages) {\n          return {\n            success: false,\n            error: `Page ${pageNumber} out of range (1-${totalPages})`,\n            currentPage: currentPage,\n            totalPages: totalPages\n          };\n        }\n\n        if (pageNumber === currentPage) {\n          return {\n            success: true,\n            message: 'Already on target page',\n            currentPage: currentPage,\n            totalPages: totalPages\n          };\n        }\n\n        // Find page number link\n        targetButton = Array.from(pageLinks).find(a => parseInt(a.textContent) === pageNumber);\n        targetPage = pageNumber;\n      }\n\n      if (!targetButton) {\n        return {\n          success: false,\n          error: `Navigation button for action \"${action}\" not found`\n        };\n      }\n\n      // Click the button\n      (await __h.click(targetButton, 0));\n\n      return {\n        success: true,\n        action: action,\n        previousPage: currentPage,\n        targetPage: targetPage,\n        totalPages: totalPages\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

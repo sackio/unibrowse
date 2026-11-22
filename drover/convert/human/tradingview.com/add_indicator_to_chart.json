@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "indicator_type": {
    "text": "{{indicator_type}}"
@@ -77,42 +77,50 @@
    "_line": 29
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) {"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (option) option.click();"
-  },
-  {
-   "line": 21,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "paramInput.value = value;"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (paramInput) {"
-  },
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 5,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) {"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (option) option.click();"
+   },
+   {
+    "line": 21,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "paramInput.value = value;"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (paramInput) {"
+   },
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { indicator_type, parameters = {} } = params;\n  return __h.promise(async (resolve) => {\n    const addBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('add indicator') || el.getAttribute('aria-label')?.toLowerCase().includes('indicator'));\n    if (!addBtn) return resolve({ success: false, error: 'Add indicator button not found' });\n    (await __h.click(addBtn, 0));\n    __h.timer(async () => {\n      const input = document.querySelector('input[type=\"text\"]');\n      if (input) {\n        (await __h.set(input, \"value\", indicator_type, \"=\"));\n        (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n      }\n      __h.timer(async () => {\n        const option = Array.from(document.querySelectorAll('[role=\"option\"]')).find(el => el.textContent.toLowerCase().includes(indicator_type.toLowerCase()));\n        if (option) (await __h.click(option, 0));\n        setTimeout(() => {\n          Object.entries(parameters).forEach(([key, value], idx) => {\n            __h.timer(async () => {\n              const paramInput = Array.from(document.querySelectorAll('input')).find(el => el.getAttribute('aria-label')?.toLowerCase().includes(key.toLowerCase()));\n              if (paramInput) {\n                (await __h.set(paramInput, \"value\", value, \"=\"));\n                (await __h.dispatch(paramInput, 0, new Event('change', { bubbles: true })));\n              }\n            }, idx * 200);\n          });\n          __h.timer(async () => {\n            const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('add') || el.textContent.toLowerCase().includes('ok'));\n            if (confirmBtn) (await __h.click(confirmBtn, 0));\n            setTimeout(() => resolve({ success: true, indicator: indicator_type, added: true }), 300);\n          }, Object.keys(parameters).length * 200 + 200);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,21 +6,29 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "failed",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 1,
-   "kind": "not-a-function",
-   "note": "macro code is not a function expression"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "failed",
+  "flags": [
+   {
+    "line": 1,
+    "kind": "not-a-function",
+    "note": "macro code is not a function expression"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "async()=>{for(let i=0;i<20&&!/Incoming Projects/.test(document.body.innerText);i++)await new Promise(r=>setTimeout(r,500));const s=document.body.innerText;const i=s.indexOf('My Project Inquiries');const body=s.slice(i,s.indexOf('1800 Massachusetts'));const cards=[...document.querySelectorAll('[class*=inquir] [class*=card],[class*=project-card],[class*=lead-card]')].map(c=>c.innerText.replace(/\\s+/g,' ').slice(0,400));return {u:location.href,status:(s.match(/Profile status: \\w+/)||[''])[0],cards,text:body.replace(/\\s+/g,' ').slice(0,1500)}}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

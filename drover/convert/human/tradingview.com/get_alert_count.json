@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  return new Promise((resolve) => {\n    // Find alerts counter or count badge\n    const countBadge = Array.from(document.querySelectorAll('[class*=\"badge\"], [class*=\"count\"], span'))\n      .find(el => /^\\d+$/.test(el.textContent.trim()) && el.closest('[class*=\"alert\"]'));\n    \n    if (countBadge) {\n      const count = parseInt(countBadge.textContent);\n      return resolve({ success: true, count, source: 'badge' });\n    }\n    \n    // Count alert rows manually\n    const alertElements = document.querySelectorAll('[role=\"row\"][class*=\"alert\"], [class*=\"alert-item\"], li[class*=\"alert\"]');\n    resolve({ success: true, count: alertElements.length, source: 'manual_count' });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

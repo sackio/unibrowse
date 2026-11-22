@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -23,30 +23,39 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 20,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const resp = await fetch(url, {"
-  },
-  {
-   "line": 50,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (innerStr) -- read them with sense/eval in the live run",
-   "code": "try { return JSON.parse(innerStr); } catch { return null; }"
-  },
-  {
-   "line": 77,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (threads) -- read them with sense/eval in the live run",
-   "code": "return { query, group: group_email, count: threads.length, threads };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 20,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const resp = await fetch(url, {"
+   },
+   {
+    "line": 50,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (innerStr) -- read them with sense/eval in the live run",
+    "code": "try { return JSON.parse(innerStr); } catch { return null; }"
+   },
+   {
+    "line": 77,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (threads) -- read them with sense/eval in the live run",
+    "code": "return { query, group: group_email, count: threads.length, threads };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { query, group_email = 'talkaboutgroton@googlegroups.com', limit = 30, raw = false } = params;\n  if (!query) throw new Error('query is required');\n\n  const stripHtml = (s) => (s || '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, m => ({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'\"','&#39;':\"'\"}[m] || m)).replace(/\\s+/g, ' ').trim();\n\n  const findToken = (html) => (html.match(/\"SNlM0e\":\"([^\"]+)\"/) || [])[1];\n  let at = findToken(document.documentElement.outerHTML);\n  if (!at) {\n    const r = await __h.fetch('/g/' + encodeURIComponent(group_email.split('@')[0]), { credentials: 'include' });\n    at = findToken(await r.text());\n  }\n  if (!at) throw new Error('Could not extract SNlM0e CSRF token from page');\n\n  const inner = JSON.stringify([query, null, [[group_email]], '', Math.min(Math.max(limit, 1), 100), null, 1]);\n  const fReq = JSON.stringify([[['P14lVb', inner, null, '1']]]);\n  const body = 'f.req=' + encodeURIComponent(fReq) + '&at=' + encodeURIComponent(at) + '&';\n  const url = '/_/GroupsFrontendUi/data/batchexecute?rpcids=P14lVb&hl=en&_reqid=' + Date.now() + '&rt=c';\n\n  const resp = await __h.fetch(url, {\n    method: 'POST',\n    credentials: 'include',\n    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8', 'X-Same-Domain': '1' },\n    body,\n  });\n  if (!resp.ok) throw new Error('HTTP ' + resp.status);\n  const text = await resp.text();\n  if (raw) return { text };\n\n  // Regex-based scan that finds [\"wrb.fr\",\"<rpcid>\",\"...\"] entries directly,\n  // walking JSON-string escapes to find the unescaped close-quote. Avoids\n  // byte-vs-char counting issues with multi-byte chars in unescaped responses.\n  const findPayload = (resp, rpcid) => {\n    const marker = '[\"wrb.fr\",\"' + rpcid + '\",\"';\n    let idx = resp.indexOf(marker);\n    if (idx === -1) return null;\n    idx += marker.length;\n    let end = idx;\n    while (end < resp.length) {\n      const c = resp.charCodeAt(end);\n      if (c === 34) break; // unescaped \"\n      if (c === 92) { end += 2; continue; } // \\\\ \u2014 skip the escaped char\n      end++;\n    }\n    if (end >= resp.length) return null;\n    // The slice is the inner content of a JSON string literal.\n    // Wrap and parse to unescape, then JSON.parse the resulting string.\n    let innerStr;\n    try { innerStr = JSON.parse('\"' + resp.slice(idx, end) + '\"'); } catch { return null; }\n    try { return JSON.parse(innerStr); } catch { return null; }\n  };\n\n  const payload = findPayload(text, 'P14lVb');\n  if (!payload) throw new Error('P14lVb payload not found in response');\n\n  const groupSlug = group_email.split('@')[0];\n  const threads = (payload[0] || []).filter(Array.isArray).map(row => {\n    const meta = row[0];\n    if (!Array.isArray(meta)) return null;\n    const [groupUid, threadId, title, snippet, createdT, updatedT, messageCount, , , authorsBlock] = meta;\n    const authors = Array.isArray(authorsBlock?.[0])\n      ? authorsBlock[0].map(a => Array.isArray(a) ? { name: a[0], photoUrl: a[1] && a[1].startsWith('//') ? 'https:' + a[1] : a[1], userId: a[3] } : null).filter(Boolean)\n      : [];\n    return {\n      groupUid,\n      threadId,\n      title,\n      snippet: stripHtml(snippet),\n      createdAt: Array.isArray(createdT) ? createdT[0] : null,\n      updatedAt: Array.isArray(updatedT) ? updatedT[0] : null,\n      messageCount: messageCount ?? null,\n      authors,\n      threadUrl: 'https://groups.google.com/g/' + groupSlug + '/c/' + threadId,\n    };\n  }).filter(Boolean);\n\n  return { query, group: group_email, count: threads.length, threads };\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -1,0 +1,16 @@
+<!doctype html><title>fx</title><body>
+<input id=q placeholder=query><select id=s><option value=a>Apple</option><option value=b>Banana</option></select>
+<label><input type=checkbox id=c> check</label>
+<button class=b data-k=one>One</button><button class=b data-k=two>Two</button><button class=b data-k=three disabled>Three</button>
+<button id=open>Menu</button><ul id=m hidden><li role=option>Alpha</li><li role=option>Beta</li></ul>
+<form id=f><input name=n><button type=submit>Send</button></form>
+<div id=sc style="height:120px;overflow:auto"><div style="height:1500px">tall</div></div>
+<iframe srcdoc="<button id=ib onclick='parent.log.push([&quot;iframe&quot;,event.isTrusted])'>InFrame</button>"></iframe>
+<pre id=log></pre>
+<script>var log=[];window.log=log;window.__APOLLO_STATE__={x:7};
+const L=(n,e)=>{log.push([n,e.isTrusted]);document.documentElement.dataset.log=JSON.stringify(log)};
+q.addEventListener('input',e=>L('input',e));s.addEventListener('change',e=>L('sel:'+s.value,e));c.addEventListener('change',e=>L('chk',e));
+document.querySelectorAll('.b').forEach(b=>b.onclick=e=>L('b:'+b.dataset.k,e));
+open.onclick;document.getElementById('open').onclick=e=>{L('open',e);setTimeout(()=>m.hidden=false,300)};
+m.onclick=e=>L('opt:'+e.target.textContent,e);f.onsubmit=e=>{e.preventDefault();L('submit:'+f.n.value,e)};sc.onscroll=e=>{document.documentElement.dataset.sc=sc.scrollTop};
+</script>

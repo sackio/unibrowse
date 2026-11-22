@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "preset_name": {
@@ -42,5 +42,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { preset_name } = params;\n  return __h.promise(async (resolve) => {\n    const presetsBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('preset') || el.textContent.toLowerCase().includes('quick filter'));\n    if (!presetsBtn) return resolve({ success: false, error: 'Presets button not found' });\n    (await __h.click(presetsBtn, 0));\n    __h.timer(async () => {\n      const presetOption = Array.from(document.querySelectorAll('[role=\"menuitem\"], [class*=\"option\"]')).find(el => el.textContent.toLowerCase().includes(preset_name));\n      if (!presetOption) return resolve({ success: false, error: 'Preset not found' });\n      (await __h.click(presetOption, 0));\n      setTimeout(() => resolve({ success: true, preset: preset_name, applied: true }), 500);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

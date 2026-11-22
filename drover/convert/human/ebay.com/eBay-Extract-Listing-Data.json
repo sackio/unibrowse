@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const hits = [];\n  document.querySelectorAll('li[id^=\"item\"]').forEach(item => {\n    const title = item.querySelector('[class*=\"title\"]')?.innerText?.trim().replace('\\nOpens in a new window or tab','').replace('NEW LISTING','').trim();\n    const price = item.querySelector('[class*=\"price\"]')?.innerText?.trim();\n    const shipping = item.querySelector('[class*=\"shipping\"], [class*=\"logisticsCost\"]')?.innerText?.trim();\n    const sold = item.querySelector('[class*=\"SOLD\"], [class*=\"hotness\"], [class*=\"quantitySold\"]')?.innerText?.trim();\n    const url = item.querySelector('a[href*=\"/itm/\"]')?.href?.split('?')[0];\n    if (title && price && url && !title.includes('Shop on eBay')) hits.push({title, price, shipping, sold, url});\n  });\n  return hits;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

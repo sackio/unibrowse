@@ -6,7 +6,7 @@
   "version": "1.0.4",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const pageText = document.body.textContent;\n\n      // Check for Best Offer button or text\n      const bestOfferButton = document.querySelector('[data-testid=\"x-btn-make-offer\"]') ||\n                             Array.from(document.querySelectorAll('button, a')).find(el =>\n                               el.textContent.includes('Make Offer') || el.textContent.includes('Best Offer')\n                             );\n\n      const hasBestOffer = !!bestOfferButton || pageText.includes('Best Offer') ||\n                          pageText.includes('Make Offer') || pageText.includes('or Best Offer');\n\n      if (!hasBestOffer) {\n        return {\n          success: true,\n          bestOffer: {\n            available: false,\n            autoAcceptPrice: null,\n            autoRejectPrice: null,\n            minOfferPercent: null\n          }\n        };\n      }\n\n      // Try to extract auto-accept/reject prices (usually not visible, but sometimes shown)\n      const parsePrice = (text) => {\n        const match = text.match(new RegExp('\\\\$?([\\\\d,]+\\\\.?\\\\d*)'));\n        return match ? parseFloat(match[1].replace(/,/g, '')) : null;\n      };\n\n      const autoAcceptMatch = pageText.match(new RegExp('auto(?:matically)?\\\\s*accept[^\\\\$]*\\\\$?([\\\\d,]+\\\\.?\\\\d*)', 'i'));\n      const autoAcceptPrice = autoAcceptMatch ? parsePrice(autoAcceptMatch[0]) : null;\n\n      const autoRejectMatch = pageText.match(new RegExp('auto(?:matically)?\\\\s*reject[^\\\\$]*\\\\$?([\\\\d,]+\\\\.?\\\\d*)', 'i'));\n      const autoRejectPrice = autoRejectMatch ? parsePrice(autoRejectMatch[0]) : null;\n\n      // Some sellers show minimum offer percentage\n      const minPercentMatch = pageText.match(/minimums*(?:offers*)?(d+)%/i);\n      const minOfferPercent = minPercentMatch ? parseInt(minPercentMatch[1]) : null;\n\n      return {\n        success: true,\n        bestOffer: {\n          available: true,\n          autoAcceptPrice: autoAcceptPrice,\n          autoRejectPrice: autoRejectPrice,\n          minOfferPercent: minOfferPercent,\n          hasButton: !!bestOfferButton\n        }\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

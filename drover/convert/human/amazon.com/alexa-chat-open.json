@@ -6,8 +6,8 @@
   "version": "1.0.1",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -47,138 +47,146 @@
    "_line": 101
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 20,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 65,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!alreadyOpen) {"
-  },
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 20,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 20,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
-  },
-  {
-   "line": 101,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (nc) { await click(nc.x, nc.y); await sleep(1200); startedNewChat = true; }"
-  },
-  {
-   "line": 93,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (ovf) {"
-  },
-  {
-   "line": 86,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (wantNew) {"
-  },
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
-  },
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 108,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (fin, alreadyOpen, startedNewChat, pills) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 20,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 65,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!alreadyOpen) {"
+   },
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 20,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 20,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }"
+   },
+   {
+    "line": 101,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (nc) { await click(nc.x, nc.y); await sleep(1200); startedNewChat = true; }"
+   },
+   {
+    "line": 93,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (ovf) {"
+   },
+   {
+    "line": 86,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (wantNew) {"
+   },
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }"
+   },
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 108,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (fin, alreadyOpen, startedNewChat, pills) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const t0 = Date.now();\n  const timeoutMs = (params && params.timeoutMs) || 15000;\n  const wantNew = !!(params && params.newChat);\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n\n  const val = (r) => {\n    if (r == null) return r;\n    if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }\n    if (typeof r === 'object' && r.result !== undefined && r.inputReady === undefined && r.x === undefined) return val(r.result);\n    return r;\n  };\n\n  // ctx.realisticClick's object form fails with \"double value expected\" on some\n  // builds; positional works. Probe once, remember, and report which won.\n  let clickForm = null;\n  const click = async (x, y) => {\n    if (clickForm === 'positional') return ctx.realisticClick(x, y);\n    if (clickForm === 'object') return ctx.realisticClick({ x: x, y: y });\n    try { const r = await ctx.realisticClick(x, y); clickForm = 'positional'; return r; }\n    catch (e1) {\n      try { const r = await ctx.realisticClick({ x: x, y: y }); clickForm = 'object'; return r; }\n      catch (e2) { throw new Error('realisticClick rejected both arg forms: positional=' + (e1 && e1.message) + ' object=' + (e2 && e2.message)); }\n    }\n  };\n\n  // \u26d4 A rect is NOT visibility. #rufus-text-area inside the CLOSED panel still\n  // reports width 286 / height 36, because visibility:hidden and opacity:0 do not\n  // collapse layout. The only honest test of \"can a real click reach this\" is a\n  // hit test at the exact point we would click.\n  const state = async () => val(await ctx.evaluate(`(() => {\n    const ta = document.querySelector('#rufus-text-area');\n    const disco = document.querySelector('#nav-rufus-disco');\n    const dr = disco ? disco.getBoundingClientRect() : null;\n    let inputReady = false, why = 'no #rufus-text-area', box = null;\n    if (ta) {\n      const r = ta.getBoundingClientRect();\n      const cs = getComputedStyle(ta);\n      box = { x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2) };\n      if (!(r.width > 0 && r.height > 0)) why = 'zero rect';\n      else if (cs.visibility !== 'visible') why = 'computed visibility=' + cs.visibility;\n      else if (parseFloat(cs.opacity) === 0) why = 'opacity 0';\n      else if (ta.disabled) why = 'disabled';\n      else if (r.top < 0 || r.bottom > innerHeight) why = 'outside viewport';\n      else {\n        const hit = document.elementFromPoint(box.x, box.y);\n        if (!hit) why = 'elementFromPoint returned null';\n        else if (hit !== ta && !ta.contains(hit) && !hit.contains(ta)) {\n          why = 'occluded by ' + (hit.id ? '#'+hit.id : hit.tagName + '.' + String(hit.className||'').split(' ')[0]);\n        } else { inputReady = true; why = 'ok'; }\n      }\n    }\n    return {\n      inputReady: inputReady,\n      why: why,\n      inputBox: box,\n      convPresent: !!document.querySelector('#rufus-conversation-container'),\n      discoBox: dr && dr.width > 0 ? { x: Math.round(dr.left + dr.width/2), y: Math.round(dr.top + dr.height/2) } : null\n    };\n  })()`));\n\n  let s = await state();\n  const alreadyOpen = !!(s && s.inputReady);\n\n  if (!alreadyOpen) {\n    if (!s || !s.discoBox) {\n      return { success: false, message: 'Ask Alexa entry point (#nav-rufus-disco) not found or not visible on this page. Try a product detail page.', why: s && s.why };\n    }\n    try { await click(s.discoBox.x, s.discoBox.y); }\n    catch (e) { return { success: false, message: 'ingress click failed: ' + (e && e.message) }; }\n    while (Date.now() - t0 < timeoutMs) {\n      await sleep(500);\n      s = await state();\n      if (s && s.inputReady) break;\n    }\n    if (!s || !s.inputReady) {\n      return {\n        success: false,\n        message: 'Panel did not become ready within ' + Math.round(timeoutMs/1000) + 's',\n        why: s && s.why, clickArgForm: clickForm, elapsedMs: Date.now() - t0\n      };\n    }\n  }\n\n  let startedNewChat = false;\n  if (wantNew) {\n    // Overflow menu -> New chat. Both need real clicks and a settle between them.\n    const ovf = val(await ctx.evaluate(`(() => {\n      const b = document.querySelector('#rufus-panel-header-overflow-button');\n      if (!b) return null; const r = b.getBoundingClientRect();\n      return r.width > 0 ? { x: Math.round(r.left+r.width/2), y: Math.round(r.top+r.height/2) } : null;\n    })()`));\n    if (ovf) {\n      await click(ovf.x, ovf.y);\n      await sleep(900);\n      const nc = val(await ctx.evaluate(`(() => {\n        const b = document.querySelector('#rufus-new-chat-ingress-button');\n        if (!b) return null; const r = b.getBoundingClientRect();\n        return r.width > 0 ? { x: Math.round(r.left+r.width/2), y: Math.round(r.top+r.height/2) } : null;\n      })()`));\n      if (nc) { await click(nc.x, nc.y); await sleep(1200); startedNewChat = true; }\n    }\n  }\n\n  const pills = val(await ctx.evaluate(`Array.from(new Set(Array.from(document.querySelectorAll('.rufus-html-turn-contextual-pills button, .rufus-html-turn-contextual-pills [role=\"button\"], .rufus-html-turn-contextual-pills a')).map(e => (e.innerText||'').replace(/\\\\s+/g,' ').trim()).filter(Boolean)))`)) || [];\n  const fin = await state();\n\n  return {\n    success: !!(fin && fin.inputReady),\n    alreadyOpen: alreadyOpen,\n    inputReady: !!(fin && fin.inputReady),\n    why: fin && fin.why,\n    inputBox: fin && fin.inputBox,\n    startedNewChat: startedNewChat,\n    suggestedPrompts: pills,\n    clickArgForm: clickForm,\n    elapsedMs: Date.now() - t0\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

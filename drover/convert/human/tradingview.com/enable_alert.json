@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "alert_name": {
    "text": "{{alert_name}}"
@@ -20,23 +20,31 @@
    "_line": 22
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { alert_name } = params;\n  return __h.promise(async (resolve) => {\n    // Find disabled alert\n    const alertElement = Array.from(document.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li, div'))\n      .find(el => el.textContent.includes(alert_name) && el.textContent.toLowerCase().includes('disabled'));\n    \n    if (!alertElement) return resolve({ success: false, error: 'Disabled alert not found' });\n    \n    // Find enable button or toggle\n    const enableBtn = alertElement.querySelector('[class*=\"enable\"], [aria-label*=\"enable\"], [title*=\"enable\"]') ||\n      Array.from(alertElement.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('enable'));\n    \n    if (enableBtn) {\n      (await __h.click(enableBtn, 0));\n    } else {\n      // Try toggle switch\n      const toggle = alertElement.querySelector('[role=\"switch\"], [class*=\"toggle\"]');\n      if (toggle) (await __h.click(toggle, 0));\n    }\n    \n    setTimeout(() => {\n      resolve({ success: true, alert_name, status: 'enabled' });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

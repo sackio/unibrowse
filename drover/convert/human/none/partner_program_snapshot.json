@@ -6,21 +6,29 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "failed",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 1,
-   "kind": "not-a-function",
-   "note": "macro code is not a function expression"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "failed",
+  "flags": [
+   {
+    "line": 1,
+    "kind": "not-a-function",
+    "note": "macro code is not a function expression"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "async()=>{for(let i=0;i<20&&!(document.body&&document.body.innerText.length>200);i++)await new Promise(r=>setTimeout(r,500));const b=document.body||document.documentElement;const t=b.innerText.replace(/\\s+/g,' ');const re=/[^.!?]{0,110}\\b(find an? (pro|partner|expert|accountant|consultant)|hire (an? )?(expert|partner|pro)|get matched|match(ed)? you|directory|certif\\w*|tiers?|requirements?|eligib\\w*|revenue share|referr\\w*|commission|leads?|free to join|annual fee|apply|clients? (find|connect|request))\\b[^.!?]{0,130}/gi;const s=[...new Set((t.match(re)||[]).map(x=>x.trim()))].slice(0,10);const links=[...new Set([...document.querySelectorAll('a[href]')].filter(a=>/partner|expert|directory|find-a|marketplace|pro-?network|certified/i.test(a.href+a.innerText)).map(a=>(a.innerText.trim().slice(0,40)+' -> '+a.href)))].slice(0,12);return {u:location.href,title:document.title,blocked:/access denied|verify you are human|captcha|just a moment/i.test(document.title+t.slice(0,400)),s,links}}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

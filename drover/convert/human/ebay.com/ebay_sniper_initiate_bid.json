@@ -6,49 +6,57 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "verifyAuction": {
    "text": "{{verifyAuction}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 17,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 104,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 123,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 17,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 104,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 123,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { verifyAuction = true } = params;\n\n      const result = {\n        success: false,\n        action: null,\n        preClickState: {},\n        error: null,\n        message: null\n      };\n\n      try {\n        // 1. Verify we're on product page\n        const url = window.location.href;\n        if (!url.includes('/itm/')) {\n          result.error = \"Not on product page. URL: \" + url;\n          return result;\n        }\n\n        // Extract item ID\n        const itemMatch = url.match(/\\/itm\\/([\\d]+)/);\n        if (itemMatch) {\n          result.preClickState.itemId = itemMatch[1];\n        }\n\n        // 2. Verify auction (if requested)\n        if (verifyAuction) {\n          // Check for auction indicators\n          const bidCountEl = document.querySelector('[data-testid=\"x-bid-count\"]');\n          const timeLeftEl = document.querySelector('.ux-timer__text, .timeMs');\n\n          if (!bidCountEl && !timeLeftEl) {\n            result.error = \"Auction verification failed: No bid count or time remaining found\";\n            result.warning = \"This may not be an auction listing\";\n            return result;\n          }\n\n          result.preClickState.isAuction = true;\n\n          if (bidCountEl) {\n            const countMatch = bidCountEl.textContent.match(/\\d+/);\n            if (countMatch) {\n              result.preClickState.bidCount = parseInt(countMatch[0]);\n            }\n          }\n\n          if (timeLeftEl) {\n            result.preClickState.timeLeft = timeLeftEl.textContent.trim();\n          }\n        }\n\n        // 3. Extract current bid\n        const bidSelectors = [\n          'div[data-testid=\"x-price-primary\"] .ux-textspans',\n          '.x-price-primary span',\n          '#prcIsum'\n        ];\n\n        for (const selector of bidSelectors) {\n          const bidEl = document.querySelector(selector);\n          if (bidEl) {\n            const bidText = bidEl.textContent.trim();\n            const bidMatch = bidText.match(/\\$?([\\d,]+\\.?\\d*)/);\n            if (bidMatch) {\n              result.preClickState.currentBid = parseFloat(bidMatch[1].replace(/,/g, ''));\n              break;\n            }\n          }\n        }\n\n        // 4. Find Place Bid button\n        const placeBidSelectors = [\n          'button[data-test-id=\"place-bid\"]',\n          '#placebidbtn',\n          'button.btn-place-bid',\n          'a[href*=\"placeoffer\"]'\n        ];\n\n        let placeBidButton = null;\n        let usedSelector = null;\n\n        for (const selector of placeBidSelectors) {\n          placeBidButton = document.querySelector(selector);\n          if (placeBidButton) {\n            usedSelector = selector;\n            break;\n          }\n        }\n\n        // Text-based fallback\n        if (!placeBidButton) {\n          const buttons = Array.from(document.querySelectorAll('button, a'));\n          placeBidButton = buttons.find(btn =>\n            /place\\s+bid/i.test(btn.textContent.trim())\n          );\n          if (placeBidButton) {\n            usedSelector = 'text-match: ' + placeBidButton.textContent.trim();\n          }\n        }\n\n        if (!placeBidButton) {\n          result.error = \"Place Bid button not found\";\n          result.hint = \"Tried selectors: \" + placeBidSelectors.join(', ');\n          return result;\n        }\n\n        result.preClickState.buttonText = placeBidButton.textContent.trim() || placeBidButton.value;\n        result.preClickState.buttonSelector = usedSelector;\n\n        // 5. Click the button\n        (await __h.click(placeBidButton, 0));\n\n        result.success = true;\n        result.action = \"clicked_place_bid\";\n        result.message = \"Place Bid button clicked, page will navigate to bid entry form\";\n\n      } catch (error) {\n        result.success = false;\n        result.error = error.message;\n        result.stack = error.stack;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

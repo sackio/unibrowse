@@ -709,7 +709,7 @@ class Browser:
         """Evaluate in the PAGE's own world. Only for what must touch the
         page's globals (a captcha widget's registered callback); everything
         else stays in the isolated world. Still no Runtime.enable."""
-        r = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True}, timeout=timeout)
+        r = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True, "awaitPromise": True}, timeout=timeout)
         if "exceptionDetails" in r:
             raise RuntimeError("eval_main: " + r["exceptionDetails"].get("text", "exception"))
         return r["result"].get("value")
@@ -1128,8 +1128,17 @@ class Hands:
         if not (self.dx < x < self.dx + vw and self.dy < y < self.dy + vh):
             self.move_screen(round(self.dx + vw * random.uniform(0.35, 0.65)),
                              round(self.dy + vh * random.uniform(0.35, 0.65)))
+        # ⛔ A focused <select>, radio, slider, number box, editor or listbox EATS the
+        # plan's arrow keys: scrolling on to the next field silently changed the
+        # option just picked (measured 2026-11-22: Banana went back to Apple).
+        # With such focus the key gestures become wheel ones.
+        eats = self.b.eval("""(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+          return !!a && a !== document.body && (a.isContentEditable || /^(SELECT|INPUT|TEXTAREA|IFRAME|VIDEO|AUDIO)$/.test(a.tagName)
+            || !!a.closest('[role=listbox],[role=combobox],[role=menu],[role=menubar],[role=slider],[role=spinbutton],[role=radiogroup],[role=tablist],[role=grid],[role=tree]')); })()""")
         for op in hm.scroll_plan(notches, CFG):
             time.sleep(op["delay"])
+            if op["op"] == "key" and eats:
+                op = {**op, "op": "wheel", "notches": (1 if "Up" in op["key"] or "Prior" in op["key"] else -1) * max(1, min(3, op["repeat"] // 2))}
             if op["op"] == "wheel":
                 button = "4" if op["notches"] > 0 else "5"
                 chain = []
@@ -2687,6 +2696,8 @@ def job_serve(b, port, outdir):
             v = b.eval("(e => e && ('value' in e && e.tagName !== 'DIV' ? e.value : e.innerText))(%s)" % el(loc))
             n = lambda x: re.sub(r"\s+", " ", x or "").strip()
             return c.get("sensitive") or (v is not None and n(c["value"]) in n(v))
+        if how == "select" and c.get("optvalue") is not None:      # exact: the option's own value, not a regex on its text
+            return b.eval("(e => e && e.value)(%s)" % el(loc)) == c["optvalue"]
         if how == "select":
             got = b.eval("(e => e && e.options && e.options[e.selectedIndex] && e.options[e.selectedIndex].text)(%s)" % el(loc))
             return bool(got) and re.search(c["value"], got, re.I) is not None
@@ -2744,6 +2755,8 @@ def job_serve(b, port, outdir):
             return {"frames": b.eval("[...document.querySelectorAll('iframe')].map(f => f.src).filter(Boolean)")}
         if op == "eval":
             return {"value": b.eval(c["expr"])}
+        if op == "eval_main":                         # READS of the page's own state (window.__APOLLO_STATE__) only
+            return {"value": b.eval_main(c["expr"])}
         # A page that opens a popup it waits on (OAuth "Connect") needs BOTH tabs
         # alive: front() would close the popup on the next act. `tabs` lists the
         # page targets; `adopt` {url: substring} drives one from then on and keeps
@@ -2833,7 +2846,17 @@ def job_serve(b, port, outdir):
             ready(); hands.click_point(float(c["x"]), float(c["y"])); time.sleep(c.get("after", 0.8))
             return {"ok": True, "url": b.eval("location.href")}
         if op == "scroll":
-            ready(); hands.scroll(int(c["notches"]))
+            ready()
+            if c.get("over"):                         # an inner scroller: the wheel scrolls what is under the pointer
+                left, top, w, h, dpr = hands.reach(c["over"])
+                hands.move_screen(round(hands.dx + (left + w / 2) * dpr), round(hands.dy + (top + h / 2) * dpr))
+            hands.scroll(int(c["notches"]))
+            return {"ok": True}
+        if op == "upload":                            # same as the session step: the OS picker is outside the page
+            oid = (b.send("Runtime.evaluate", {"expression": "document.querySelector(%s)" % json.dumps(c.get("sel", "input[type=file]"))}).get("result") or {}).get("objectId")
+            if not oid:
+                return {"error": "no file input matches " + str(c.get("sel"))}
+            b.send("DOM.setFileInputFiles", {"files": c["paths"], "objectId": oid})
             return {"ok": True}
         if op == "shot":
             b.shot(state["shot"])

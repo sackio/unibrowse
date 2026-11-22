@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-10T03:15:18-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "async (params) => {\n  const waitMs = (params && params.waitMs) || 15000;\n  const get = () => { const m = document.cookie.match(/(?:^|;\\s*)msToken=([^;]+)/); return m ? decodeURIComponent(m[1]) : null; };\n  const t0 = Date.now();\n  let tok = get();\n  while (!tok && Date.now() - t0 < waitMs) { await new Promise(r => setTimeout(r, 500)); tok = get(); }\n  if (!tok) return { ok: false, error: 'msToken cookie not set', host: location.host };\n  return { ok: true, msToken: tok, length: tok.length, waitedMs: Date.now() - t0, at: new Date().toISOString() };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

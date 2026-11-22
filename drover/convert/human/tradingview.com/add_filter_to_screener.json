@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "filter_type": {
    "text": "{{filter_type}}"
@@ -75,30 +75,38 @@
    "_line": 24
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeSelect) {"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (opSelect) {"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (valueInput) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeSelect) {"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (opSelect) {"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (valueInput) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { filter_type, operator, value } = params;\n  return __h.promise(async (resolve) => {\n    const addFilterBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('add filter') || el.textContent.toLowerCase().includes('add condition'));\n    if (!addFilterBtn) return resolve({ success: false, error: 'Add filter button not found' });\n    (await __h.click(addFilterBtn, 0));\n    __h.timer(async () => {\n      const typeSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"]')).find(el => el.textContent.toLowerCase().includes(filter_type));\n      if (typeSelect) {\n        (await __h.set(typeSelect, \"value\", filter_type, \"=\"));\n        (await __h.dispatch(typeSelect, 0, new Event('change', { bubbles: true })));\n      }\n      __h.timer(async () => {\n        const opSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"]')).find(el => el.textContent.toLowerCase().includes(operator));\n        if (opSelect) {\n          (await __h.set(opSelect, \"value\", operator, \"=\"));\n          (await __h.dispatch(opSelect, 0, new Event('change', { bubbles: true })));\n        }\n        const valueInput = document.querySelector('input[type=\"text\"]');\n        if (valueInput) {\n          (await __h.set(valueInput, \"value\", value, \"=\"));\n          (await __h.dispatch(valueInput, 0, new Event('change', { bubbles: true })));\n        }\n        setTimeout(() => resolve({ success: true, filter_type: filter_type, operator: operator, value: value, added: true }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "thread_id": {
    "text": "{{thread_id}}"
@@ -26,30 +26,39 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 58,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const resp = await fetch(url, {"
-  },
-  {
-   "line": 38,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (inner) -- read them with sense/eval in the live run",
-   "code": "return JSON.parse(inner);"
-  },
-  {
-   "line": 113,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (stripHtml, messages, groupSlug) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 58,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const resp = await fetch(url, {"
+   },
+   {
+    "line": 38,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (inner) -- read them with sense/eval in the live run",
+    "code": "return JSON.parse(inner);"
+   },
+   {
+    "line": 113,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (stripHtml, messages, groupSlug) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { thread_id, group_email = 'talkaboutgroton@googlegroups.com', max_messages = 100, include_html = false, raw = false } = params;\n  if (!thread_id) throw new Error('thread_id is required');\n\n  const stripHtml = (s) => {\n    if (typeof s !== 'string') return '';\n    return s\n      .replace(/<style[\\s\\S]*?<\\/style>/gi, '')\n      .replace(/<script[\\s\\S]*?<\\/script>/gi, '')\n      .replace(/<br\\s*\\/?>/gi, '\\n')\n      .replace(/<\\/(p|div|li|h[1-6])>/gi, '\\n')\n      .replace(/<[^>]+>/g, '')\n      .replace(/&[a-z]+;/gi, m => ({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'\"','&#39;':\"'\",'&nbsp;':' '}[m] || m))\n      .replace(/[ \\t]+\\n/g, '\\n')\n      .replace(/\\n{3,}/g, '\\n\\n')\n      .trim();\n  };\n\n  const findRpcPayload = (text, rpcid) => {\n    const marker = `\"wrb.fr\",\"${rpcid}\",`;\n    let pos = 0;\n    while (true) {\n      const idx = text.indexOf(marker, pos);\n      if (idx === -1) return null;\n      let p = idx + marker.length;\n      while (p < text.length && (text[p] === ' ' || text[p] === '\\n')) p++;\n      if (text[p] !== '\"') { pos = p; continue; }\n      const stringStart = p + 1;\n      let end = stringStart;\n      while (end < text.length) {\n        if (text[end] === '\\\\') { end += 2; continue; }\n        if (text[end] === '\"') break;\n        end++;\n      }\n      const escaped = text.slice(stringStart, end);\n      try {\n        const inner = JSON.parse('\"' + escaped + '\"');\n        return JSON.parse(inner);\n      } catch {\n        pos = end + 1;\n      }\n    }\n  };\n\n  const findToken = (html) => (html.match(/\"SNlM0e\":\"([^\"]+)\"/) || [])[1];\n  let at = findToken(document.documentElement.outerHTML);\n  if (!at) {\n    const r = await __h.fetch('/g/' + encodeURIComponent(group_email.split('@')[0]), { credentials: 'include' });\n    at = findToken(await r.text());\n  }\n  if (!at) throw new Error('Could not extract SNlM0e CSRF token');\n\n  const inner = JSON.stringify([group_email, thread_id, max_messages, null, null, 2]);\n  const fReq = JSON.stringify([[['H08Fi', inner, null, '4']]]);\n  const body = 'f.req=' + encodeURIComponent(fReq) + '&at=' + encodeURIComponent(at) + '&';\n  const url = '/_/GroupsFrontendUi/data/batchexecute?rpcids=H08Fi&hl=en&_reqid=' + Date.now() + '&rt=c';\n\n  const resp = await __h.fetch(url, {\n    method: 'POST',\n    credentials: 'include',\n    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8', 'X-Same-Domain': '1' },\n    body,\n  });\n  if (!resp.ok) throw new Error('HTTP ' + resp.status);\n  const text = await resp.text();\n  if (raw) return { text };\n\n  const payload = findRpcPayload(text, 'H08Fi');\n  if (!payload) throw new Error('H08Fi payload not found in response');\n\n  const threadMeta = payload[1] || [];\n  const [, , title, snippet, createdT, updatedT, messageCount] = threadMeta;\n  const messageTuples = payload[2] || [];\n\n  const messages = messageTuples.map(tuple => {\n    if (!Array.isArray(tuple)) return null;\n    const header = tuple[0]?.[0];\n    if (!Array.isArray(header)) return null;\n    const [, msgId, authorWrap, , , , subject, msgSnippet, createdMsg, updatedMsg] = header;\n    const authorRaw = Array.isArray(authorWrap?.[0]) ? authorWrap[0] : authorWrap;\n    const author = Array.isArray(authorRaw)\n      ? {\n          name: typeof authorRaw[0] === 'string' ? authorRaw[0] : null,\n          photoUrl: typeof authorRaw[1] === 'string'\n            ? (authorRaw[1].startsWith('//') ? 'https:' + authorRaw[1] : authorRaw[1])\n            : null,\n          userId: typeof authorRaw[3] === 'string' ? authorRaw[3] : null,\n        }\n      : null;\n    const bodyContainer = tuple[0]?.[1];\n    let bodyHtml = '';\n    if (Array.isArray(bodyContainer?.[1])) {\n      for (const part of bodyContainer[1]) {\n        if (Array.isArray(part) && Array.isArray(part[1])) {\n          const html = part[1][1];\n          if (typeof html === 'string') bodyHtml += html + '\\n';\n        }\n      }\n    }\n    return {\n      messageId: typeof msgId === 'string' ? msgId : null,\n      author,\n      subject: typeof subject === 'string' ? subject : null,\n      snippet: stripHtml(msgSnippet),\n      createdAt: Array.isArray(createdMsg) ? createdMsg[0] : null,\n      updatedAt: Array.isArray(updatedMsg) ? updatedMsg[0] : null,\n      body: stripHtml(bodyHtml),\n      ...(include_html ? { bodyHtml } : {}),\n    };\n  }).filter(Boolean);\n\n  const groupSlug = group_email.split('@')[0];\n  return {\n    threadId: thread_id,\n    group: group_email,\n    title: typeof title === 'string' ? title : null,\n    snippet: stripHtml(snippet),\n    createdAt: Array.isArray(createdT) ? createdT[0] : null,\n    updatedAt: Array.isArray(updatedT) ? updatedT[0] : null,\n    messageCount: typeof messageCount === 'number' ? messageCount : messages.length,\n    threadUrl: 'https://groups.google.com/g/' + groupSlug + '/c/' + thread_id,\n    messages,\n  };\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

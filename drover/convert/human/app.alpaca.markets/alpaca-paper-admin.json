@@ -6,8 +6,8 @@
   "version": "1.0.7",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "partial",
  "params": {},
  "steps": [
   {
@@ -29,16 +29,9 @@
  ],
  "flags": [
   {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!/app\\.alpaca\\.markets/.test(here)) {"
-  },
-  {
    "line": 28,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (H, r, acctName, action) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate(async (action, acctName, cash, expectId, tok) => {"
+   "kind": "write-network",
+   "note": "an API write (fetch POST) is refused in human mode"
   }
  ],
  "stats": {
@@ -46,5 +39,26 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!/app\\.alpaca\\.markets/.test(here)) {"
+   },
+   {
+    "line": 28,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (H, r, acctName, action) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate(async (action, acctName, cash, expectId, tok) => {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const action = (params && params.action) || 'list';\n  const acctName = params && params.name;\n  const cash = (params && params.cash) || 1000000;\n  const expectId = params ? params.expectId : undefined;\n\n  // \u2b50 THE CALLER SUPPLIES THE TOKEN. Page-context interception is DELETED, not\n  // disabled: it could not work by construction. The app binds its HTTP client\n  // reference before any macro code runs, so a macro-installed fetch/XHR hook\n  // loses that race every time. The extension already sees every request header\n  // on an attached tab via CDP Network.requestWillBeSent \u2014 including on the\n  // dashboard's OWN same-origin /api/v1 calls (measured 2026-09-24).\n  let bearer = params && params.bearer;\n  if (typeof bearer === 'string') bearer = bearer.replace(/^Bearer\\s+/i, '').trim();\n  if (!bearer) {\n    return {\n      error: 'bearer-required',\n      message: 'Pass bearer. To get one: attach a tab -> navigate to https://app.alpaca.markets/ while logged in -> browser_get_network_logs({extensionId, tabTarget, filter:\"paper_accounts\"}) -> take the Authorization header off any /api/v1/ request. Raw token or full \"Bearer <tok>\" both work. ES256, begins eyJhbGciOiJFUzI1Ni, expires in ~15 min.'\n    };\n  }\n\n  const here = await ctx.evaluate(() => location.href);\n  if (!/app\\.alpaca\\.markets/.test(here)) {\n    await ctx.navigate('https://app.alpaca.markets/');\n    await ctx.wait(3000);\n  }\n\n  return await ctx.evaluate(async (action, acctName, cash, expectId, tok) => {\n    const H = { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/json', 'Content-Type': 'application/json' };\n    const listAll = async () => await (await fetch('https://app.alpaca.markets/internal/paper_accounts', { headers: H })).json();\n    const bodyOf = async (r) => { try { return (await r.text()).slice(0, 300); } catch (e) { return null; } };\n\n    // \u26d4 \"\" IS A REAL NAME HERE, NOT A MISSING ONE. A brand-new login's default\n    // $100k account has name === \"\", so a falsy check rejected it as\n    // 'name-required' and made that account undeletable \u2014 found in live use\n    // 2026-09-24 on the agents5 signup. Absence is undefined/null only.\n    const nameMissing = (acctName === undefined || acctName === null);\n\n    // \u26d4 SECOND LAYER ONLY \u2014 a name deny-list fails toward permitting. The real\n    // guard is the expectId assertion, which fails CLOSED.\n    const PROTECTED = ['paper2', 'quantum', 'paper'];\n\n    if (action === 'list') return { action, tokenLen: tok.length, accounts: await listAll() };\n\n    if (action === 'create') {\n      if (!acctName) return { error: 'name-required' };\n      const r = await fetch('https://app.alpaca.markets/internal/paper_accounts', { method: 'POST', headers: H, body: JSON.stringify({ name: acctName, cash }) });\n      // \u26d4 CHECK THE STATUS. See the delete note below \u2014 this used to report a\n      // result whatever the server said.\n      if (!r.ok) return { error: 'create-refused', ok: false, action, status: r.status, name: acctName, body: await bodyOf(r) };\n      return { action, ok: true, status: r.status, created: await r.json() };\n    }\n\n    if (action === 'delete') {\n      if (nameMissing) return { error: 'name-required', message: 'Pass name. An unnamed default account has name \"\" \u2014 pass the empty string explicitly.' };\n      if (PROTECTED.some(p => p.toLowerCase() === String(acctName).toLowerCase())) {\n        return { error: 'refused', message: 'Protected account \u2014 refusing to delete.', name: acctName, protected: PROTECTED };\n      }\n      const accts = await listAll();\n      const matches = accts.filter(x => x.name === acctName && !x.deleted_at);\n      if (matches.length === 0) return { error: 'account-not-found', name: acctName, have: accts.map(x => x.name) };\n      // \u26d4 An empty name is not necessarily unique. Refuse rather than guess.\n      if (matches.length > 1) {\n        return { error: 'ambiguous-name', message: 'More than one live account carries this name \u2014 refusing to guess.', name: acctName, candidates: matches.map(x => x.paper_account_id) };\n      }\n      const a = matches[0];\n\n      // \u2b50 THE GUARD, ON IDENTITY NOT BALANCE (2026-09-23, alpaca's call).\n      if (expectId === undefined || expectId === null || expectId === '') {\n        return { error: 'expect-id-required', message: 'delete refuses without an asserted paper_account_id.', name: acctName, actualId: a.paper_account_id };\n      }\n      if (String(a.paper_account_id) !== String(expectId)) {\n        return { error: 'refused-id-mismatch', message: 'Asserted paper_account_id does not match the account found by name \u2014 refusing to delete.', name: acctName, expectId: String(expectId), actualId: String(a.paper_account_id) };\n      }\n\n      const r = await fetch('https://app.alpaca.markets/internal/paper_accounts/' + a.paper_account_id, { method: 'DELETE', headers: H });\n      // \u26d4\u26d4 CHECK THE STATUS BEFORE CLAIMING A DELETION. This returned\n      // {deleted:<id>, status:403} on 2026-09-24 \u2014 a refusal reported as a\n      // success, which would have written a phantom deletion into the register.\n      // Alpaca returns 403 when the login has only ONE live paper account:\n      // create the replacements FIRST, then delete the default.\n      if (!r.ok) {\n        return {\n          error: 'delete-refused', ok: false, action, status: r.status,\n          name: acctName, targetId: a.paper_account_id, deleted: null,\n          body: await bodyOf(r),\n          hint: r.status === 403 ? 'Alpaca refuses deleting a login\u2019s only live paper account. Create the replacements first, then delete.' : null\n        };\n      }\n      // Confirm against the server rather than trusting the status alone.\n      const after = await listAll();\n      const still = after.some(x => x.paper_account_id === a.paper_account_id && !x.deleted_at);\n      if (still) return { error: 'delete-unconfirmed', ok: false, action, status: r.status, name: acctName, targetId: a.paper_account_id, message: 'Server accepted the DELETE but the account is still live in the list.' };\n      return { action, ok: true, status: r.status, deleted: a.paper_account_id, name: acctName };\n    }\n\n    if (action === 'generate') {\n      if (nameMissing) return { error: 'name-required' };\n      const accts = await listAll();\n      const a = accts.find(x => x.name === acctName && !x.deleted_at);\n      if (!a) return { error: 'account-not-found', name: acctName, have: accts.map(x => x.name) };\n      // Measured 2026-08-06: needs BOTH type:'legacy' AND grants. Either alone 400s.\n      const body = { type: 'legacy', name: 'API Key', grants: ['trading:all:read', 'trading:all:write'] };\n      const r = await fetch('https://authx.alpaca.markets/v1/paper-accounts/' + a.paper_account_id + '/client-credentials', { method: 'POST', headers: H, body: JSON.stringify(body) });\n      if (!r.ok) return { error: 'generate-refused', ok: false, action, status: r.status, name: acctName, body: await bodyOf(r) };\n      const j = await r.json();\n      return { action, ok: true, status: r.status, paper_account_id: a.paper_account_id, credentials: j };\n    }\n\n    return { error: 'unknown-action', action };\n  }, [action, acctName, cash, expectId, bearer]);\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

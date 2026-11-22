@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "template_name": {
    "text": "{{template_name}}"
@@ -20,17 +20,25 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { template_name } = params;\n  return __h.promise(async (resolve) => {\n    const drawingTemplates = Array.from(document.querySelectorAll('[class*=\"drawing\"], [data-testid*=\"drawing\"]'));\n    const template = drawingTemplates.find(el => el.textContent.includes(template_name));\n    if (!template) return resolve({ success: false, error: 'Template not found' });\n    (await __h.click(template, 0));\n    setTimeout(() => resolve({ success: true, template: template_name, applied: true }), 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

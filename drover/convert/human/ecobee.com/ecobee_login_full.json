@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "timeout_ms": {
    "text": "{{timeout_ms}}"
@@ -118,84 +118,92 @@
    "_line": 28
   }
  ],
- "flags": [
-  {
-   "line": 125,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; return out; }"
-  },
-  {
-   "line": 68,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return s;"
-  },
-  {
-   "line": 132,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
-  },
-  {
-   "line": 129,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!s.signInLink) {"
-  },
-  {
-   "line": 127,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (s.host !== 'auth.ecobee.com') {"
-  },
-  {
-   "line": 68,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return s;"
-  },
-  {
-   "line": 147,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
-  },
-  {
-   "line": 68,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return s;"
-  },
-  {
-   "line": 164,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "if (s.onPortal) { out.ok = true; out.step = 'login'; out.source = 'login'; out.at = s.href; return out; }"
-  },
-  {
-   "line": 68,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
-   "code": "return s;"
-  },
-  {
-   "line": 175,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "if (s && s.onPortal) { out.ok = true; out.source = 'login'; return out; }"
-  },
-  {
-   "line": 182,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (fail, s) -- read them with sense/eval in the live run",
-   "code": "return fail('portal', (s && s.formError) ? s.formError : 'timeout waiting for the consumerportal', s);"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 13,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 125,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; return out; }"
+   },
+   {
+    "line": 68,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return s;"
+   },
+   {
+    "line": 132,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
+   },
+   {
+    "line": 129,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!s.signInLink) {"
+   },
+   {
+    "line": 127,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (s.host !== 'auth.ecobee.com') {"
+   },
+   {
+    "line": 68,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return s;"
+   },
+   {
+    "line": 147,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }"
+   },
+   {
+    "line": 68,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return s;"
+   },
+   {
+    "line": 164,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "if (s.onPortal) { out.ok = true; out.step = 'login'; out.source = 'login'; out.at = s.href; return out; }"
+   },
+   {
+    "line": 68,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (s) -- read them with sense/eval in the live run",
+    "code": "return s;"
+   },
+   {
+    "line": 175,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "if (s && s.onPortal) { out.ok = true; out.source = 'login'; return out; }"
+   },
+   {
+    "line": 182,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (fail, s) -- read them with sense/eval in the live run",
+    "code": "return fail('portal', (s && s.formError) ? s.formError : 'timeout waiting for the consumerportal', s);"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const p = params || {};\n  const timeout = p.timeout_ms || 60000;\n  const out = { ok: false, step: 'start', at: null };\n\n  // \u26d4\u26d4 WHY THIS IS A ROUTINE AND NOT A PAGE MACRO \u2014 DO NOT CONVERT IT BACK.\n  // Auth0 Universal Login is a SEQUENCE OF DOCUMENTS: /u/login/identifier and\n  // /u/login/password are separate page loads, and the final hop leaves\n  // auth.ecobee.com for www.ecobee.com entirely. A kind:'page' macro runs INSIDE\n  // the document, so the first submit destroys the context with the macro still\n  // in it: no return value, no catch, and the caller sees the bare string\n  // \"Macro execution failed: undefined\".\n  // \u2b50 PROVEN ON DEMAND 2026-09-26, with a control, on office desktop Chrome:\n  //   \u00b7 a kind:'page' macro that polled 3s WITHOUT navigating returned normally;\n  //   \u00b7 the SAME macro with one location.href assignment returned exactly\n  //     \"Macro execution failed: undefined\".\n  // v1.0.1 could not have produced that string from its own logic \u2014 every throw\n  // path returned {ok:false,...}. \u21d2 The step transition was the defect, not the\n  // password handling, and not the credentials (`ha` filled the same form by\n  // hand immediately afterwards and it worked).\n  // \u21d2 EVERY WAIT NOW HAPPENS OUTSIDE THE PAGE. A submit click is the LAST thing\n  // its evaluate does and its failure is EXPECTED, because the navigation it\n  // causes may kill that evaluate \u2014 that is why probe() swallows the error and\n  // the next state read comes from a fresh evaluate.\n  // \u26a0\ufe0f Each ctx.evaluate must also return within 30s (the extension's WebSocket\n  // response budget); everything below is a short call in a polled loop.\n  const probe = async (fn, args) => {\n    try { return await ctx.evaluate(fn, args); }\n    catch (e) { return { __evalError: String(e && e.message ? e.message : e) }; }\n  };\n\n  const state = () => probe(() => {\n    const err = [];\n    document.querySelectorAll('[role=\"alert\"], .ulp-input-error-message, [id$=\"-error\"]').forEach((n) => {\n      const t = (n.textContent || '').trim();\n      if (t) err.push(t);\n    });\n    const u = document.getElementById('username');\n    const pw = document.getElementById('password');\n    return {\n      href: location.href,\n      host: location.host,\n      onPortal: location.host === 'www.ecobee.com'\n        && location.pathname.indexOf('/consumerportal/') === 0\n        && (location.hash || '').indexOf('/login') === -1,\n      onIdentifier: location.href.indexOf('/u/login/identifier') !== -1,\n      onPassword: location.href.indexOf('/u/login/password') !== -1,\n      hasU: !!u,\n      hasP: !!pw && !pw.disabled,\n      signInLink: !!document.querySelector('a[href*=\"auth.ecobee.com/authorize\"]'),\n      formError: err.join(' | ').slice(0, 300) || null,\n    };\n  });\n\n  // Poll a condition from OUT HERE. Returns the last state either way, so a\n  // failure always carries where the page actually was.\n  const until = async (pred, maxMs) => {\n    const t0 = Date.now();\n    let s = await state();\n    while (Date.now() - t0 < maxMs) {\n      if (s && !s.__evalError && pred(s)) return s;\n      // \u26d4 A hard credential/lockout message must not be waited out \u2014 it will\n      // never become success, and burning the whole timeout hides it.\n      if (s && s.formError && /blocked|incorrect|invalid|too many|locked/i.test(s.formError)) return s;\n      await ctx.wait(500);\n      s = await state();\n    }\n    return s;\n  };\n\n  // Fill by id, prove it landed ON THE LIVE NODE, then submit. \u26a0\ufe0f Verifying\n  // el.value on the element we already hold is NOT enough: an Auth0 re-render\n  // REPLACES the input, so the detached node reports the right value while the\n  // live one is empty \u2014 that is how v1.0.0 submitted an empty password and got\n  // \"Password is required\", a validation error rather than a rejection.\n  const fillAndSubmit = (id, value) => probe(async (id, value) => {\n    const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n    const setReactValue = (el, val) => {\n      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;\n      setter.call(el, val);\n      el.dispatchEvent(new Event('input', { bubbles: true }));\n      el.dispatchEvent(new Event('change', { bubbles: true }));\n    };\n    // \u26d4 WAIT FOR THE FIELD, and say ABSENT rather than \"would not stick\" when it\n    // never appears \u2014 the two have different remedies and v1.0.2 reported the\n    // wrong one. MEASURED 2026-09-26: a fake-account probe returned\n    // \"could not get username to stick after 4 attempts (null)\" while the page\n    // had ALREADY ADVANCED to /u/login/password. `null` there meant the element\n    // was never found at all, not that a value failed to stick, and the caller\n    // reads that as a filling bug in a form it had already left.\n    let el = document.getElementById(id);\n    for (let i = 0; i < 20 && !el; i++) { await sleep(250); el = document.getElementById(id); }\n    if (!el) return { filled: false, submitted: false, absent: true, error: id + ' field never appeared (5s) \u2014 the page may have moved on' };\n\n    let last = null;\n    for (let attempt = 1; attempt <= 4; attempt++) {\n      el = document.getElementById(id);\n      if (!el) { await sleep(250); continue; }\n      setReactValue(el, value);\n      await sleep(250);\n      const live = document.getElementById(id);\n      if (live && live.value && live.value.length === value.length) {\n        const form = live.closest('form');\n        if (!form) return { filled: true, submitted: false, error: 'no form around ' + id };\n        const btn = form.querySelector('button[type=\"submit\"]') || form.querySelector('button');\n        if (!btn) return { filled: true, submitted: false, error: 'no submit button in the ' + id + ' form' };\n        btn.click();\n        return { filled: true, submitted: true };\n      }\n      last = live ? ('live value length ' + (live.value || '').length) : 'input vanished';\n    }\n    return { filled: false, submitted: false, error: 'could not get ' + id + ' to stick after 4 attempts (' + last + ')' };\n  }, [id, value]);\n\n  const fail = (step, error, s) => {\n    out.ok = false; out.step = step; out.error = error;\n    out.at = (s && s.href) || out.at;\n    out.formError = (s && s.formError) || null;\n    return out;\n  };\n\n  let s = await state();\n  if (s && s.__evalError) return fail('probe', 'the page could not be evaluated at all: ' + s.__evalError, null);\n  out.at = s.href;\n  if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; return out; }\n\n  if (s.host !== 'auth.ecobee.com') {\n    out.step = 'homepage';\n    if (!s.signInLink) {\n      await ctx.navigate('https://www.ecobee.com/en-us/');\n      s = await until((x) => x.signInLink || x.onIdentifier || x.onPortal, 20000);\n      if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }\n      if (!s.signInLink && !s.onIdentifier) return fail('homepage', 'no auth.ecobee.com/authorize link on the homepage after 20s', s);\n    }\n    if (!s.onIdentifier) {\n      // The click navigates, so this evaluate may die with the document.\n      await probe(() => {\n        const a = document.querySelector('a[href*=\"auth.ecobee.com/authorize\"]');\n        if (a) a.click();\n        return true;\n      });\n    }\n  }\n\n  out.step = 'identifier';\n  s = await until((x) => (x.onIdentifier && x.hasU) || x.onPassword || x.onPortal, 25000);\n  if (s.onPortal) { out.ok = true; out.step = 'already-logged-in'; out.source = 'already_logged_in'; out.at = s.href; return out; }\n  if (!s.onPassword) {\n    if (!(s.onIdentifier && s.hasU)) return fail('identifier', 'never reached the identifier form (25s)', s);\n    const r = await fillAndSubmit('username', p.username);\n    if (r.__evalError) { /* expected when the submit navigates */ }\n    else if (r.error) {\n      // \u26d4 THE PAGE MOVING ON IS PROGRESS, NOT A FAILURE. Auth0 can leave the\n      // identifier document between the state read and this evaluate, and then\n      // every getElementById here returns null. Only call it a failure if the\n      // flow did NOT advance.\n      const s2 = await state();\n      if (!(s2 && (s2.onPassword || s2.onPortal))) return fail('identifier', r.error, s2);\n    }\n  }\n\n  out.step = 'password';\n  s = await until((x) => (x.onPassword && x.hasP) || x.onPortal, 25000);\n  if (s.onPortal) { out.ok = true; out.step = 'login'; out.source = 'login'; out.at = s.href; return out; }\n  if (!(s.onPassword && s.hasP)) return fail('password', 'never reached an enabled password field (25s)', s);\n  const rp = await fillAndSubmit('password', p.password);\n  if (!rp.__evalError && rp.error) {\n    const s3 = await state();\n    if (!(s3 && s3.onPortal)) return fail('password', rp.error, s3);\n  }\n\n  out.step = 'portal';\n  s = await until((x) => x.onPortal, timeout);\n  out.at = s && s.href;\n  if (s && s.onPortal) { out.ok = true; out.source = 'login'; return out; }\n  // \u26d4 REPORT WHERE IT FAILED, NOT WHERE IT WAS HEADED. A rejected credential is\n  // a PASSWORD-step failure; calling it 'portal' points the reader at the redirect\n  // that never happened instead of at the message Auth0 actually returned.\n  // MEASURED 2026-09-26: a fake account returned step:'portal' with\n  // formError \"Wrong email or password\".\n  if (s && s.formError && s.host === 'auth.ecobee.com') return fail('password', s.formError, s);\n  return fail('portal', (s && s.formError) ? s.formError : 'timeout waiting for the consumerportal', s);\n}\n"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

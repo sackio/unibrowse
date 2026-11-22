@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -56,24 +56,32 @@
    "_line": 28
   }
  ],
- "flags": [
-  {
-   "line": 18,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (watchlistSelect) {"
-  },
-  {
-   "line": 26,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 18,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (watchlistSelect) {"
+   },
+   {
+    "line": 26,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, create_if_missing = false } = params;\n  return __h.promise(async (resolve) => {\n    // Get all symbols from current screener results\n    const symbolRows = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]'));\n    const symbols = symbolRows.map(row => row.textContent.split(/\\\\s+/)[0]).filter(s => s && s.length > 0 && s.length <= 10);\n    \n    if (symbols.length === 0) return resolve({ success: false, error: 'No results to add' });\n    \n    // Find add to watchlist button\n    const addWatchlistBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('watchlist'));\n    if (!addWatchlistBtn) return resolve({ success: false, error: 'Add to watchlist button not found' });\n    (await __h.click(addWatchlistBtn, 0));\n    \n    __h.timer(async () => {\n      // Find or select watchlist\n      const watchlistSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"]')).find(el => el.textContent.toLowerCase().includes(watchlist_name));\n      if (watchlistSelect) {\n        (await __h.set(watchlistSelect, \"value\", watchlist_name, \"=\"));\n        (await __h.dispatch(watchlistSelect, 0, new Event('change', { bubbles: true })));\n      }\n      \n      // Confirm action\n      __h.timer(async () => {\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('add') || el.textContent.toLowerCase().includes('ok'));\n        if (confirmBtn) (await __h.click(confirmBtn, 0));\n        \n        setTimeout(() => {\n          resolve({ success: true, watchlist: watchlist_name, symbols_added: symbols.length });\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

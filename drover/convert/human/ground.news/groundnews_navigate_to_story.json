@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "position": {
    "text": "{{position}}"
@@ -23,18 +23,26 @@
    "_line": 59
   }
  ],
- "flags": [
-  {
-   "line": 61,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (targetHeadline, url, targetPosition) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 61,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (targetHeadline, url, targetPosition) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { position, titleMatch } = params;\n\n      if (!position && !titleMatch) {\n        return { success: false, error: 'Either position or titleMatch is required' };\n      }\n\n      // Find all story cards\n      const storyCards = Array.from(\n        document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"]')\n      ).filter(el => el.textContent.length > 50);\n\n      if (storyCards.length === 0) {\n        return { success: false, error: 'No stories found on page' };\n      }\n\n      let targetCard = null;\n      let targetHeadline = '';\n      let targetPosition = 0;\n\n      if (position) {\n        const index = position - 1;\n        if (index < 0 || index >= storyCards.length) {\n          return {\n            success: false,\n            error: 'Position out of range (1-' + storyCards.length + ')'\n          };\n        }\n        targetCard = storyCards[index];\n        targetPosition = position;\n      } else if (titleMatch) {\n        const regex = new RegExp(titleMatch, 'i');\n        const index = storyCards.findIndex(card =>\n          regex.test(card.textContent)\n        );\n\n        if (index === -1) {\n          return { success: false, error: 'No story matching: ' + titleMatch };\n        }\n\n        targetCard = storyCards[index];\n        targetPosition = index + 1;\n      }\n\n      // Extract headline before navigation\n      targetHeadline = (\n        targetCard.querySelector('h1, h2, h3, h4, [class*=\"headline\"]')?.textContent || ''\n      ).trim();\n\n      // Get link\n      const link = targetCard.querySelector('a') || targetCard;\n      const url = link.href || '';\n\n      if (!url) {\n        return { success: false, error: 'Story link not found' };\n      }\n\n      // Navigate\n      (await __h.nav(url));\n\n      return {\n        success: true,\n        headline: targetHeadline,\n        url: url,\n        position: targetPosition,\n        message: 'Navigation initiated'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

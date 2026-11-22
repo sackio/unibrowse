@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "idea_title": {
    "text": "{{idea_title}}"
@@ -53,30 +53,38 @@
    "_line": 43
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (titleInput) {"
-  },
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (new_title) {"
-  },
-  {
-   "line": 41,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) saveBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (titleInput) {"
+   },
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (new_title) {"
+   },
+   {
+    "line": 41,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) saveBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { idea_title, new_title, new_description } = params;\n  return __h.promise(async (resolve) => {\n    // Find the idea in published ideas list\n    const ideaItem = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"idea\"]'))\n      .find(el => el.textContent.includes(idea_title));\n    \n    if (!ideaItem) return resolve({ success: false, error: 'Idea not found' });\n    \n    // Find edit button\n    const editBtn = ideaItem.querySelector('[class*=\"edit\"], [aria-label*=\"edit\"]') ||\n      Array.from(ideaItem.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('edit'));\n    \n    if (!editBtn) return resolve({ success: false, error: 'Edit button not found' });\n    \n    (await __h.click(editBtn, 0));\n    \n    __h.timer(async () => {\n      if (new_title) {\n        const titleInput = Array.from(document.querySelectorAll('input'))\n          .find(el => el.value === idea_title);\n        if (titleInput) {\n          (await __h.set(titleInput, \"value\", new_title, \"=\"));\n          (await __h.dispatch(titleInput, 0, new Event('input', { bubbles: true })));\n        }\n      }\n      \n      __h.timer(async () => {\n        if (new_description) {\n          const descInput = document.querySelector('textarea') || \n            Array.from(document.querySelectorAll('div[contenteditable=\"true\"]'))[0];\n          if (descInput) {\n            (await __h.set(descInput, \"textContent\", new_description, \"=\"));\n            (await __h.dispatch(descInput, 0, new Event('input', { bubbles: true })));\n          }\n        }\n        \n        __h.timer(async () => {\n          const saveBtn = Array.from(document.querySelectorAll('button'))\n            .find(el => el.textContent.toLowerCase().includes('save'));\n          if (saveBtn) (await __h.click(saveBtn, 0));\n          \n          setTimeout(() => {\n            resolve({ success: true, idea_title, updated: true });\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

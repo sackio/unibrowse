@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,18 +22,26 @@
    "_line": 11
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (statsBtn) statsBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (statsBtn) statsBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Find statistics or overview section\n    const statsBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('stat') || \n                  el.textContent.toLowerCase().includes('overview') ||\n                  el.textContent.toLowerCase().includes('summary'));\n    \n    if (statsBtn) (await __h.click(statsBtn, 0));\n    \n    setTimeout(() => {\n      // Extract statistics from page\n      const stats = {\n        total_trades: 0,\n        winning_trades: 0,\n        losing_trades: 0,\n        win_rate: '0%',\n        total_pnl: '0',\n        average_return: '0%',\n        best_trade: '0',\n        worst_trade: '0',\n        largest_win: '0',\n        largest_loss: '0'\n      };\n      \n      // Parse visible statistics\n      const textContent = document.body.textContent;\n      const patterns = {\n        total_trades: /(\\d+)\\s*total\\s*trade/i,\n        winning_trades: /(\\d+)\\s*win/i,\n        losing_trades: /(\\d+)\\s*loss/i,\n        win_rate: /(\\d+(?:\\.\\d+)?)\\s*%\\s*win/i,\n        total_pnl: /[+-]?\\$?([\\d,]+(?:\\.\\d+)?)\\s*(?:pnl|p&l)/i,\n        average_return: /(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:avg|average)/i\n      };\n      \n      Object.entries(patterns).forEach(([key, pattern]) => {\n        const match = textContent.match(pattern);\n        if (match) stats[key] = match[1];\n      });\n      \n      resolve({ success: true, stats });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

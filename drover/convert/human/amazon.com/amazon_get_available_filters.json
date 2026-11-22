@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const filters = { categories: [], brands: [], priceRanges: [], features: [], ratings: [], availability: [] };\n      \n      const filterSections = document.querySelectorAll(\"[data-filter-name]\");\n      filterSections.forEach(section => {\n        const filterName = section.getAttribute('data-filter-name');\n        const options = section.querySelectorAll(\"label\");\n        const items = Array.from(options).map(opt => {\n          const text = opt.innerText.split('(')[0].trim();\n          const count = parseInt(opt.innerText.match(/\\((\\d+)\\)/)?.[1]) || 0;\n          return { name: text, count };\n        });\n        \n        if (filterName === 'price') filters.priceRanges = items;\n        else if (filterName === 'brand') filters.brands = items;\n        else if (filterName === 'category') filters.categories = items;\n        else filters.features = items;\n      });\n      \n      // Get rating filters\n      const ratingLabels = document.querySelectorAll(\"[aria-label*='Stars']\");\n      ratingLabels.forEach(label => {\n        filters.ratings.push({ stars: label.getAttribute('aria-label'), count: parseInt(label.parentElement.innerText.match(/\\d+/)?.[0]) || 0 });\n      });\n      \n      return filters;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

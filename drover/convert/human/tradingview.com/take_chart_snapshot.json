@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "filename": {
@@ -32,5 +32,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { filename = 'chart-snapshot' } = params;\n  return __h.promise(async (resolve) => {\n    const snapshotBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('snapshot') || el.textContent.toLowerCase().includes('screenshot'));\n    if (!snapshotBtn) return resolve({ success: false, error: 'Snapshot button not found' });\n    (await __h.click(snapshotBtn, 0));\n    setTimeout(() => {\n      // Browser will typically handle download\n      resolve({ success: true, filename: filename, snapshot: true });\n    }, 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

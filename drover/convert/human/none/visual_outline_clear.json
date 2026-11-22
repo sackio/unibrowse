@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const TAG = 'unibrowse-visual-outline';\n  const style = document.getElementById(TAG);\n  if (style) style.remove();\n\n  const marked = Array.from(document.querySelectorAll('[data-unibrowse-vo]'));\n  marked.forEach(el => el.removeAttribute('data-unibrowse-vo'));\n\n  const badges = Array.from(document.querySelectorAll('[data-unibrowse-vo-badge]'));\n  badges.forEach(b => b.remove());\n\n  const leftover = document.querySelectorAll('[data-unibrowse-vo],[data-unibrowse-vo-badge]').length;\n  return {\n    clearedOutlines: marked.length,\n    clearedBadges: badges.length,\n    styleRemoved: !!style,\n    clean: leftover === 0 && !document.getElementById(TAG)\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

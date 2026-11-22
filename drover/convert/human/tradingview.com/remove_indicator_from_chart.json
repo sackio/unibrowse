@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "indicator_name": {
@@ -31,5 +31,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { indicator_name } = params;\n  return __h.promise(async (resolve) => {\n    const indicatorItems = Array.from(document.querySelectorAll('[class*=\"indicator\"], [data-testid*=\"indicator\"]'));\n    const indicatorItem = indicatorItems.find(el => el.textContent.includes(indicator_name));\n    if (!indicatorItem) return resolve({ success: false, error: 'Indicator not found' });\n    const removeBtn = indicatorItem.querySelector('[class*=\"remove\"], [aria-label*=\"remove\"], button[title*=\"Remove\"]');\n    if (!removeBtn) return resolve({ success: false, error: 'Remove button not found' });\n    (await __h.click(removeBtn, 0));\n    setTimeout(() => resolve({ success: true, indicator: indicator_name, removed: true }), 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

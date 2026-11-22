@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "idea_title": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const { idea_title } = params;\n  return new Promise((resolve) => {\n    // Find idea or get overall stats\n    let targetElement = document.body;\n    if (idea_title) {\n      targetElement = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"idea\"]'))\n        .find(el => el.textContent.includes(idea_title)) || document.body;\n    }\n    \n    // Extract stats\n    const stats = {\n      views: 0,\n      likes: 0,\n      comments: 0,\n      shares: 0\n    };\n    \n    const text = targetElement.textContent;\n    const patterns = {\n      views: /(\\d+)\\s*view/i,\n      likes: /(\\d+)\\s*like/i,\n      comments: /(\\d+)\\s*comment/i,\n      shares: /(\\d+)\\s*share/i\n    };\n    \n    Object.entries(patterns).forEach(([key, pattern]) => {\n      const match = text.match(pattern);\n      if (match) stats[key] = parseInt(match[1]);\n    });\n    \n    resolve({ success: true, idea_title: idea_title || 'all_ideas', stats });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

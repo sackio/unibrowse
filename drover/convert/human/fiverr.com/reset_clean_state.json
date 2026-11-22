@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,42 +22,50 @@
    "_line": 21
   }
  ],
- "flags": [
-  {
-   "line": 5,
-   "kind": "loop",
-   "note": "forEach over \"appcues-container\": converted for ONE element",
-   "code": "document.querySelectorAll('appcues-container').forEach(el => { el.remove(); actions.push('rm appcues-container'); });"
-  },
-  {
-   "line": 12,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (ot) { try { ot.click(); actions.push('cookie accept'); } catch(e){} }"
-  },
-  {
-   "line": 14,
-   "kind": "loop",
-   "note": "forEach over \"[role=\"dialog\"]\": converted for ONE element",
-   "code": "document.querySelectorAll('[role=\"dialog\"]').forEach(dlg => {"
-  },
-  {
-   "line": 21,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (btn) { try { btn.click(); actions.push('closed dialog'); } catch(e){} }"
-  },
-  {
-   "line": 30,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (actions, overflow) -- read them with sense/eval in the live run",
-   "code": "return { actions, cleared: overflow !== 'hidden', overflow };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 5,
+    "kind": "loop",
+    "note": "forEach over \"appcues-container\": converted for ONE element",
+    "code": "document.querySelectorAll('appcues-container').forEach(el => { el.remove(); actions.push('rm appcues-container'); });"
+   },
+   {
+    "line": 12,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (ot) { try { ot.click(); actions.push('cookie accept'); } catch(e){} }"
+   },
+   {
+    "line": 14,
+    "kind": "loop",
+    "note": "forEach over \"[role=\"dialog\"]\": converted for ONE element",
+    "code": "document.querySelectorAll('[role=\"dialog\"]').forEach(dlg => {"
+   },
+   {
+    "line": 21,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (btn) { try { btn.click(); actions.push('closed dialog'); } catch(e){} }"
+   },
+   {
+    "line": 30,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (actions, overflow) -- read them with sense/eval in the live run",
+    "code": "return { actions, cleared: overflow !== 'hidden', overflow };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const actions = [];\n  // 1. Appcues onboarding modal (dedicated overlay element \u2014 safe to remove)\n  try { if (window.Appcues && typeof window.Appcues.hide === 'function') { window.Appcues.hide(); actions.push('Appcues.hide'); } } catch(e){}\n  document.querySelectorAll('appcues-container').forEach(el => { el.remove(); actions.push('rm appcues-container'); });\n  // 2. Known Fiverr / third-party backdrops by EXACT class/id only\n  ['.sidebar-overlay', '#hs-web-interactives-top-anchor'].forEach(sel => {\n    document.querySelectorAll(sel).forEach(el => { el.remove(); actions.push('rm ' + sel); });\n  });\n  // 3. OneTrust cookie accept\n  const ot = document.querySelector('#onetrust-accept-btn-handler');\n  if (ot) { try { (await __h.click(ot, 0)); actions.push('cookie accept'); } catch(e){} }\n  // 4. Generic promo/signup dialogs: click their close button, do NOT remove the node\n  (await __h.arr(document.querySelectorAll('[role=\"dialog\"]'), \"forEach\", async dlg => {\n    const r = dlg.getBoundingClientRect();\n    if (r.width < 100 || r.height < 100) return;\n    const btn = Array.from(dlg.querySelectorAll('button,[role=\"button\"],[aria-label]')).find(b => {\n      const t = ((b.getAttribute('aria-label')||'') + ' ' + (b.textContent||'')).toLowerCase();\n      return /close|dismiss|no thanks|not now|maybe later|skip|got it/.test(t) || /^[\\s\u2715\u00d7]+$/.test((b.textContent||'').trim());\n    });\n    if (btn) { try { (await __h.click(btn, 0)); actions.push('closed dialog'); } catch(e){} }\n  }));\n  // 5. Escape key (some modals only listen for this)\n  (await __h.arr(['keydown','keyup'], \"forEach\", async type => (await __h.dispatch(document, 0, new KeyboardEvent(type, { key:'Escape', keyCode:27, which:27, bubbles:true })))));\n  // 6. Restore scroll lock WITHOUT touching content\n  document.body.style.overflow = '';\n  document.documentElement.style.overflow = '';\n  ['modal-open','no-scroll','overflow-hidden','is-modal-open'].forEach(c => document.body.classList.remove(c));\n  const overflow = getComputedStyle(document.body).overflow;\n  return { actions, cleared: overflow !== 'hidden', overflow };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -26,17 +26,25 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, sort_by, ascending = true } = params;\n  return __h.promise(async (resolve) => {\n    const watchlistItems = Array.from(document.querySelectorAll('[class*=\"watchlist\"], [data-testid*=\"watchlist\"]'));\n    const watchlistItem = watchlistItems.find(el => el.textContent.includes(watchlist_name));\n    if (!watchlistItem) return resolve({ success: false, error: 'Watchlist not found' });\n    (await __h.click(watchlistItem, 0));\n    __h.timer(async () => {\n      const sortMap = { 'name': 0, 'price': 1, 'change': 2, 'volume': 3, 'market_cap': 4 };\n      const sortIndex = sortMap[sort_by.toLowerCase()] || 0;\n      const columnHeaders = Array.from(document.querySelectorAll('[role=\"columnheader\"], [class*=\"header\"]'));\n      if (columnHeaders.length <= sortIndex) return resolve({ success: false, error: 'Sort column not found' });\n      const sortHeader = columnHeaders[sortIndex];\n      (await __h.click(sortHeader, 0));\n      __h.timer(async () => {\n        if (!ascending) (await __h.click(sortHeader, 0));\n        setTimeout(() => resolve({ success: true, watchlist: watchlist_name, sorted_by: sort_by, ascending: ascending }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

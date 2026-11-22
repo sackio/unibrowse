@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "backup_data": {
    "text": "{{backup_data}}"
@@ -53,24 +53,32 @@
    "_line": 32
   }
  ],
- "flags": [
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "} else if (textArea) {"
-  },
-  {
-   "line": 30,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (importConfirm) importConfirm.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "} else if (textArea) {"
+   },
+   {
+    "line": 30,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (importConfirm) importConfirm.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { backup_data } = params;\n  return __h.promise(async (resolve) => {\n    // Find import button\n    const importBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('import'));\n    \n    if (!importBtn) return resolve({ success: false, error: 'Import button not found' });\n    \n    (await __h.click(importBtn, 0));\n    \n    __h.timer(async () => {\n      // Check for file input or text area\n      const fileInput = document.querySelector('input[type=\"file\"]');\n      const textArea = document.querySelector('textarea');\n      \n      if (fileInput) {\n        // Handle file upload - would need actual file handling in real scenario\n        return resolve({ success: false, error: 'File upload requires actual file' });\n      } else if (textArea) {\n        (await __h.set(textArea, \"value\", backup_data, \"=\"));\n        (await __h.dispatch(textArea, 0, new Event('input', { bubbles: true })));\n      } else {\n        return resolve({ success: false, error: 'No input field found' });\n      }\n      \n      __h.timer(async () => {\n        const importConfirm = Array.from(document.querySelectorAll('button'))\n          .find(el => el.textContent.toLowerCase().includes('import') || el.textContent.toLowerCase().includes('restore'));\n        if (importConfirm) (await __h.click(importConfirm, 0));\n        \n        setTimeout(() => {\n          resolve({ success: true, message: 'Alerts imported from backup' });\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

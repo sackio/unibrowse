@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -27,36 +27,44 @@
    "_line": 5
   }
  ],
- "flags": [
-  {
-   "line": 7,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
-  },
-  {
-   "line": 7,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
-  },
-  {
-   "line": 7,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
-  },
-  {
-   "line": 22,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (orderID, grandTotal, refundTotal, rewardsPoints) -- read them with sense/eval in the live run",
-   "code": "return { orderID, grandTotal, refundTotal, rewardsPoints, paymentAmex, statuses, verdict };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 7,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+   },
+   {
+    "line": 7,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+   },
+   {
+    "line": 7,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };"
+   },
+   {
+    "line": 22,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (orderID, grandTotal, refundTotal, rewardsPoints) -- read them with sense/eval in the live run",
+    "code": "return { orderID, grandTotal, refundTotal, rewardsPoints, paymentAmex, statuses, verdict };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const orderID = String(params.orderID || '').trim();\n  await ctx.navigate('https://www.amazon.com/gp/css/order-details?orderID=' + orderID);\n  await new Promise(r => setTimeout(r, 1800));\n  const text = await ctx.evaluate(\"(document.querySelector('#orderDetails')||document.body).innerText\");\n  const t = String(text || '');\n  const pick = (re) => { const m = t.match(re); return m ? m[1].trim() : null; };\n  const statuses = [];\n  if (/Replacement complete/i.test(t)) statuses.push('replacement-complete');\n  if (/refund has been issued|Return complete/i.test(t)) statuses.push('refund-issued');\n  if (/Refund (in progress|pending|initiated|is being processed)/i.test(t)) statuses.push('refund-pending');\n  if (/We.?ve received your return/i.test(t)) statuses.push('return-received');\n  const grandTotal = pick(/Grand Total:\\s*\\$([\\d,.]+)/i);\n  const refundTotal = pick(/Refund Total\\s*\\$([\\d,.]+)/i);\n  const rewardsPoints = pick(/Rewards Points:\\s*-?\\$([\\d,.]+)/i);\n  const paymentAmex = /AMEX\\s*ending in\\s*(\\d+)/i.test(t) ? (t.match(/AMEX\\s*ending in\\s*(\\d+)/i)[1]) : null;\n  let verdict = 'no-return-status (kept / no completed return)';\n  if (statuses.includes('replacement-complete')) verdict = 'REPLACED \u2014 return-and-replace, no refund owed';\n  else if (statuses.includes('refund-issued')) verdict = rewardsPoints ? 'REFUNDED \u2014 but order was rewards-points funded, refund went mostly to points' : 'REFUNDED to card';\n  else if (statuses.includes('refund-pending')) verdict = 'REFUND PENDING';\n  else if (statuses.includes('return-received')) verdict = 'RETURN RECEIVED \u2014 no refund/replacement resolution shown yet';\n  return { orderID, grandTotal, refundTotal, rewardsPoints, paymentAmex, statuses, verdict };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

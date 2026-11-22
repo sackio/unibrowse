@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -20,17 +20,25 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name } = params;\n  return __h.promise(async (resolve) => {\n    const watchlistItems = Array.from(document.querySelectorAll('[class*=\"watchlist\"], [data-testid*=\"watchlist\"]'));\n    const watchlistItem = watchlistItems.find(el => el.textContent.includes(watchlist_name));\n    if (!watchlistItem) return resolve({ success: false, error: 'Watchlist not found' });\n    (await __h.click(watchlistItem, 0));\n    setTimeout(() => {\n      const symbolRows = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]'));\n      const symbols = symbolRows.map(row => row.textContent.split(/\\s+/)[0]).filter(s => s && s.length > 0 && s.length <= 10);\n      resolve({ success: true, watchlist: watchlist_name, symbols: symbols, symbol_count: symbols.length });\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

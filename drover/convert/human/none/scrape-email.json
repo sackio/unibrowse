@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const text = document.body.innerText || '';\n  const emailRegex = /[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}/g;\n  const allEmails = text.match(emailRegex) || [];\n  // deduplicate\n  const unique = [...new Set(allEmails)];\n  // filter out noreply, webmaster, etc\n  const preferred = unique.filter(e => !/(noreply|no-reply|webmaster|donotreply|bounce|mailer-daemon)/i.test(e));\n  return { emails: preferred, allEmails: unique };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

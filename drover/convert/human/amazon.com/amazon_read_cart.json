@@ -6,7 +6,7 @@
   "version": "1.0.3",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const clean = s => (s || '').replace(/\\s+/g, ' ').replace(/\\s*Opens in a new tab\\s*$/i, '').trim();\n  const dedupe = t => { if (t && t.length % 2 === 0 && t.slice(0, t.length / 2) === t.slice(t.length / 2)) return t.slice(0, t.length / 2); return t; };\n  const scope = document.querySelector('#sc-active-cart') || document;\n  const rows = Array.from(scope.querySelectorAll('.sc-list-item[data-asin]')).filter(el => el.getAttribute('data-asin'));\n  const seen = new Set();\n  const items = [];\n  rows.forEach(el => {\n    const asin = el.getAttribute('data-asin');\n    if (!asin || seen.has(asin)) return;\n    const priceEl = el.querySelector('.a-price.apex-price-to-pay-value .a-offscreen') || el.querySelector('.sc-apex-cart-price .a-offscreen') || el.querySelector('.a-price .a-offscreen');\n    const availEl = el.querySelector('.sc-product-availability');\n    // skip the post-delete \"undo\" stub: a row with no price and no availability is not an active line\n    if (!priceEl && !availEl) return;\n    seen.add(asin);\n    const titleEl = el.querySelector('.a-truncate-full') || el.querySelector('span.sc-product-title') || el.querySelector('.sc-product-title') || el.querySelector('.sc-product-link');\n    const title = dedupe(clean(titleEl ? titleEl.textContent : '')).slice(0, 140);\n    const priceStr = priceEl ? priceEl.textContent.trim() : '';\n    const price = parseFloat(priceStr.replace(/[^0-9.]/g, '')) || null;\n    const qtyInput = el.querySelector('.sc-quantity-stepper input, .a-stepper input');\n    let quantity = qtyInput && qtyInput.value ? parseInt(qtyInput.value, 10) : null;\n    if (!quantity) { const m = (el.textContent || '').match(/Quantity is (\\d+)/i); quantity = m ? parseInt(m[1], 10) : 1; }\n    const freeShip = /FREE pickup|FREE delivery|Fulfilled by Amazon/i.test(el.textContent || '');\n    items.push({ asin, title, price, priceStr, quantity, availability: availEl ? clean(availEl.textContent) : '', freeShip });\n  });\n  const subEl = document.querySelector('#sc-subtotal-amount-activecart .a-offscreen') || document.querySelector('#sc-subtotal-amount-activecart') || document.querySelector('#sc-subtotal-amount-buybox');\n  const subtotalStr = subEl ? subEl.textContent.replace(/\\s+/g, ' ').trim() : '';\n  const subtotal = parseFloat(subtotalStr.replace(/[^0-9.]/g, '')) || null;\n  const countEl = document.getElementById('nav-cart-count');\n  return { itemCount: countEl ? (parseInt(countEl.textContent, 10) || 0) : null, lineItems: items.length, subtotal, subtotalStr, items };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

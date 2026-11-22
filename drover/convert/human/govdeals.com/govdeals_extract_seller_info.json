@@ -6,27 +6,35 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 80,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 80,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const result = {\n        success: false,\n        seller: {},\n        error: null\n      };\n\n      try {\n        const seller = {\n          name: null,\n          location: null,\n          totalAuctions: null,\n          activeAuctions: null,\n          rating: null,\n          contactInfo: {}\n        };\n\n        // Extract seller name\n        const nameSelectors = [\n          '.seller-name',\n          '.seller-info .name',\n          'h2.seller',\n          '[class*=\"seller-name\"]'\n        ];\n\n        for (const selector of nameSelectors) {\n          const nameEl = document.querySelector(selector);\n          if (nameEl) {\n            seller.name = nameEl.textContent.trim();\n            break;\n          }\n        }\n\n        // Extract location\n        const locationSelectors = [\n          '.seller-location',\n          '.seller-info .location',\n          '[class*=\"seller-location\"]'\n        ];\n\n        for (const selector of locationSelectors) {\n          const locEl = document.querySelector(selector);\n          if (locEl) {\n            seller.location = locEl.textContent.trim();\n            break;\n          }\n        }\n\n        // Extract auction counts\n        const pageText = document.body.textContent;\n\n        const totalMatch = pageText.match(/(\\d+)\\s+total\\s+auctions/i);\n        if (totalMatch) {\n          seller.totalAuctions = parseInt(totalMatch[1]);\n        }\n\n        const activeMatch = pageText.match(/(\\d+)\\s+active\\s+auctions/i);\n        if (activeMatch) {\n          seller.activeAuctions = parseInt(activeMatch[1]);\n        }\n\n        // Extract contact info\n        const phoneMatch = pageText.match(/phone[:\\s]*([\\d\\-\\(\\)\\s]+)/i);\n        if (phoneMatch) {\n          seller.contactInfo.phone = phoneMatch[1].trim();\n        }\n\n        const emailMatch = pageText.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})/);\n        if (emailMatch) {\n          seller.contactInfo.email = emailMatch[1];\n        }\n\n        result.seller = seller;\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

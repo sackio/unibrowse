@@ -6,8 +6,8 @@
   "version": "1.0.6",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "partial",
  "params": {},
  "steps": [
   {
@@ -107,130 +107,9 @@
  ],
  "flags": [
   {
-   "line": 33,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (here, code, oauthState) -- read them with sense/eval in the live run",
-   "code": "return { state: 'callback', url: here, code, oauthState, via: 'callback-direct', captured: 'direct' };"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 148,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (here, expected, ab0, enableTries) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 179,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(atClick.x, atClick.y, {"
-  },
-  {
-   "line": 123,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (Date.now() < enableDeadline) {"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 192,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (state, cur, ab, observedAccount) -- read them with sense/eval in the live run",
-   "code": "return { state, url: cur, error: state, via: 'consent-click', antiBot: ab, observedAccount, message: `Authorize never became clickable (still ${bn ? (bn.loading"
-  },
-  {
-   "line": 211,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (cb, enableTries, waitedMs, observedAccount) -- read them with sense/eval in the live run",
-   "code": "return { state: 'unexpected', url: cb, error: 'callback-but-no-code', via: 'consent-click', enableTries, waitedMs, observedAccount, message: 'Callback found but"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
-   "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
-  },
-  {
-   "line": 241,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(atReclick.x, atReclick.y, {"
-  },
-  {
-   "line": 239,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (atReclick && !atReclick.disabled) {"
-  },
-  {
-   "line": 234,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (b2 && !b2.disabled) {"
-  },
-  {
-   "line": 233,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (reclicks < 1 && (Date.now() - clickedAt) > 12000) {"
-  },
-  {
-   "line": 203,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (Date.now() < capDeadline) {"
-  },
-  {
-   "line": 271,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (cur, enableTries, reclicks, waitedMs) -- read them with sense/eval in the live run",
-   "code": "return { state: 'grant-status-unknown', url: cur, via: 'consent-click', enableTries, reclicks, waitedMs, observedAccount, antiBot: abEvidence || undefined, mess"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (/\\/oauth\\/authorize/.test(here)) {"
-  },
-  {
-   "line": 277,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (here, returnTo) -- read them with sense/eval in the live run",
-   "code": "return { state: 'login-required', url: here, returnTo, message: 'On login page; caller should run magic-link flow, fetch link, navigate, re-poll' };"
-  },
-  {
-   "line": 285,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (here) -- read them with sense/eval in the live run",
-   "code": "return { state: 'unexpected', url: here, message: 'Tab is not on a recognized OAuth flow page' };"
+   "line": 0,
+   "kind": "unknown-ctx",
+   "note": "ctx.searchHistory: drover keeps no searchable history API"
   }
  ],
  "stats": {
@@ -238,5 +117,140 @@
   "programmaticReads": 10,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 33,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (here, code, oauthState) -- read them with sense/eval in the live run",
+    "code": "return { state: 'callback', url: here, code, oauthState, via: 'callback-direct', captured: 'direct' };"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 148,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (here, expected, ab0, enableTries) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 179,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(atClick.x, atClick.y, {"
+   },
+   {
+    "line": 123,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "while (Date.now() < enableDeadline) {"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 192,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (state, cur, ab, observedAccount) -- read them with sense/eval in the live run",
+    "code": "return { state, url: cur, error: state, via: 'consent-click', antiBot: ab, observedAccount, message: `Authorize never became clickable (still ${bn ? (bn.loading"
+   },
+   {
+    "line": 211,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (cb, enableTries, waitedMs, observedAccount) -- read them with sense/eval in the live run",
+    "code": "return { state: 'unexpected', url: cb, error: 'callback-but-no-code', via: 'consent-click', enableTries, waitedMs, observedAccount, message: 'Callback found but"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r, disabled, loading) -- read them with sense/eval in the live run",
+    "code": "return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };"
+   },
+   {
+    "line": 241,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(atReclick.x, atReclick.y, {"
+   },
+   {
+    "line": 239,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (atReclick && !atReclick.disabled) {"
+   },
+   {
+    "line": 234,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (b2 && !b2.disabled) {"
+   },
+   {
+    "line": 233,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (reclicks < 1 && (Date.now() - clickedAt) > 12000) {"
+   },
+   {
+    "line": 203,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "while (Date.now() < capDeadline) {"
+   },
+   {
+    "line": 271,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (cur, enableTries, reclicks, waitedMs) -- read them with sense/eval in the live run",
+    "code": "return { state: 'grant-status-unknown', url: cur, via: 'consent-click', enableTries, reclicks, waitedMs, observedAccount, antiBot: abEvidence || undefined, mess"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (/\\/oauth\\/authorize/.test(here)) {"
+   },
+   {
+    "line": 277,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (here, returnTo) -- read them with sense/eval in the live run",
+    "code": "return { state: 'login-required', url: here, returnTo, message: 'On login page; caller should run magic-link flow, fetch link, navigate, re-poll' };"
+   },
+   {
+    "line": 285,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (here) -- read them with sense/eval in the live run",
+    "code": "return { state: 'unexpected', url: here, message: 'Tab is not on a recognized OAuth flow page' };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  // claude-code-oauth-authorize v3.2 (kind:'routine'). See macro description.\n  //\n  //  v3.2 (2026-08-01, unibrowse+agents) \u2014 ACCOUNT ASSERTION.\n  //   (F) Optional `expectedAccount`. The consent page renders \"Logged in as <email>\"\n  //       directly above the buttons; that string is AUTHORITATIVE in a way profile\n  //       inspection is not, because it reflects the session the grant will actually\n  //       use. When expectedAccount is set we read it at the moment the button\n  //       ENABLES (not earlier \u2014 it renders with the same consent fetch that enables\n  //       the button) and REFUSE TO CLICK on mismatch.\n  //   \u26a0\ufe0f FAILS CLOSED: if expectedAccount is set and the string cannot be read after\n  //       ~2.5s of retries, we return 'account-unverified' WITHOUT clicking. Granting\n  //       on the wrong account is far worse than a swap that stops and asks \u2014 this is\n  //       a state-changing op on a multi-account browser (Ben's Chrome defaults to\n  //       admin, not ben). Omit expectedAccount for exact v3.1 behaviour.\n  //\n  //  v3.1 (2026-08-01) \u2014 DIAGNOSIS ONLY, grant path byte-identical: hCaptcha-aware\n  //   anti-bot probe, also run in Phase 2, new 'anti-bot-blocked' state. Patience\n  //   preserved (no early exit on silent re-challenge; callback lags ~90s).\n\n  const CALLBACK_RE = /platform\\.claude\\.com\\/oauth\\/code\\/callback/;\n  const expected = (params && params.expectedAccount)\n    ? String(params.expectedAccount).trim().toLowerCase()\n    : null;\n  const here = await ctx.evaluate(() => location.href);\n\n  // CASE 1: already on the callback page\n  if (CALLBACK_RE.test(here)) {\n    const u = new URL(here);\n    const code = u.searchParams.get('code');\n    const oauthState = u.searchParams.get('state');\n    if (!code) return { state: 'unexpected', url: here, error: 'callback-but-no-code', via: 'callback-direct', message: 'On callback page but no `code` query param' };\n    return { state: 'callback', url: here, code, oauthState, via: 'callback-direct', captured: 'direct' };\n  }\n\n  // CASE 2: consent page\n  if (/\\/oauth\\/authorize/.test(here)) {\n    const findBtn = async () => await ctx.evaluate(() => {\n      const btn = [...document.querySelectorAll('button')].find(b => {\n        const t = b.textContent || '';\n        return /authorize/i.test(t) && !/decline/i.test(t);\n      });\n      if (!btn) return null;\n      btn.scrollIntoView({ block: 'center', behavior: 'auto' });\n      const r = btn.getBoundingClientRect();\n      const cs = getComputedStyle(btn);\n      const disabled = !!btn.disabled\n                    || btn.getAttribute('aria-disabled') === 'true'\n                    || cs.pointerEvents === 'none';\n      const loading = /loading/i.test(btn.textContent || '');\n      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), width: r.width, height: r.height, disabled, loading };\n    });\n\n    // v3.2: read the account THIS grant will be made as, from the page's own render.\n    const readAccount = async () => await ctx.evaluate(() => {\n      const norm = (s) => (s || '').replace(/\\s+/g, ' ').trim();\n      const body = norm(document.body ? document.body.innerText : '');\n      const m = body.match(/logged\\s+in\\s+as\\s*:?\\s*([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})/i);\n      if (m) return { account: m[1].toLowerCase(), via: 'logged-in-as', raw: norm(m[0]) };\n      const em = body.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/);\n      if (em) return { account: em[0].toLowerCase(), via: 'email-scan', raw: em[0] };\n      return { account: null, via: 'none', raw: null };\n    }).catch(() => ({ account: null, via: 'error', raw: null }));\n\n    // Anti-bot probe (v3.1). hCaptcha + Turnstile + reCAPTCHA. Measures the RENDERED\n    // rect \u2014 never trusts `size=invisible` in the frame URL (construction config, not\n    // current state). frames present but unrendered = widget merely installed.\n    const probeAntiBot = async () => await ctx.evaluate(() => {\n      const out = { present: false, interactive: false, kinds: [], frames: [] };\n      for (const f of document.querySelectorAll('iframe')) {\n        const src = f.getAttribute('src') || f.src || '';\n        let kind = null;\n        if (/hcaptcha\\.com/i.test(src)) kind = 'hcaptcha';\n        else if (/challenges\\.cloudflare\\.com/i.test(src)) kind = 'turnstile';\n        else if (/google\\.com\\/recaptcha/i.test(src)) kind = 'recaptcha';\n        if (!kind) continue;\n        const r = f.getBoundingClientRect();\n        const cs = getComputedStyle(f);\n        const shown = r.width > 40 && r.height > 40\n                   && cs.visibility !== 'hidden' && cs.display !== 'none'\n                   && parseFloat(cs.opacity || '1') > 0.1;\n        const challenge = /frame=challenge/i.test(src);\n        out.present = true;\n        if (!out.kinds.includes(kind)) out.kinds.push(kind);\n        out.frames.push({ kind, challenge, w: Math.round(r.width), h: Math.round(r.height), shown });\n        if (shown && challenge) out.interactive = true;\n      }\n      for (const sel of ['.h-captcha', '[data-hcaptcha-widget-id]', '.cf-turnstile', '[data-sitekey][data-callback]']) {\n        if (document.querySelector(sel)) {\n          out.present = true;\n          if (!out.kinds.includes('widget')) out.kinds.push('widget');\n        }\n      }\n      return out;\n    }).catch(() => ({ present: false, interactive: false, kinds: [], frames: [], probeError: true }));\n\n    // Wait for the button element to render (up to 8s).\n    let btnInfo = null;\n    const renderDeadline = Date.now() + 8000;\n    while (!btnInfo && Date.now() < renderDeadline) {\n      btnInfo = await findBtn();\n      if (!btnInfo) await ctx.wait(200);\n    }\n    if (!btnInfo) return { state: 'no-button', url: here, error: 'no-button', via: 'consent-click', message: 'Authorize button not found within 8s' };\n\n    const jit = (n) => Math.round((Math.random() - 0.5) * n);\n    const clickFloor = Date.now() - 3000; // history floor (3s skew buffer)\n    let observedAccount = null;\n\n    const findCallback = async () => {\n      try { const cur = await ctx.evaluate(() => location.href); if (CALLBACK_RE.test(cur)) return cur; } catch (e) {}\n      try {\n        const hits = await ctx.searchHistory('oauth/code/callback', { maxResults: 25, startTime: clickFloor });\n        const hit = (hits || []).find(h => h && CALLBACK_RE.test(h.url) && /[?&]code=/.test(h.url));\n        if (hit) return hit.url;\n      } catch (e) {}\n      return null;\n    };\n\n    // \u2500\u2500 Phase 1: trip the gate, verify the account, then click ONCE \u2500\u2500\n    let everClicked = false, enableTries = 0;\n    const enableDeadline = Date.now() + 12000;\n    while (Date.now() < enableDeadline) {\n      const fresh = await findBtn();\n      if (!fresh) break;\n      if (fresh.disabled) {\n        // Pre-click Loading/disabled \u2192 nudge the focus/visibility gate with a real move.\n        await ctx.realisticMouseMove(fresh.x + jit(20), fresh.y + jit(10), {\n          duration: 240, currentX: fresh.x - 220 + jit(60), currentY: fresh.y - 160 + jit(50),\n        });\n        await ctx.wait(300);\n        continue;\n      }\n\n      // \u2500\u2500 v3.2 ACCOUNT ASSERTION \u2014 the button is enabled, so the consent payload\n      //    (and with it \"Logged in as \u2026\") has rendered. Check BEFORE clicking.\n      let acct = await readAccount();\n      const acctDeadline = Date.now() + 2500;\n      while ((!acct || !acct.account) && Date.now() < acctDeadline) {\n        await ctx.wait(400);\n        acct = await readAccount();\n      }\n      observedAccount = (acct && acct.account) || null;\n\n      if (expected) {\n        if (!observedAccount) {\n          const ab0 = await probeAntiBot();\n          return {\n            state: 'account-unverified', url: here, error: 'account-unverified', via: 'consent-click',\n            expectedAccount: expected, observedAccount: null, antiBot: ab0, enableTries,\n            message: `DID NOT CLICK. expectedAccount=${expected} was requested but no \"Logged in as <email>\" could be read from the consent page after 2.5s. Failing CLOSED: granting on an unverified account is worse than stopping. Confirm the page manually, or re-run without expectedAccount to accept the risk.`,\n          };\n        }\n        if (observedAccount !== expected) {\n          return {\n            state: 'wrong-account', url: here, error: 'wrong-account', via: 'consent-click',\n            expectedAccount: expected, observedAccount, accountVia: acct.via, enableTries,\n            message: `DID NOT CLICK. Consent page renders \"${acct.raw}\" but caller required ${expected}. This browser is signed into the wrong account for this grant \u2014 switch accounts (or pick a different extension) and re-run. No grant was made.`,\n          };\n        }\n      }\n\n      // Verified (or unguarded) \u2192 ONE atomic trusted move+click (long human sweep).\n      // \u26d4 v3.3 \u2014 RE-READ THE RECT AT CLICK TIME. `fresh` was measured BEFORE the\n      // account assertion above, which polls for up to 2.5s; the consent payload\n      // rendering in that window reflows the page, so fresh.x/y can name whatever\n      // moved into those coordinates. MEASURED 2026-10-21 by `shopping` on a\n      // different site: a rect taken at one layout and dispatched against another\n      // hit-tests to an unrelated element, and CDP reports the click as success.\n      // findBtn() re-scrolls and re-measures, so this is self-correcting for one\n      // evaluate.\n      // \u26a0\ufe0f If the button vanished or went disabled in that window, do NOT click the\n      // old point \u2014 fall back into the loop, which keeps its own enableDeadline and\n      // its existing not-clicked / no-button exits. NO NEW STATE STRING.\n      const atClick = await findBtn();\n      if (!atClick || atClick.disabled) { await ctx.wait(250); continue; }\n      enableTries++;\n      everClicked = true;\n      await ctx.realisticClick(atClick.x, atClick.y, {\n        moveFirst: true, moveDuration: 300,\n        currentX: atClick.x - 240 + jit(80), currentY: atClick.y - 170 + jit(60),\n      });\n      break; // do NOT keep interacting while the grant submits\n    }\n\n    if (!everClicked) {\n      const ab = await probeAntiBot();\n      const cur = await ctx.evaluate(() => location.href).catch(() => here);\n      if (ab.interactive) return { state: 'captcha', url: cur, error: 'captcha', via: 'consent-click', antiBot: ab, observedAccount, message: `Interactive ${ab.kinds.join('+')} challenge rendered before any click \u2014 human solve required` };\n      const bn = await findBtn();\n      const state = bn && bn.loading ? 'button-loading' : 'button-disabled';\n      return { state, url: cur, error: state, via: 'consent-click', antiBot: ab, observedAccount, message: `Authorize never became clickable (still ${bn ? (bn.loading ? 'loading' : 'disabled') : 'gone'}) after 12s \u2014 anti-bot gate not satisfied` };\n    }\n\n    // \u2500\u2500 Phase 2: patiently watch for the callback (NO nudging), up to 105s \u2500\u2500\n    // Callback lags the click ~90s (obs 88s). v3.1 also accumulates anti-bot evidence\n    // WITHOUT shortening the wait.\n    const clickedAt = Date.now();\n    const capDeadline = clickedAt + 105000;\n    let reclicks = 0;\n    let abEvidence = null;\n    let revertedAtMs = null;\n    while (Date.now() < capDeadline) {\n      const cb = await findCallback();\n      if (cb) {\n        const u = new URL(cb);\n        const code = u.searchParams.get('code');\n        const oauthState = u.searchParams.get('state');\n        const waitedMs = Date.now() - clickedAt;\n        if (code) return { state: 'callback', url: cb, code, oauthState, via: 'consent-click', captured: 'history-or-location', enableTries, waitedMs, observedAccount };\n        return { state: 'unexpected', url: cb, error: 'callback-but-no-code', via: 'consent-click', enableTries, waitedMs, observedAccount, message: 'Callback found but no `code` query param' };\n      }\n\n      const b2 = await findBtn();\n      if (b2 && b2.disabled && revertedAtMs === null) revertedAtMs = Date.now() - clickedAt;\n\n      const ab = await probeAntiBot();\n      if (ab && ab.present) abEvidence = ab;\n      if (ab && ab.interactive) {\n        const cbLast = await findCallback();\n        if (!cbLast) {\n          return {\n            state: 'captcha', url: await ctx.evaluate(() => location.href).catch(() => here),\n            error: 'captcha', via: 'consent-click', antiBot: ab, enableTries, observedAccount,\n            waitedMs: Date.now() - clickedAt,\n            message: `Interactive ${ab.kinds.join('+')} challenge rendered after the click \u2014 human solve required. Grant did NOT post; safe to re-drive once solved.`,\n          };\n        }\n      }\n\n      // Re-challenge recovery: ONE more atomic click only if the button genuinely\n      // re-ENABLED (non-loading) after >12s. A submitting grant stays disabled.\n      if (reclicks < 1 && (Date.now() - clickedAt) > 12000) {\n        if (b2 && !b2.disabled) {\n          // \u26d4 v3.3 \u2014 same re-read. `b2` was measured before probeAntiBot() and\n          // possibly findCallback(), and a challenge rendering in that gap reflows\n          // the page. Re-measure, or skip rather than click a stale point.\n          const atReclick = await findBtn();\n          if (atReclick && !atReclick.disabled) {\n            reclicks++;\n            await ctx.realisticClick(atReclick.x, atReclick.y, {\n              moveFirst: true, moveDuration: 300,\n              currentX: atReclick.x - 240 + jit(80), currentY: atReclick.y - 170 + jit(60),\n            });\n          }\n        }\n      }\n      await ctx.wait(2500);\n    }\n\n    // Deadline reached. Final history sweep BEFORE labelling \u2014 never report a\n    // late-landing grant as blocked.\n    const finalCb = await findCallback();\n    if (finalCb) {\n      const u = new URL(finalCb);\n      const code = u.searchParams.get('code');\n      if (code) return { state: 'callback', url: finalCb, code, oauthState: u.searchParams.get('state'), via: 'consent-click', captured: 'history-final-sweep', enableTries, waitedMs: Date.now() - clickedAt, observedAccount };\n    }\n\n    const cur = await ctx.evaluate(() => location.href).catch(() => here);\n    const waitedMs = Date.now() - clickedAt;\n\n    if (abEvidence && revertedAtMs !== null) {\n      return {\n        state: 'anti-bot-blocked', url: cur, via: 'consent-click', antiBot: abEvidence,\n        enableTries, reclicks, waitedMs, revertedAtMs, observedAccount,\n        message: `Clicked an enabled Authorize; button reverted to disabled/Loading at +${revertedAtMs}ms and no callback appeared in ${waitedMs}ms with ${abEvidence.kinds.join('+')} present. Silent anti-bot re-challenge. NOT a rollback signal \u2014 the grant may still have completed, so recover from history (search \"oauth/code/callback\", match state) BEFORE concluding anything. Do NOT retry in this environment: an identical retry will be re-challenged identically. Escalate to a browser with genuine interaction history on this origin.`,\n      };\n    }\n\n    return { state: 'grant-status-unknown', url: cur, via: 'consent-click', enableTries, reclicks, waitedMs, observedAccount, antiBot: abEvidence || undefined, message: 'Authorize clicked but no callback in history/location within 105s \u2014 grant may still complete; recover the code from browser history (search \"oauth/code/callback\", match the state param)' };\n  }\n\n  // CASE 3: bounced to login\n  if (/\\/login/.test(here)) {\n    const returnTo = new URL(here).searchParams.get('returnTo');\n    return { state: 'login-required', url: here, returnTo, message: 'On login page; caller should run magic-link flow, fetch link, navigate, re-poll' };\n  }\n\n  // CASE 4: magic-link transit\n  if (/\\/magic-link/.test(here)) {\n    return { state: 'magic-link-processing', url: here, message: 'On magic-link transit page \u2014 wait for redirect to /oauth/authorize' };\n  }\n\n  return { state: 'unexpected', url: here, message: 'Tab is not on a recognized OAuth flow page' };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

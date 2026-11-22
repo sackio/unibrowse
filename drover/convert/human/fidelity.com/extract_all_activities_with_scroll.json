@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "scrollDelay": {
@@ -29,5 +29,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const scrollDelay = params.scrollDelay || 1500;\n  const maxScrolls = params.maxScrolls || 50;\n  \n  const activities = [];\n  let scrollAttempts = 0;\n  let previousCount = 0;\n  \n  const container = document.querySelector(\"[class*='activity'], tbody, [class*='scroll-container']\");\n  if (!container) return { success: false, message: \"Activity container not found\" };\n  \n  const scrollAndExtract = async () => {\n    if (scrollAttempts >= maxScrolls) {\n      activities.forEach((el) => {\n        const date = el.querySelector(\"[class*='date']\")?.innerText || \"\";\n        const description = el.querySelector(\"[class*='description']\")?.innerText || \"\";\n        const amount = el.querySelector(\"[class*='amount']\")?.innerText || \"\";\n        \n        if (date && description) {\n          activities.push({ date, description, amount });\n        }\n      });\n      \n      return { success: true, activities: activities.slice(0, activities.length), totalActivitiesLoaded: activities.length, scrollAttemptsUsed: scrollAttempts, message: `Successfully loaded ${activities.length} activities after ${scrollAttempts} scrolls`, timestamp: new Date().toISOString() };\n    }\n    \n    (await __h.set(container, \"scrollTop\", 500, \"+=\"));\n    scrollAttempts++;\n    \n    const currentCount = document.querySelectorAll(\"tbody tr, [class*='activity-row']\").length;\n    if (currentCount === previousCount && scrollAttempts > 5) {\n      return { success: true, activities: Array.from(document.querySelectorAll(\"tbody tr, [class*='activity-row']\")).map(el => ({ date: el.querySelector(\"[class*='date']\")?.innerText || \"\", description: el.querySelector(\"[class*='description']\")?.innerText || \"\", amount: el.querySelector(\"[class*='amount']\")?.innerText || \"\" })), totalActivitiesLoaded: currentCount, scrollAttemptsUsed: scrollAttempts, message: `Successfully loaded ${currentCount} activities after ${scrollAttempts} scrolls`, timestamp: new Date().toISOString() };\n    }\n    previousCount = currentCount;\n    \n    __h.timer(scrollAndExtract, scrollDelay);\n  };\n  \n  return (await scrollAndExtract());\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

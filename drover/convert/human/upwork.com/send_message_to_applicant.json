@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "recipientName": {
    "text": "{{recipientName}}"
@@ -79,60 +79,68 @@
    "_line": 45
   }
  ],
- "flags": [
-  {
-   "line": 25,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (firstOption) firstOption.click();"
-  },
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (recipientField && params.recipientName) {"
-  },
-  {
-   "line": 32,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (subjectField) {"
-  },
-  {
-   "line": 30,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (params.subject) {"
-  },
-  {
-   "line": 44,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (charIndex < params.message.length) {"
-  },
-  {
-   "line": 49,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 39,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (messageInput) {"
-  },
-  {
-   "line": 62,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 5,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 25,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (firstOption) firstOption.click();"
+   },
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (recipientField && params.recipientName) {"
+   },
+   {
+    "line": 32,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (subjectField) {"
+   },
+   {
+    "line": 30,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (params.subject) {"
+   },
+   {
+    "line": 44,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (charIndex < params.message.length) {"
+   },
+   {
+    "line": 49,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 39,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (messageInput) {"
+   },
+   {
+    "line": 62,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const timestamp = new Date().toISOString();\n  \n  // Find message compose area\n  const messageInput = document.querySelector('[contenteditable=\"true\"], textarea[placeholder*=\"Message\"], textarea[aria-label*=\"Message\"]');\n  const recipientField = document.querySelector('[placeholder*=\"recipient\"], [placeholder*=\"To:\"], input[aria-label*=\"recipient\"]');\n  \n  if (!messageInput && !recipientField) {\n    return {\n      success: false,\n      action: \"error\",\n      message: \"Message compose interface not found. Make sure you're on Upwork messages page.\"\n    };\n  }\n  \n  // Schedule message sending asynchronously to avoid context loss\n  __h.timer(async () => {\n    // Set recipient if field exists\n    if (recipientField && params.recipientName) {\n      (await __h.set(recipientField, \"value\", params.recipientName, \"=\"));\n      (await __h.dispatch(recipientField, 0, new Event('input', { bubbles: true })));\n      __h.timer(async () => {\n        // Wait for dropdown and select first match\n        const firstOption = document.querySelector('[role=\"option\"], .option-item');\n        if (firstOption) (await __h.click(firstOption, 0));\n      }, 300);\n    }\n    \n    // Set subject if provided\n    if (params.subject) {\n      const subjectField = document.querySelector('[placeholder*=\"Subject\"], input[aria-label*=\"Subject\"]');\n      if (subjectField) {\n        (await __h.set(subjectField, \"value\", params.subject, \"=\"));\n        (await __h.dispatch(subjectField, 0, new Event('input', { bubbles: true })));\n      }\n    }\n    \n    // Set message body with realistic typing\n    if (messageInput) {\n      (await __h.focus(messageInput, 0, \"focus\"));\n      let charIndex = 0;\n      \n      const typeChar = async () => {\n        if (charIndex < params.message.length) {\n          (await __h.set(messageInput, \"textContent\", params.message[charIndex], \"+=\"));\n          (await __h.dispatch(messageInput, 0, new Event('input', { bubbles: true })));\n          charIndex++;\n          __h.timer(typeChar, 30 + Math.random() * 70);\n        } else {\n          // After typing, click send button\n          __h.timer(async () => {\n            const sendButton = document.querySelector('[aria-label*=\"Send\"], button:contains(\"Send\"), [data-qa*=\"send\"]');\n            if (sendButton) (await __h.click(sendButton, 0));\n          }, 200);\n        }\n      };\n      \n      __h.timer(typeChar, 100);\n    }\n  }, 400);\n  \n  return {\n    success: true,\n    action: \"send_message\",\n    recipient: params.recipientName,\n    subject: params.subject || \"\",\n    messageLength: params.message.length,\n    timestamp: timestamp,\n    message: params.message,\n    note: \"Message sending scheduled asynchronously\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

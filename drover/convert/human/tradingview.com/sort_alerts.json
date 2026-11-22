@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "sort_by": {
    "text": "{{sort_by}}"
@@ -38,18 +38,26 @@
    "_line": 17
   }
  ],
- "flags": [
-  {
-   "line": 13,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!ascending) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 13,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!ascending) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { sort_by, ascending = true } = params;\n  return __h.promise(async (resolve) => {\n    // Find sort button or column header\n    const header = Array.from(document.querySelectorAll('[role=\"columnheader\"], button[class*=\"sort\"], th'))\n      .find(el => el.textContent.toLowerCase().includes(sort_by.toLowerCase()));\n    \n    if (!header) return resolve({ success: false, error: 'Sort column not found' });\n    \n    (await __h.click(header, 0));\n    \n    // If not ascending, click again to reverse sort\n    if (!ascending) {\n      __h.timer(async () => (await __h.click(header, 0)), 300);\n    }\n    \n    setTimeout(() => {\n      resolve({ success: true, sort_by, ascending });\n    }, 600);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

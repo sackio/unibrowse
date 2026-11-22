@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const cards = document.querySelectorAll('[class*=\"ThingCard\"]');\n  const results = [];\n  cards.forEach((card, i) => {\n    if (i >= 8) return;\n    const link = card.querySelector('a[href*=\"/thing:\"]');\n    const nameEl = card.querySelector('[class*=\"title\"], [class*=\"Title\"], h3, h2');\n    const creatorEl = card.querySelector('[class*=\"creator\"], [class*=\"Creator\"], [class*=\"author\"], [class*=\"Author\"]');\n    const imgEl = card.querySelector('img');\n    if (link) {\n      const url = link.href;\n      const thingId = (url.match(/thing:(\\d+)/) || [])[1];\n      results.push({\n        index: i + 1,\n        name: nameEl ? nameEl.textContent.trim() : link.textContent.trim(),\n        creator: creatorEl ? creatorEl.textContent.trim() : '',\n        thingId,\n        url,\n        thumbnail: imgEl ? imgEl.src : ''\n      });\n    }\n  });\n  return results;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

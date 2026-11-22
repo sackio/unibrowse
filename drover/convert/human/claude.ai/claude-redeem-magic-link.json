@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,41 +16,49 @@
    "_line": 29
   }
  ],
- "flags": [
-  {
-   "line": 15,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "return m ? m[1] : null;"
-  },
-  {
-   "line": 39,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (code, gateSeen, gateClicks) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, code, signedInHere: true, gateSeen, gateClicks, path: location.pathname,"
-  },
-  {
-   "line": 42,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (code, gateSeen, gateClicks, signIn) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, code, signedInHere: false, gateSeen, gateClicks, path: location.pathname,"
-  },
-  {
-   "line": 53,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (gateSeen, gateClicks, txt, waitMs) -- read them with sense/eval in the live run",
-   "code": "return { ok: false, error: 'timeout', gateSeen, gateClicks, len: txt().length,"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 15,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "return m ? m[1] : null;"
+   },
+   {
+    "line": 39,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (code, gateSeen, gateClicks) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, code, signedInHere: true, gateSeen, gateClicks, path: location.pathname,"
+   },
+   {
+    "line": 42,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (code, gateSeen, gateClicks, signIn) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, code, signedInHere: false, gateSeen, gateClicks, path: location.pathname,"
+   },
+   {
+    "line": 53,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (gateSeen, gateClicks, txt, waitMs) -- read them with sense/eval in the live run",
+    "code": "return { ok: false, error: 'timeout', gateSeen, gateClicks, len: txt().length,"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const waitMs = Number(params && params.waitMs) || 120000;\n  const signInHere = !!(params && params.signInHere);\n  if (!/claude\\.ai\\/magic-link/.test(location.href)) {\n    return { ok: false, error: 'wrong-page', message: `Tab is at ${location.href}, expected claude.ai/magic-link#<token>` };\n  }\n\n  // \u26a0\ufe0f claude.ai renders NOTHING for a long time: measured 2026-10-22, document.body.innerText\n  // stayed length 0 for ~54s on a warm sidecar profile before the code appeared. A 5s or 10s\n  // wait here reads as a dead page. Wait for CONTENT, never for load.\n  const txt = () => (document.body && document.body.innerText) || '';\n  const btn = (re) => [...document.querySelectorAll('button, a')].find(e => re.test((e.textContent || '').trim()));\n  const codeOf = () => {\n    const m = txt().match(/\\b(\\d{6})\\b/);\n    return m ? m[1] : null;\n  };\n  const verifyGate = () => /couldn['\u2019]?t verify your browser|verify your browser/i.test(txt());\n\n  const dl = Date.now() + waitMs;\n  let gateSeen = false, gateClicks = 0;\n  while (Date.now() < dl) {\n    if (txt().length > 0) {\n      // \u2b50 The gate, when it appears, is cleared by a real click on \"Try again\" \u2014 measured by\n      // `agents` 2026-10-22 19:08 on ext_bb94966c. It did NOT appear on the run that verified\n      // this macro, so this branch is reasoned from their observation, not from my own.\n      if (verifyGate()) {\n        gateSeen = true;\n        const again = btn(/^try again$/i);\n        if (again && gateClicks < 3) { (await __h.click(again, 0)); gateClicks++; await new Promise(r => setTimeout(r, 4000)); continue; }\n      }\n      const code = codeOf();\n      if (code) {\n        const signIn = btn(/sign in here instead/i);\n        if (signInHere && signIn) {\n          // \u26d4 UNVERIFIED BRANCH: never exercised. Clicking this signs THIS browser profile in\n          // as the address the link was sent to, which is a side effect on the profile.\n          (await __h.click(signIn, 0));\n          await new Promise(r => setTimeout(r, 6000));\n          return { ok: true, code, signedInHere: true, gateSeen, gateClicks, path: location.pathname,\n                   message: `Code read and \"Sign in here instead\" clicked. \u26a0\ufe0f This branch has never been verified \u2014 confirm the session yourself before relying on it.` };\n        }\n        return { ok: true, code, signedInHere: false, gateSeen, gateClicks, path: location.pathname,\n                 hasSignInHere: !!signIn,\n                 message: `Verification code read${gateSeen ? ` after clearing the verify-your-browser gate with ${gateClicks} click(s)` : ''}. \u26d4 The code is a single-use credential: type it into the tab that requested the link, do not store it.` };\n      }\n      if (/expired|no longer valid|link is invalid/i.test(txt())) {\n        return { ok: false, error: 'expired', gateSeen, gateClicks, page: txt().replace(/\\s+/g, ' ').slice(0, 200),\n                 message: 'The link is expired or already consumed \u2014 request a fresh one.' };\n      }\n    }\n    await new Promise(r => setTimeout(r, 2000));\n  }\n  return { ok: false, error: 'timeout', gateSeen, gateClicks, len: txt().length,\n           page: txt().replace(/\\s+/g, ' ').slice(0, 200),\n           message: `No 6-digit code within ${waitMs}ms. len:0 throughout means the SPA never rendered, which is the normal slow case here \u2014 retry with a larger waitMs before concluding the link is bad.` };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "username": {
    "text": "{{username}}"
@@ -54,42 +54,50 @@
    "_line": 64
   }
  ],
- "flags": [
-  {
-   "line": 19,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (SIGNIN_URL) -- read them with sense/eval in the live run",
-   "code": "return { submitted: false, error: 'navigating', navigatedTo: SIGNIN_URL, hint: 'wait for /prgw/digital/signin/retail to load, then re-execute' };"
-  },
-  {
-   "line": 17,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (navIfNotOnLogin) {"
-  },
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!location.href.startsWith('https://digital.fidelity.com/prgw/digital/signin')) {"
-  },
-  {
-   "line": 58,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (rememberCheckbox && !!rememberCheckbox.checked !== rememberUsername) {"
-  },
-  {
-   "line": 80,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 19,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (SIGNIN_URL) -- read them with sense/eval in the live run",
+    "code": "return { submitted: false, error: 'navigating', navigatedTo: SIGNIN_URL, hint: 'wait for /prgw/digital/signin/retail to load, then re-execute' };"
+   },
+   {
+    "line": 17,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (navIfNotOnLogin) {"
+   },
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!location.href.startsWith('https://digital.fidelity.com/prgw/digital/signin')) {"
+   },
+   {
+    "line": 58,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (rememberCheckbox && !!rememberCheckbox.checked !== rememberUsername) {"
+   },
+   {
+    "line": 80,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (urlAtSubmit) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const p = params || {};\n  const username = p.username;\n  const password = p.password;\n  const rememberUsername = !!p.rememberUsername;\n  const navIfNotOnLogin = p.navIfNotOnLogin !== false;\n\n  if (!username || !password) {\n    return { submitted: false, error: 'missing_credentials', message: 'username and password are required' };\n  }\n\n  const SIGNIN_URL = 'https://digital.fidelity.com/prgw/digital/signin/retail';\n\n  // If we're not on the signin page, navigate there. The navigation will tear\n  // down this context, so we return early and ask the caller to re-execute.\n  if (!location.href.startsWith('https://digital.fidelity.com/prgw/digital/signin')) {\n    if (navIfNotOnLogin) {\n      (await __h.nav(SIGNIN_URL));\n      return { submitted: false, error: 'navigating', navigatedTo: SIGNIN_URL, hint: 'wait for /prgw/digital/signin/retail to load, then re-execute' };\n    }\n    return { submitted: false, error: 'wrong_page', message: 'not on signin URL', at: location.href };\n  }\n\n  // Wait for an element with timeout (page is Angular, fields render after JS boot).\n  const waitFor = (sel, timeoutMs) => new Promise((resolve, reject) => {\n    const limit = timeoutMs || 10000;\n    const start = Date.now();\n    const tick = () => {\n      const el = document.querySelector(sel);\n      if (el) return resolve(el);\n      if (Date.now() - start > limit) return reject(new Error('timeout: ' + sel));\n      setTimeout(tick, 100);\n    };\n    tick();\n  });\n\n  // Set a value on a framework-controlled input so Angular's ngModel notices.\n  const setInput = async (input, value) => {\n    const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');\n    if (desc && desc.set) (await __h.call(desc.set, input, value));\n    else (await __h.set(input, \"value\", value, \"=\"));\n    (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n    (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n  };\n\n  let userInput, passInput, loginBtn;\n  try {\n    userInput = await waitFor('input#dom-username-input', 15000);\n    passInput = await waitFor('input#dom-pswd-input', 15000);\n    loginBtn  = await waitFor('button#dom-login-button', 15000);\n  } catch (e) {\n    return { submitted: false, error: 'form_not_ready', message: String(e), at: location.href };\n  }\n\n  // Toggle the \"remember username\" checkbox only if its state doesn't match the request.\n  try {\n    const rememberCheckbox = document.querySelector('input#dom-remember-username-checkbox');\n    if (rememberCheckbox && !!rememberCheckbox.checked !== rememberUsername) {\n      (await __h.click(rememberCheckbox, 0));\n    }\n  } catch (_) { /* non-fatal */ }\n\n  (await setInput(userInput, username));\n  await new Promise(r => setTimeout(r, 150));\n  (await setInput(passInput, password));\n  await new Promise(r => setTimeout(r, 150));\n\n  // Surface synchronous validation errors before we click.\n  const preSubmitErr = document.querySelector('[id$=\"-error-alert\"]:not([hidden])')\n    || document.querySelector('.pvd-inline-alert--error');\n  if (preSubmitErr && preSubmitErr.textContent && preSubmitErr.textContent.trim()) {\n    return { submitted: false, error: 'pre_submit_validation', message: preSubmitErr.textContent.trim().slice(0, 240), at: location.href };\n  }\n\n  const urlAtSubmit = location.href;\n  (await __h.click(loginBtn, 0));\n\n  // Don't try to watch the navigation \u2014 it tears this context down. Return\n  // immediately and let the caller poll page state.\n  return {\n    submitted: true,\n    urlAtSubmit: urlAtSubmit,\n    hint: 'poll location.pathname; success when it starts with /ftgw/digital/portfolio. If it gets stuck on a /prgw/.../challenge or 2FA URL, escalate.'\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

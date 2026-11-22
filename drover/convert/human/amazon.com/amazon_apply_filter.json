@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -33,18 +33,26 @@
    "_line": 14
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (checkbox) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (checkbox) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const filterElements = Array.from(document.querySelectorAll(\"label\")).filter(label => \n        label.innerText.toLowerCase().includes(params.value.toLowerCase())\n      );\n      \n      if (filterElements.length === 0) return { applied: false, message: \"Filter not found\" };\n      \n      const checkbox = filterElements[0].querySelector(\"input[type='checkbox']\");\n      if (checkbox) {\n        __h.timer(async () => (await __h.click(checkbox, 0)), 300);\n        return { applied: true, filterType: params.filterType, filterValue: params.value, resultsCount: \"Loading...\" };\n      }\n      \n      return { applied: false, message: \"Filter checkbox not found\" };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "confirm": {
    "text": "{{confirm}}"
@@ -37,24 +37,32 @@
    "_line": 12
   }
  ],
- "flags": [
-  {
-   "line": 10,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirm) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirm) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { confirm = true } = params;\n  return __h.promise(async (resolve) => {\n    const clearBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('clear') || el.textContent.toLowerCase().includes('reset'));\n    if (!clearBtn) return resolve({ success: false, error: 'Clear button not found' });\n    (await __h.click(clearBtn, 0));\n    __h.timer(async () => {\n      if (confirm) {\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('confirm') || el.textContent.toLowerCase().includes('yes') || el.textContent.toLowerCase().includes('clear'));\n        if (confirmBtn) (await __h.click(confirmBtn, 0));\n      }\n      setTimeout(() => resolve({ success: true, filters_cleared: true }), 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

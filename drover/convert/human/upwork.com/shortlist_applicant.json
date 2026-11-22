@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "notes": {
    "text": "{{notes}}"
@@ -51,48 +51,56 @@
    "_line": 51
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "loop",
-   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
-   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
-  },
-  {
-   "line": 51,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) saveBtn.click();"
-  },
-  {
-   "line": 44,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (notesField) {"
-  },
-  {
-   "line": 41,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (params.notes) {"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (shortlistBtn) {"
-  },
-  {
-   "line": 59,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "loop",
+    "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+    "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+   },
+   {
+    "line": 51,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) saveBtn.click();"
+   },
+   {
+    "line": 44,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (notesField) {"
+   },
+   {
+    "line": 41,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (params.notes) {"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (shortlistBtn) {"
+   },
+   {
+    "line": 59,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const timestamp = new Date().toISOString();\n  \n  // Find shortlist button for the applicant\n  const shortlistButtons = document.querySelectorAll('[aria-label*=\"Shortlist\"], [aria-label*=\"Save\"], button:contains(\"Shortlist\"), [data-qa*=\"shortlist\"]');\n  let applicantRow = null;\n  \n  // Find applicant row by name\n  Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {\n    if (row.textContent.includes(params.applicantName)) {\n      applicantRow = row;\n    }\n  });\n  \n  if (!applicantRow && shortlistButtons.length === 0) {\n    return {\n      success: false,\n      action: \"error\",\n      message: \"Applicant not found or shortlist button not visible\"\n    };\n  }\n  \n  // Schedule shortlisting asynchronously\n  __h.timer(async () => {\n    let shortlistBtn = null;\n    \n    // Try to find shortlist button in the applicant row\n    if (applicantRow) {\n      shortlistBtn = applicantRow.querySelector('[aria-label*=\"Shortlist\"], [aria-label*=\"Save\"]');\n    }\n    \n    // Fall back to first available shortlist button\n    if (!shortlistBtn && shortlistButtons.length > 0) {\n      shortlistBtn = shortlistButtons[0];\n    }\n    \n    if (shortlistBtn) {\n      (await __h.click(shortlistBtn, 0));\n      \n      // If notes provided, add them\n      if (params.notes) {\n        __h.timer(async () => {\n          const notesField = document.querySelector('textarea[placeholder*=\"notes\"], textarea[aria-label*=\"notes\"], input[placeholder*=\"notes\"]');\n          if (notesField) {\n            (await __h.set(notesField, \"value\", params.notes, \"=\"));\n            (await __h.dispatch(notesField, 0, new Event('input', { bubbles: true })));\n            \n            // Save notes\n            __h.timer(async () => {\n              const saveBtn = document.querySelector('[aria-label*=\"Save\"], button:contains(\"Save\")');\n              if (saveBtn) (await __h.click(saveBtn, 0));\n            }, 300);\n          }\n        }, 400);\n      }\n    }\n  }, 300);\n  \n  return {\n    success: true,\n    action: \"shortlist_applicant\",\n    applicantName: params.applicantName,\n    notes: params.notes || \"\",\n    timestamp: timestamp,\n    message: \"Applicant shortlisting scheduled\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

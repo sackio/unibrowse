@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -28,5 +28,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    const replayBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('replay') || el.getAttribute('aria-label')?.toLowerCase().includes('replay'));\n    if (!replayBtn) return resolve({ success: false, error: 'Replay button not found' });\n    (await __h.click(replayBtn, 0));\n    setTimeout(() => resolve({ success: true, replay_enabled: true }), 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

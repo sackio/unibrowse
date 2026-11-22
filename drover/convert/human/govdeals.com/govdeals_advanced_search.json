@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -29,23 +29,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 162,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 162,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { query, priceMin, priceMax, category, status, dateRange } = params;\n\n      const result = {\n        success: false,\n        action: \"advanced_search_executed\",\n        filtersApplied: {},\n        url: window.location.href,\n        error: null\n      };\n\n      try {\n        // Fill query field\n        if (query) {\n          const querySelectors = [\n            'input[name=\"query\"]',\n            'input[name=\"search\"]',\n            'input[type=\"search\"]',\n            '#searchQuery',\n            'input[placeholder*=\"Search\" i]'\n          ];\n\n          let queryInput = null;\n          for (const selector of querySelectors) {\n            queryInput = document.querySelector(selector);\n            if (queryInput) break;\n          }\n\n          if (queryInput) {\n            (await __h.set(queryInput, \"value\", query, \"=\"));\n            (await __h.dispatch(queryInput, 0, new Event('input', { bubbles: true })));\n            result.filtersApplied.query = query;\n          }\n        }\n\n        // Fill price filters\n        if (priceMin !== undefined) {\n          const minPriceSelectors = [\n            'input[name=\"priceMin\"]',\n            'input[name=\"minPrice\"]',\n            '#priceMin'\n          ];\n\n          let minPriceInput = null;\n          for (const selector of minPriceSelectors) {\n            minPriceInput = document.querySelector(selector);\n            if (minPriceInput) break;\n          }\n\n          if (minPriceInput) {\n            (await __h.set(minPriceInput, \"value\", priceMin.toString(), \"=\"));\n            (await __h.dispatch(minPriceInput, 0, new Event('input', { bubbles: true })));\n            result.filtersApplied.priceMin = priceMin;\n          }\n        }\n\n        if (priceMax !== undefined) {\n          const maxPriceSelectors = [\n            'input[name=\"priceMax\"]',\n            'input[name=\"maxPrice\"]',\n            '#priceMax'\n          ];\n\n          let maxPriceInput = null;\n          for (const selector of maxPriceSelectors) {\n            maxPriceInput = document.querySelector(selector);\n            if (maxPriceInput) break;\n          }\n\n          if (maxPriceInput) {\n            (await __h.set(maxPriceInput, \"value\", priceMax.toString(), \"=\"));\n            (await __h.dispatch(maxPriceInput, 0, new Event('input', { bubbles: true })));\n            result.filtersApplied.priceMax = priceMax;\n          }\n        }\n\n        // Apply category filter\n        if (category) {\n          const categorySelectors = [\n            'select[name=\"category\"]',\n            '#category',\n            'input[name=\"category\"]'\n          ];\n\n          let categoryField = null;\n          for (const selector of categorySelectors) {\n            categoryField = document.querySelector(selector);\n            if (categoryField) break;\n          }\n\n          if (categoryField) {\n            if (categoryField.tagName === 'SELECT') {\n              const options = Array.from(categoryField.options);\n              const match = options.find(opt =>\n                opt.textContent.toLowerCase().includes(category.toLowerCase())\n              );\n              if (match) {\n                (await __h.set(categoryField, \"value\", match.value, \"=\"));\n                (await __h.dispatch(categoryField, 0, new Event('change', { bubbles: true })));\n                result.filtersApplied.category = category;\n              }\n            } else {\n              (await __h.set(categoryField, \"value\", category, \"=\"));\n              (await __h.dispatch(categoryField, 0, new Event('input', { bubbles: true })));\n              result.filtersApplied.category = category;\n            }\n          }\n        }\n\n        // Apply status filter\n        if (status) {\n          const statusSelectors = [\n            'select[name=\"status\"]',\n            'select[name=\"auctionStatus\"]',\n            '#status'\n          ];\n\n          let statusSelect = null;\n          for (const selector of statusSelectors) {\n            statusSelect = document.querySelector(selector);\n            if (statusSelect) break;\n          }\n\n          if (statusSelect) {\n            const options = Array.from(statusSelect.options);\n            const match = options.find(opt =>\n              opt.value.toLowerCase() === status.toLowerCase() ||\n              opt.textContent.toLowerCase().includes(status.toLowerCase())\n            );\n            if (match) {\n              (await __h.set(statusSelect, \"value\", match.value, \"=\"));\n              (await __h.dispatch(statusSelect, 0, new Event('change', { bubbles: true })));\n              result.filtersApplied.status = status;\n            }\n          }\n        }\n\n        // Submit search\n        const submitSelectors = [\n          'button[type=\"submit\"]',\n          'input[type=\"submit\"]',\n          'button.search-btn'\n        ];\n\n        let submitButton = null;\n        for (const selector of submitSelectors) {\n          submitButton = document.querySelector(selector);\n          if (submitButton) break;\n        }\n\n        if (submitButton) {\n          (await __h.click(submitButton, 0));\n          result.success = true;\n        } else {\n          throw new Error('Could not find submit button');\n        }\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "productUrl": {
    "text": "{{productUrl}}"
@@ -62,36 +62,44 @@
    "_line": 6
   }
  ],
- "flags": [
-  {
-   "line": 96,
-   "kind": "write-file",
-   "note": "file upload has no drover step yet",
-   "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
-  },
-  {
-   "line": 96,
-   "kind": "write-file",
-   "note": "file upload has no drover step yet",
-   "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
-  },
-  {
-   "line": 166,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "const res = await ctx.executeMacro(pubId, P.publish, on);"
-  },
-  {
-   "line": 169,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "return out;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 4,
   "unconvertibleWrites": 2
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 96,
+    "kind": "write-file",
+    "note": "file upload has no drover step yet",
+    "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
+   },
+   {
+    "line": 96,
+    "kind": "write-file",
+    "note": "file upload has no drover step yet",
+    "code": "await ctx.setFileInput(FILE_SEL, [P.imagePath], on);"
+   },
+   {
+    "line": 166,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "const res = await ctx.executeMacro(pubId, P.publish, on);"
+   },
+   {
+    "line": 169,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "return out;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  // Start a Zazzle product from a blank \"Create Your Own\" page and put an image\n  // on it, leaving a customizer design ready to publish. Walked by hand and then\n  // run as this macro 2026-10-12 on sidecar ext_23a1062a.\n  const P = params || {};\n  const J = (v) => { try { return typeof v === \"string\" ? JSON.parse(v) : v; } catch (e) { return v; } };\n  const steps = [];\n  const note = (s) => { steps.push(s); return s; };\n\n  if (!P.productUrl) throw new Error(\"productUrl is required (a Zazzle 'Create Your Own' product page)\");\n  if (!P.imagePath) throw new Error(\"imagePath is required\");\n\n  const locate = async (text, opts) => J(await ctx.evaluate(\n    \"(()=>{const t=\" + JSON.stringify(text) + \";\" +\n    \"const c=[...document.querySelectorAll('button,a,[role=button]')]\" +\n    \".filter(e=>(e.innerText||'').trim()===t&&e.offsetParent!==null);\" +\n    \"if(!c.length)return JSON.stringify({ok:false});\" +\n    \"const el=c[c.length-1];el.scrollIntoView({block:'center'});\" +\n    \"const b=el.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\", [], opts || {}));\n\n  await ctx.navigate(P.productUrl);\n  await ctx.wait(4500);\n  note(\"opened \" + P.productUrl);\n\n  // \u2b50 \"Personalize this design\" USUALLY OPENS A NEW TAB \u2014 the original stays on\n  // the product page \u2014 but not always, so both shapes are handled below.\n  // \u26d4 AND THE FIRST CLICK CAN DO NOTHING. Measured 2026-10-12: the button is in\n  // the DOM and hit-testable several seconds before its handler is bound, so a\n  // click that lands on it is simply swallowed and the macro waits 30s for a tab\n  // that was never opening. Hence click, check, click again \u2014 up to three times,\n  // re-reading the rect each time in case the page reflowed under it.\n  // \u26d4 ONE CLICK PER captureNewTab, AND WAIT FOR THE TAB BEFORE CLICKING AGAIN.\n  // The first version retried inside a single captureNewTab and judged success by\n  // its OWN url changing \u2014 which it never does when the customizer opens in a new\n  // tab. Measured on `maker`'s runs: every attempt opened TWO customizer tabs on\n  // the same design id, and a design held open in two editors stopped accepting\n  // the upload at all (\"the image never landed\"). The retry has to be driven by\n  // whether a tab appeared, not by a timer.\n  const clickOnce = async () => {\n    const hit = await locate(\"Personalize this design\");\n    if (!hit || !hit.ok) throw new Error(\"no 'Personalize this design' button on \" + P.productUrl);\n    await ctx.realisticClick(hit.x, hit.y);\n  };\n\n  let tabId = null, sameTab = false;\n  for (let i = 0; i < 3 && !tabId && !sameTab; i++) {\n    try {\n      const tab = await ctx.captureNewTab(clickOnce, { timeoutMs: 15000 });\n      tabId = (tab && (tab.tabId || tab.id)) || null;\n    } catch (e) {\n      const here = J(await ctx.evaluate(\"(()=>JSON.stringify({u:location.href}))()\"));\n      if (here && /\\/customizer/.test(here.u || \"\")) { sameTab = true; note(\"customizer opened in the same tab\"); break; }\n      if (i === 2) throw new Error(\"the customizer never opened after 3 clicks on 'Personalize this design'\");\n      await ctx.wait(2000);\n    }\n  }\n  const on = tabId ? { tabTarget: tabId } : {};\n  await ctx.wait(3500);\n  note(\"customizer tab \" + (tabId || \"same\"));\n\n  const where = J(await ctx.evaluate(\"(()=>JSON.stringify({url:location.href}))()\", [], on));\n  const dz = (((where && where.url) || \"\").match(/[?&]dz=([0-9a-f-]+)/) || [])[1] || null;\n  if (!dz) throw new Error(\"not a customizer url: \" + (where && where.url));\n\n  // \u26d4 THE FILE INPUT IS NOT IN THE DOM WHEN THE CUSTOMIZER TAB APPEARS, AND THE\n  // OLD FIXED ctx.wait(3500) WAS A GUESS THAT ONLY HELD WHEN ZAZZLE WAS QUICK.\n  // Measured by `maker` 2026-10-14 over 15 runs: 6 failed with\n  //   ctx.setFileInput failed: No element matched selector:\n  //   input[id^='uploadID-'][type=file]\n  // while the REST of each of those runs worked \u2014 so the customizer was loading,\n  // just not finished rendering the hidden input yet. \u21d2 Wait for the ELEMENT,\n  // never for a clock, and retry the set once before giving up.\n  // \u26a0\ufe0f Presence is checked separately from the set because the two can still\n  // race: setFileInput runs its own query, and \"present a moment ago\" is not\n  // \"present now\". A throw after a successful presence check is therefore\n  // retried rather than reported.\n  const FILE_SEL = \"input[id^='uploadID-'][type=file]\";\n  const inputCount = async () => {\n    const r = J(await ctx.evaluate(\n      \"(()=>JSON.stringify({n:document.querySelectorAll(\" + JSON.stringify(FILE_SEL) + \").length}))()\", [], on));\n    return (r && typeof r.n === \"number\") ? r.n : 0;\n  };\n  const waitForInput = async (timeoutMs) => {\n    const end = Date.now() + timeoutMs;\n    for (;;) {\n      if (await inputCount() > 0) return true;\n      if (Date.now() >= end) return false;\n      await ctx.wait(1000);\n    }\n  };\n  const setFile = async (label) => {\n    const seen = await waitForInput(30000);\n    note(label + \": \" + FILE_SEL + (seen ? \" present\" : \" ABSENT after 30s\"));\n    try {\n      await ctx.setFileInput(FILE_SEL, [P.imagePath], on);\n      return;\n    } catch (e) {\n      const first = (e && e.message) ? e.message : String(e);\n      note(label + \" setFileInput failed once: \" + first);\n      await ctx.wait(3000);\n      if (!(await waitForInput(30000))) {\n        throw new Error(\"the customizer never rendered \" + FILE_SEL +\n          \" (waited 30s, twice) \u2014 first error: \" + first);\n      }\n      await ctx.setFileInput(FILE_SEL, [P.imagePath], on);\n      note(label + \" succeeded on the retry\");\n    }\n  };\n\n  // \u2b50 SETTING THE HIDDEN FILE INPUT IS THE WHOLE UPLOAD. Measured 2026-10-12:\n  // Zazzle uploads the file AND places it on the design, so the Uploads panel\n  // and its thumbnail click \u2014 which earlier notes treated as required \u2014 are not\n  // needed at all. \u26a0\ufe0f The path must exist on the BROWSER's filesystem: a\n  // container sidecar sees /app/.chrome-profiles/..., never /mnt/nas.\n  await setFile(\"upload\");\n  note(\"file set: \" + P.imagePath);\n\n  // The design is ready when the editor stops saying \"Saving...\" and offers the\n  // image controls that only exist once artwork is placed.\n  const deadline = Date.now() + (P.waitMs || 60000);\n  let placed = null;\n  while (Date.now() < deadline) {\n    await ctx.wait(2500);\n    placed = J(await ctx.evaluate(\n      \"(()=>{const t=document.body.innerText;\" +\n      \"const img=[...document.querySelectorAll('img')].filter(i=>/rlv\\\\/svc\\\\/view/.test(i.src)&&i.naturalWidth>200)[0];\" +\n      \"return JSON.stringify({saving:/Saving\\\\.\\\\.\\\\./.test(t),controls:/Change image/.test(t),preview:img?img.src:null})})()\", [], on));\n    if (placed && placed.controls && !placed.saving) break;\n  }\n  if (!placed || !placed.controls) {\n    // One retry: a dropped change event looks identical to a slow upload, and\n    // re-setting the input is harmless when the first one simply never fired.\n    await setFile(\"re-upload\");\n    const retryDeadline = Date.now() + 45000;\n    while (Date.now() < retryDeadline) {\n      await ctx.wait(2500);\n      placed = J(await ctx.evaluate(\n        \"(()=>{const t=document.body.innerText;\" +\n        \"const img=[...document.querySelectorAll('img')].filter(i=>/rlv\\\\/svc\\\\/view/.test(i.src)&&i.naturalWidth>200)[0];\" +\n        \"return JSON.stringify({saving:/Saving\\\\.\\\\.\\\\./.test(t),controls:/Change image/.test(t),preview:img?img.src:null})})()\", [], on));\n      if (placed && placed.controls && !placed.saving) break;\n    }\n  }\n  if (!placed || !placed.controls) {\n    // \u2b50 ASK THE PAGE WHY. Zazzle puts the reason in a modal \u2014 measured\n    // 2026-10-12: \"Upload Failed. Files you have selected could not be\n    // uploaded: Server error. <filename>\" \u2014 and without it this failure reads\n    // as a macro bug, which cost `maker` three runs chasing the wrong thing.\n    const why = J(await ctx.evaluate(\n      \"(()=>{const d=[...document.querySelectorAll('[role=dialog],[class*=odal],[class*=ialog]')]\" +\n      \".filter(e=>e.offsetParent!==null).map(e=>(e.innerText||'').replace(/\\\\s+/g,' ').trim()).filter(Boolean);\" +\n      \"return JSON.stringify({dialog:[...new Set(d)][0]||null})})()\", [], on));\n    throw new Error(\"the image never landed on the design after two attempts\" +\n      (why && why.dialog ? \" \u2014 the page says: \" + why.dialog.slice(0, 200) : \"\") +\n      \" \" + JSON.stringify(placed));\n  }\n  note(\"image placed\");\n\n  const out = { tabId: tabId, designId: dz, previewUrl: placed.preview || null, steps };\n\n  // Optional: hand straight on to the publish macro, so one HTTP call can take a\n  // PNG all the way to a live listing with no model in the loop.\n  if (P.publish) {\n    const pubId = P.publishMacroId || \"d7f2bdcd-2f72-4148-9192-92b953637ebb\";\n    const res = await ctx.executeMacro(pubId, P.publish, on);\n    out.publish = res;\n  }\n  return out;\n}\n"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

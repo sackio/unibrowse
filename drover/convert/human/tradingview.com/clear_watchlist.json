@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -51,30 +51,38 @@
    "_line": 15
   }
  ],
- "flags": [
-  {
-   "line": 5,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (selectAllBtn) selectAllBtn.click();"
-  },
-  {
-   "line": 13,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 11,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirm) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 5,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (selectAllBtn) selectAllBtn.click();"
+   },
+   {
+    "line": 13,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 11,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirm) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, confirm = true } = params;\n  return __h.promise(async (resolve) => {\n    const selectAllBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('select all') || el.getAttribute('aria-label')?.toLowerCase().includes('select all'));\n    if (selectAllBtn) (await __h.click(selectAllBtn, 0));\n    __h.timer(async () => {\n      const deleteBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('delete') || el.textContent.toLowerCase().includes('remove all'));\n      if (!deleteBtn) return resolve({ success: false, error: 'Delete button not found' });\n      (await __h.click(deleteBtn, 0));\n      __h.timer(async () => {\n        if (confirm) {\n          const confirmBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('confirm') || el.textContent.toLowerCase().includes('yes'));\n          if (confirmBtn) (await __h.click(confirmBtn, 0));\n        }\n        setTimeout(() => resolve({ success: true, watchlist: watchlist_name, cleared: true }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

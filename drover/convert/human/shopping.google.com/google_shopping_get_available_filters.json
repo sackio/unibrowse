@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const filters = {};\n      const filterSections = document.querySelectorAll(\"[role='menuitemcheckbox']\");\n      \n      filterSections.forEach(section => {\n        const label = section.getAttribute('aria-label') || section.innerText;\n        const category = section.parentElement?.querySelector(\"h3, [role='heading']\")?.innerText || \"Other\";\n        \n        if (!filters[category]) filters[category] = [];\n        filters[category].push(label);\n      });\n      \n      const filterCategories = Object.keys(filters);\n      \n      return { success: true, action: \"google_shopping_get_available_filters\", filterCategories, totalCategories: filterCategories.length, filters, message: `Found ${filterCategories.length} filter categories` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

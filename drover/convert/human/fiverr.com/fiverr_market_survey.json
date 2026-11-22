@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -53,36 +53,44 @@
    "_line": 27
   }
  ],
- "flags": [
-  {
-   "line": 29,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "await ctx.executeMacro(RESET, {});"
-  },
-  {
-   "line": 30,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "const intel = await ctx.executeMacro(ANALYZE, {});"
-  },
-  {
-   "line": 8,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < queries.length; i++) {"
-  },
-  {
-   "line": 38,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
-   "code": "return results;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 29,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "await ctx.executeMacro(RESET, {});"
+   },
+   {
+    "line": 30,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "const intel = await ctx.executeMacro(ANALYZE, {});"
+   },
+   {
+    "line": 8,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < queries.length; i++) {"
+   },
+   {
+    "line": 38,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (results) -- read them with sense/eval in the live run",
+    "code": "return results;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const queries = (params && params.queries) || [];\n  const perQueryDelayMs = (params && params.perQueryDelayMs != null) ? params.perQueryDelayMs : 5000;\n  if (!Array.isArray(queries) || queries.length === 0) return { error: 'queries[] required (non-empty array of search strings)' };\n  const ANALYZE = '5f2ccb21-e7eb-4972-9637-03b35d8c8820';\n  const RESET = 'c6e8a917-8598-4824-969c-148c35d2fd1b';\n  const results = [];\n  for (let i = 0; i < queries.length; i++) {\n    const q = queries[i];\n    const url = 'https://www.fiverr.com/search/gigs?query=' + encodeURIComponent(q) + '&source=top-bar&search_in=everywhere';\n    try {\n      await ctx.navigate(url);\n      // readiness: wait for gig cards (up to ~8s)\n      let ready = false;\n      for (let t = 0; t < 16; t++) {\n        const n = await ctx.evaluate(() => document.querySelectorAll('[data-gig-id]').length);\n        if (n > 0) { ready = true; break; }\n        await ctx.wait(500);\n      }\n      // CHALLENGE GUARD \u2014 human clears it; we NEVER programmatically solve PX\n      const blocked = await ctx.evaluate(() => !!document.querySelector('#px-captcha') || /human touch|PXCR|press\\s*&\\s*hold/i.test((document.body && document.body.innerText) || ''));\n      if (blocked) { results.push({ query: q, blocked: 'challenge' }); continue; }\n      if (!ready) { results.push({ query: q, blocked: 'no-results-loaded' }); continue; }\n      // human-like pacing (gentle good-citizen signals, not detection-tuned)\n      await ctx.realisticMouseMove(300 + (i % 400), 300 + (i % 200), { duration: 600 });\n      await ctx.scroll(850); await ctx.wait(400);\n      await ctx.scroll(-300); await ctx.wait(300);\n      // clear overlays, then extract compact market intel\n      await ctx.executeMacro(RESET, {});\n      const intel = await ctx.executeMacro(ANALYZE, {});\n      if (intel && typeof intel === 'object' && !intel.query) intel.query = q;\n      results.push(intel);\n    } catch (e) {\n      results.push({ query: q, error: (e && e.message) || String(e) });\n    }\n    if (i < queries.length - 1) await ctx.wait(perQueryDelayMs);\n  }\n  return results;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

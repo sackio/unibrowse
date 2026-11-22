@@ -6,43 +6,51 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "sortBy": {
    "text": "{{sortBy}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 43,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 49,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 80,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 43,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 49,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 80,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { sortBy } = params;\n  \n  const result = {\n    success: false,\n    action: 'sort_applied',\n    sortBy,\n    error: null\n  };\n  \n  try {\n    // Find sort dropdown\n    const sortSelectors = [\n      'select[name=\"SortType\"]',\n      'select[class*=\"sort\"]',\n      '.sort-by-select'\n    ];\n    \n    let sortSelect = null;\n    for (const selector of sortSelectors) {\n      sortSelect = document.querySelector(selector);\n      if (sortSelect) break;\n    }\n    \n    if (!sortSelect) {\n      // Try finding sort buttons/links\n      const sortButtons = Array.from(document.querySelectorAll('button, a')).filter(el =>\n        /sort/i.test(el.textContent) || /sort/i.test(el.className)\n      );\n      \n      if (sortButtons.length > 0) {\n        // Try to click relevant sort option\n        for (const btn of sortButtons) {\n          const text = btn.textContent.toLowerCase();\n          if (\n            (sortBy === 'price_asc' && text.includes('price') && text.includes('low')) ||\n            (sortBy === 'price_desc' && text.includes('price') && text.includes('high')) ||\n            (sortBy === 'orders' && text.includes('order')) ||\n            (sortBy === 'newest' && text.includes('new'))\n          ) {\n            (await __h.click(btn, 0));\n            result.success = true;\n            return result;\n          }\n        }\n      }\n      \n      result.error = 'Sort dropdown not found';\n      return result;\n    }\n    \n    // Map sortBy to option value\n    const sortMap = {\n      'default': 'default',\n      'price_asc': 'price_low',\n      'price_desc': 'price_high',\n      'orders': 'orders',\n      'newest': 'newest',\n      'rating': 'rating'\n    };\n    \n    const targetValue = sortMap[sortBy] || sortBy;\n    \n    // Find and select option\n    const options = sortSelect.querySelectorAll('option');\n    for (const option of options) {\n      if (option.value.includes(targetValue) || option.textContent.toLowerCase().includes(targetValue)) {\n        (await __h.set(sortSelect, \"value\", option.value, \"=\"));\n        (await __h.dispatch(sortSelect, 0, new Event('change', { bubbles: true })));\n        result.success = true;\n        break;\n      }\n    }\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

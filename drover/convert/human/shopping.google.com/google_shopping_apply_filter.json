@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,23 +16,31 @@
    "_line": 10
   }
  ],
- "flags": [
-  {
-   "line": 12,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (wasSelected) -- read them with sense/eval in the live run",
-   "code": "return { success: true, action: \"google_shopping_apply_filter\", filterText: params.filterText, wasAlreadySelected: wasSelected, method: \"scheduled_click\", messa"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 12,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (wasSelected) -- read them with sense/eval in the live run",
+    "code": "return { success: true, action: \"google_shopping_apply_filter\", filterText: params.filterText, wasAlreadySelected: wasSelected, method: \"scheduled_click\", messa"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const filterElements = Array.from(document.querySelectorAll(\"[role='menuitemcheckbox'], label\")).filter(el =>\n        el.innerText.trim() === params.filterText || el.getAttribute('aria-label') === params.filterText\n      );\n      \n      if (filterElements.length === 0) return { success: false, message: \"Filter not found\" };\n      \n      const wasSelected = filterElements[0].getAttribute('aria-checked') === 'true';\n      \n      __h.timer(async () => (await __h.click(filterElements[0], 0)), 300);\n      \n      return { success: true, action: \"google_shopping_apply_filter\", filterText: params.filterText, wasAlreadySelected: wasSelected, method: \"scheduled_click\", message: `Applied filter: ${params.filterText}` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

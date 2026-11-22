@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "item_type": {
    "text": "{{item_type}}"
@@ -67,36 +67,44 @@
    "_line": 38
   }
  ],
- "flags": [
-  {
-   "line": 26,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeSelect) typeSelect.click();"
-  },
-  {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (item_type) {"
-  },
-  {
-   "line": 33,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (thresholdInput) {"
-  },
-  {
-   "line": 40,
-   "kind": "loop",
-   "note": "map over \"[role=\"row\"], li, div[class*=\"duplicate\"]\": converted for ONE element",
-   "code": "const duplicates = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"duplicate\"]'))"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 26,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeSelect) typeSelect.click();"
+   },
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (item_type) {"
+   },
+   {
+    "line": 33,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (thresholdInput) {"
+   },
+   {
+    "line": 40,
+    "kind": "loop",
+    "note": "map over \"[role=\"row\"], li, div[class*=\"duplicate\"]\": converted for ONE element",
+    "code": "const duplicates = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"duplicate\"]'))"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { item_type, similarity_threshold = 80 } = params;\n  return __h.promise(async (resolve) => {\n    // Find cleanup tools\n    const cleanupBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('cleanup'));\n    \n    if (!cleanupBtn) return resolve({ success: false, error: 'Cleanup button not found' });\n    \n    (await __h.click(cleanupBtn, 0));\n    \n    __h.timer(async () => {\n      // Find duplicates option\n      const dupOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('duplicate') || el.textContent.toLowerCase().includes('merge'));\n      \n      if (!dupOption) return resolve({ success: false, error: 'Duplicate cleanup option not found' });\n      \n      (await __h.click(dupOption, 0));\n      \n      __h.timer(async () => {\n        // Select item type if specified\n        if (item_type) {\n          const typeSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n            .find(el => el.textContent.toLowerCase().includes(item_type.toLowerCase()));\n          if (typeSelect) (await __h.click(typeSelect, 0));\n        }\n        \n        __h.timer(async () => {\n          // Set similarity threshold\n          const thresholdInput = Array.from(document.querySelectorAll('input[type=\"number\"], input[type=\"range\"]'))\n            .find(el => el.placeholder?.toLowerCase().includes('similarity') || el.getAttribute('aria-label')?.includes('threshold'));\n          if (thresholdInput) {\n            (await __h.set(thresholdInput, \"value\", similarity_threshold, \"=\"));\n            (await __h.dispatch(thresholdInput, 0, new Event('input', { bubbles: true })));\n          }\n          \n          setTimeout(() => {\n            // Get duplicates found\n            const duplicates = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"duplicate\"]'))\n              .map(el => ({ name: el.textContent.split('\\n')[0] }));\n            \n            resolve({ success: true, duplicates_found: duplicates.length, duplicates, similarity_threshold });\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

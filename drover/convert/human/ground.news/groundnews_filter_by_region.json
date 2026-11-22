@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "region": {
@@ -32,5 +32,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { region } = params;\n\n      const validRegions = ['North America', 'South America', 'Europe', 'Asia', 'Australia', 'Africa'];\n\n      if (!region || region.trim().length === 0) {\n        return { success: false, error: 'Region is required' };\n      }\n\n      // Find region link\n      const regionLink = Array.from(document.querySelectorAll('a, button')).find(el =>\n        el.textContent.trim() === region\n      );\n\n      if (!regionLink) {\n        return {\n          success: false,\n          error: 'Region not found: ' + region + '. Valid regions: ' + validRegions.join(', ')\n        };\n      }\n\n      (await __h.click(regionLink, 0));\n\n      return {\n        success: true,\n        region: region,\n        message: 'Filtered by region'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "tab": {
    "text": "{{tab}}"
@@ -36,48 +36,56 @@
    "_line": 23
   }
  ],
- "flags": [
-  {
-   "line": 13,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (targetUrl) -- read them with sense/eval in the live run",
-   "code": "return { navigated: true, targetUrl, retryAfterMs: 5000, message: 'Navigated to ' + targetUrl + '. Wait ~5s then re-run the macro.' };"
-  },
-  {
-   "line": 11,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (navigate) {"
-  },
-  {
-   "line": 10,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!onTargetPage) {"
-  },
-  {
-   "line": 21,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (tabBtn && !tabBtn.classList.toString().match(/active|selected|underline/)) {"
-  },
-  {
-   "line": 31,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "return m ? parseFloat(m[1]) : null;"
-  },
-  {
-   "line": 70,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (totalOrdersText, orders) -- read them with sense/eval in the live run",
-   "code": "return { tab, totalOrdersText, count: orders.length, orders };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 13,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (targetUrl) -- read them with sense/eval in the live run",
+    "code": "return { navigated: true, targetUrl, retryAfterMs: 5000, message: 'Navigated to ' + targetUrl + '. Wait ~5s then re-run the macro.' };"
+   },
+   {
+    "line": 11,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (navigate) {"
+   },
+   {
+    "line": 10,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!onTargetPage) {"
+   },
+   {
+    "line": 21,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (tabBtn && !tabBtn.classList.toString().match(/active|selected|underline/)) {"
+   },
+   {
+    "line": 31,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "return m ? parseFloat(m[1]) : null;"
+   },
+   {
+    "line": 70,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (totalOrdersText, orders) -- read them with sense/eval in the live run",
+    "code": "return { tab, totalOrdersText, count: orders.length, orders };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { tab = 'in-store', raw = false, navigate = true } = params;\n  const validTabs = ['in-store', 'online', 'catering'];\n  if (!validTabs.includes(tab)) throw new Error(`tab must be one of ${validTabs.join(', ')}`);\n\n  const targetPath = '/account/orders';\n  const targetUrl = targetPath + '?tab=' + encodeURIComponent(tab);\n  const onTargetPage = location.pathname === targetPath;\n\n  if (!onTargetPage) {\n    if (navigate) {\n      (await __h.nav(targetUrl));\n      return { navigated: true, targetUrl, retryAfterMs: 5000, message: 'Navigated to ' + targetUrl + '. Wait ~5s then re-run the macro.' };\n    } else {\n      throw new Error('Not on /account/orders. Navigate there first or pass navigate=true.');\n    }\n  }\n\n  const desiredLabel = { 'in-store': 'In-Store', 'online': 'Online', 'catering': 'Catering' }[tab];\n  const tabBtn = [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === desiredLabel);\n  if (tabBtn && !tabBtn.classList.toString().match(/active|selected|underline/)) {\n    (await __h.click(tabBtn, 0));\n    await new Promise(r => setTimeout(r, 800));\n  }\n\n  if (raw) return { tab, html: document.documentElement.outerHTML };\n\n  const cleanText = (s) => (s || '').replace(/\\s+/g, ' ').trim();\n  const parseMoney = (s) => {\n    const m = (s || '').replace(/,/g, '').match(/\\$\\s*([0-9]+\\.\\d{2})/);\n    return m ? parseFloat(m[1]) : null;\n  };\n\n  const totalOrdersText = cleanText([...document.querySelectorAll('.bds--heading-6, h2, h3')]\n    .find(el => /\\d+\\s+orders/i.test(el.textContent || ''))?.textContent || '');\n\n  const orderLinks = [...document.querySelectorAll('a[href*=\"amazon.com/fopo/order-details\"]')];\n  const orders = [];\n  const seen = new Set();\n  for (const a of orderLinks) {\n    const id = (a.getAttribute('href') || '').match(/orderID=([0-9-]+)/)?.[1];\n    if (!id || seen.has(id)) continue;\n    let card = a;\n    while (card && !/rounded-lg/.test(typeof card.className === 'string' ? card.className : '')) card = card.parentElement;\n    if (!card) continue;\n    seen.add(id);\n    // Adjacent header h2 elements join their text without whitespace, so use \\s* between\n    // labels and values.\n    const text = cleanText(card.textContent);\n    const purchased = (text.match(/Purchased\\s*([A-Z][a-z]+\\s+\\d+,\\s+\\d{4})/) || [])[1] || null;\n    const total = parseMoney((text.match(/Total\\s*\\$([0-9,]+\\.\\d{2})/) || [])[0] || '');\n    const items = [...card.querySelectorAll('img')]\n      .filter(img => /m\\.media-amazon\\.com|images-amazon\\.com/.test(img.getAttribute('src') || ''))\n      .map(img => ({ name: img.getAttribute('alt') || null, imageUrl: img.getAttribute('src') }))\n      .filter(it => it.name && it.imageUrl);\n    // Some orders show \"+N\" indicating more items than visible thumbnails. Surface it.\n    const moreCountM = text.match(/\\+(\\d+)/);\n    const moreCount = moreCountM ? parseInt(moreCountM[1], 10) : 0;\n    orders.push({\n      id,\n      purchased,\n      total,\n      amazonOrderUrl: a.getAttribute('href').replace(/&amp;/g, '&'),\n      items,\n      additionalItemCount: moreCount,\n      visibleItemCount: items.length,\n    });\n  }\n\n  return { tab, totalOrdersText, count: orders.length, orders };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

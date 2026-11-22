@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const url = window.location.href;\n      const title = document.title.toLowerCase();\n      const pageText = document.body.textContent;\n\n      let pageType = 'unknown';\n      const metadata = {};\n\n      // Detect homepage\n      if (url === 'https://ground.news/' || url === 'https://ground.news' || title.includes('ground news')) {\n        pageType = 'homepage';\n\n        // Count sections\n        metadata.hasDailyBriefing = pageText.includes('Daily Briefing');\n        metadata.hasBlindspotFeed = pageText.includes('Blindspot');\n        metadata.hasTopStories = pageText.includes('Top News');\n      }\n      // Detect story detail page\n      else if (url.includes('/article/') || document.querySelector('h1')?.textContent.length > 30) {\n        pageType = 'story_detail';\n\n        metadata.headline = document.querySelector('h1')?.textContent?.trim() || '';\n        metadata.hasSourceList = pageText.includes('Sources') || pageText.includes('Coverage');\n      }\n      // Detect topic page\n      else if (url.includes('/topic/') || title.includes('topic')) {\n        pageType = 'topic_page';\n\n        const topicMatch = title.match(/([^|]+)/);\n        metadata.topic = topicMatch ? topicMatch[1].trim() : '';\n      }\n      // Detect blindspot feed\n      else if (url.includes('/blindspot') || pageText.includes('Blindspot Feed')) {\n        pageType = 'blindspot_feed';\n\n        metadata.hasLeftBlindspots = pageText.includes('Low coverage from Left');\n        metadata.hasRightBlindspots = pageText.includes('Low coverage from Right');\n      }\n      // Detect search results\n      else if (url.includes('?q=') || url.includes('/search')) {\n        pageType = 'search_results';\n\n        const queryMatch = url.match(/q=([^&]+)/);\n        metadata.searchQuery = queryMatch ? decodeURIComponent(queryMatch[1]) : '';\n      }\n\n      // Count visible stories\n      const storyCards = document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"]');\n      metadata.storyCount = storyCards.length;\n\n      return {\n        success: true,\n        pageType: pageType,\n        metadata: metadata,\n        url: url\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

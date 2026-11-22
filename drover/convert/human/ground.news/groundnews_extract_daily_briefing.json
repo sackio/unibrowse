@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Find Daily Briefing section\n      const briefingSection = Array.from(document.querySelectorAll('article, section, div')).find(el =>\n        el.textContent.includes('Daily Briefing')\n      );\n\n      if (!briefingSection) {\n        return { success: false, error: 'Daily Briefing section not found' };\n      }\n\n      // Extract metadata\n      const text = briefingSection.textContent;\n      const storyCountMatch = text.match(new RegExp('(\\\\d+)\\\\s+stories'));\n      const articleCountMatch = text.match(new RegExp('(\\\\d+)\\\\s+articles'));\n      const readTimeMatch = text.match(new RegExp('(\\\\d+)m\\\\s+read'));\n\n      // Extract story headlines from briefing\n      const storyElements = briefingSection.querySelectorAll('h1, h2, h3, h4, h5, [class*=\"headline\"]');\n      const stories = Array.from(storyElements).map(el => ({\n        headline: el.textContent.trim()\n      }));\n\n      return {\n        success: true,\n        briefing: {\n          storyCount: storyCountMatch ? parseInt(storyCountMatch[1]) : 0,\n          articleCount: articleCountMatch ? parseInt(articleCountMatch[1]) : 0,\n          readTime: readTimeMatch ? readTimeMatch[1] + 'm' : '',\n          stories: stories\n        }\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

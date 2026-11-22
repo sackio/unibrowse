@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const top = params && params.topSlug ? params.topSlug : null;\n  const sel = top ? `a[href*=\"/categories/${top}/\"]` : 'a[href*=\"/categories/\"]';\n  const anchors = Array.from(document.querySelectorAll(sel));\n  const leaves = {};\n  anchors.forEach(a => {\n    const href = (a.getAttribute('href') || '').split('?')[0];\n    if (/^https?:\\/\\//.test(href) && !href.includes('www.fiverr.com')) return; // skip foreign-lang\n    const clean = href.replace(/^https?:\\/\\/[^/]+/, '');\n    const parts = clean.split('/').filter(Boolean); // categories/<top>/<subcat>/<leaf>\n    const t = (a.innerText || '').trim().replace(/NEW$/,'').trim();\n    if (!t || parts.length < 4) return;\n    const key = parts.slice(2).join(' / ');\n    if (!leaves[key]) leaves[key] = t;\n  });\n  const services = Object.entries(leaves).map(([path, label]) => ({ label, path }));\n  const sections = Array.from(document.querySelectorAll('h2,h3')).map(h => (h.innerText||'').trim()).filter(Boolean);\n  return { topSlug: top, count: services.length, services, sections };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "includeZoom": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const { includeZoom = true } = params;\n\n      // Check if on product page\n      if (!window.location.href.includes('/itm/')) {\n        return {\n          success: false,\n          error: 'Not on a product page'\n        };\n      }\n\n      const images = {\n        main: null,\n        thumbnails: [],\n        highRes: []\n      };\n\n      // Get main image\n      const mainImage = document.querySelector('.ux-image-carousel-item.image img') ||\n                       document.querySelector('.ux-image-carousel-item.active img') ||\n                       document.querySelector('.ux-image-filmstrip-carousel-item.active img') ||\n                       document.querySelector('#icImg');\n\n      if (mainImage) {\n        images.main = mainImage.src || mainImage.dataset.src;\n      }\n\n      // Get all thumbnail images\n      const thumbnails = document.querySelectorAll('.ux-image-filmstrip-carousel-item img') ||\n                        document.querySelectorAll('.ux-image-carousel-item img') ||\n                        document.querySelectorAll('.tdThumb img');\n\n      thumbnails.forEach(thumb => {\n        const src = thumb.src || thumb.dataset.src;\n        if (src && !images.thumbnails.includes(src)) {\n          images.thumbnails.push(src);\n        }\n      });\n\n      // Get high-res zoom images if requested\n      if (includeZoom) {\n        // Try to find zoom image URLs in data attributes\n        const filmstripItems = document.querySelectorAll('[data-maxzoomsize]');\n        filmstripItems.forEach(item => {\n          const zoomUrl = item.dataset.maxzoomsize;\n          if (zoomUrl && !images.highRes.includes(zoomUrl)) {\n            images.highRes.push(zoomUrl);\n          }\n        });\n\n        // Alternative: check for image carousel data\n        const carouselItems = document.querySelectorAll('[data-zoom-src]');\n        carouselItems.forEach(item => {\n          const zoomUrl = item.dataset.zoomSrc;\n          if (zoomUrl && !images.highRes.includes(zoomUrl)) {\n            images.highRes.push(zoomUrl);\n          }\n        });\n\n        // If no high-res found, try to construct from thumbnails\n        if (images.highRes.length === 0 && images.thumbnails.length > 0) {\n          images.thumbnails.forEach(thumbUrl => {\n            // eBay often uses s-l64.jpg for thumbs, s-l1600.jpg for high-res\n            const highResUrl = thumbUrl.replace(/s-l\\d+\\./, 's-l1600.');\n            if (highResUrl !== thumbUrl) {\n              images.highRes.push(highResUrl);\n            }\n          });\n        }\n      }\n\n      return {\n        success: true,\n        images: images,\n        totalImages: images.thumbnails.length,\n        hasHighRes: images.highRes.length > 0\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

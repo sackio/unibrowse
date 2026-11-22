@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "alert_name": {
    "text": "{{alert_name}}"
@@ -63,48 +63,56 @@
    "_line": 40
   }
  ],
- "flags": [
-  {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (conditionSelect) conditionSelect.click();"
-  },
-  {
-   "line": 29,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (valueInput) {"
-  },
-  {
-   "line": 26,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (new_value !== undefined) {"
-  },
-  {
-   "line": 38,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) saveBtn.click();"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (new_condition) {"
-  },
-  {
-   "line": 45,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else if (new_value !== undefined) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (conditionSelect) conditionSelect.click();"
+   },
+   {
+    "line": 29,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (valueInput) {"
+   },
+   {
+    "line": 26,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (new_value !== undefined) {"
+   },
+   {
+    "line": 38,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) saveBtn.click();"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (new_condition) {"
+   },
+   {
+    "line": 45,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else if (new_value !== undefined) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { alert_name, new_value, new_condition } = params;\n  return __h.promise(async (resolve) => {\n    // Find alert\n    const alertElement = Array.from(document.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li, div'))\n      .find(el => el.textContent.includes(alert_name));\n    \n    if (!alertElement) return resolve({ success: false, error: 'Alert not found' });\n    \n    // Find edit button\n    const editBtn = alertElement.querySelector('[class*=\"edit\"], [aria-label*=\"edit\"], button') ||\n      Array.from(alertElement.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('edit'));\n    \n    if (!editBtn) return resolve({ success: false, error: 'Edit button not found' });\n    \n    (await __h.click(editBtn, 0));\n    \n    __h.timer(async () => {\n      // Update condition if provided\n      if (new_condition) {\n        const conditionSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n          .find(el => el.textContent.toLowerCase().includes(new_condition.toLowerCase()));\n        if (conditionSelect) (await __h.click(conditionSelect, 0));\n        \n        __h.timer(async () => {\n          if (new_value !== undefined) {\n            const valueInput = Array.from(document.querySelectorAll('input[type=\"number\"]'))\n              .find(el => el.value);\n            if (valueInput) {\n              (await __h.set(valueInput, \"value\", new_value, \"=\"));\n              (await __h.dispatch(valueInput, 0, new Event('input', { bubbles: true })));\n            }\n          }\n          \n          __h.timer(async () => {\n            const saveBtn = Array.from(document.querySelectorAll('button'))\n              .find(el => el.textContent.toLowerCase().includes('save'));\n            if (saveBtn) (await __h.click(saveBtn, 0));\n            \n            setTimeout(() => {\n              resolve({ success: true, alert_name, updated: true });\n            }, 300);\n          }, 300);\n        }, 300);\n      } else if (new_value !== undefined) {\n        const valueInput = Array.from(document.querySelectorAll('input[type=\"number\"]'))\n          .find(el => el.value);\n        if (valueInput) {\n          (await __h.set(valueInput, \"value\", new_value, \"=\"));\n          (await __h.dispatch(valueInput, 0, new Event('input', { bubbles: true })));\n        }\n        \n        __h.timer(async () => {\n          const saveBtn = Array.from(document.querySelectorAll('button'))\n            .find(el => el.textContent.toLowerCase().includes('save'));\n          if (saveBtn) (await __h.click(saveBtn, 0));\n          \n          setTimeout(() => {\n            resolve({ success: true, alert_name, updated: true });\n          }, 300);\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

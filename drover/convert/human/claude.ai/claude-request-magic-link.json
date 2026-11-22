@@ -6,7 +6,7 @@
   "version": "1.0.10",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "email": {
@@ -22,27 +22,14 @@
  ],
  "flags": [
   {
-   "line": 23,
-   "kind": "loop",
-   "note": "map over \"[data-hcaptcha-widget-id]\": converted for ONE element",
-   "code": "const widgetIds = () => [...document.querySelectorAll('[data-hcaptcha-widget-id]')].map(e => e.getAttribute('data-hcaptcha-widget-id'));"
+   "line": 11,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
   },
   {
-   "line": 142,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (base, verifiedState, post, attestationReadyMs) -- read them with sense/eval in the live run",
-   "code": "return { ...base, emailSent: true, verified: true, verifiedState, message: `Magic link request confirmed \u2014 HTTP ${post.status}, ${verifiedState}, attestation mo"
-  },
-  {
-   "line": 151,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (base, clickAttempts, tokenLens, staleNodeSeen) -- read them with sense/eval in the live run",
-   "code": "return { ...base, emailSent: false, verified: false, error: 'no-post', message: `No send_magic_link after ${clickAttempts} click(s) WITH a token present (lens $"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
+   "line": 153,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
   }
  ],
  "stats": {
@@ -50,5 +37,37 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 23,
+    "kind": "loop",
+    "note": "map over \"[data-hcaptcha-widget-id]\": converted for ONE element",
+    "code": "const widgetIds = () => [...document.querySelectorAll('[data-hcaptcha-widget-id]')].map(e => e.getAttribute('data-hcaptcha-widget-id'));"
+   },
+   {
+    "line": 142,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (base, verifiedState, post, attestationReadyMs) -- read them with sense/eval in the live run",
+    "code": "return { ...base, emailSent: true, verified: true, verifiedState, message: `Magic link request confirmed \u2014 HTTP ${post.status}, ${verifiedState}, attestation mo"
+   },
+   {
+    "line": 151,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (base, clickAttempts, tokenLens, staleNodeSeen) -- read them with sense/eval in the live run",
+    "code": "return { ...base, emailSent: false, verified: false, error: 'no-post', message: `No send_magic_link after ${clickAttempts} click(s) WITH a token present (lens $"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const email = params.email;\n  const mintOnly = !!params.mintOnly;\n  if (!mintOnly && !email) throw new Error('email param required unless mintOnly');\n  if (!/claude\\.ai\\/login/.test(location.href)) {\n    return { emailSent: false, email, verified: false, error: 'wrong-page', message: `Tab is at ${location.href}, expected claude.ai/login` };\n  }\n\n  let post = null;\n  const origFetch = window.fetch;\n  window.fetch = async function (...a) {\n    const u = (typeof a[0] === 'string') ? a[0] : (a[0] && a[0].url) || '';\n    const r = await origFetch.apply(this, a);\n    if (!post && /send_magic_link/.test(String(u))) {\n      let body = ''; try { body = await r.clone().text(); } catch (e) { body = '<clone failed>'; }\n      post = { url: String(u), status: r.status, retryAfter: r.headers.get('retry-after'), body: body.slice(0, 900) };\n    }\n    return r;\n  };\n\n  const findInput = () => document.querySelector('input#email, input[type=\"email\"]');\n  const findBtn = () => [...document.querySelectorAll('button')].find(b => /continue with email/i.test(b.textContent));\n  const widgetIds = () => [...document.querySelectorAll('[data-hcaptcha-widget-id]')].map(e => e.getAttribute('data-hcaptcha-widget-id'));\n  const tokenLens = () => [...document.querySelectorAll('textarea[name=\"h-captcha-response\"]')].map(t => (t.value || '').length);\n  const haveToken = () => tokenLens().some((n) => n > 0);\n  const moved = () => {\n    const t = document.body.innerText || '';\n    if (/to continue,\\s*click the link sent to|enter verification code|check\\s+your\\s+(email|inbox)|we['\u2019]?ve\\s+sent|magic\\s+link\\s+sent|email\\s+(has\\s+been\\s+)?sent/i.test(t)) return 'confirmation-text';\n    if (!findInput()) return 'input-gone';\n    return null;\n  };\n\n  let clickAttempts = 0, staleNodeSeen = false, captcha = null, attestationReadyMs = null, attestationMintMs = null;\n  let tokenMissing = false, widgetsMissing = false;\n\n  // \u26d4\u26d4 EVERY BUDGET BELOW IS BOUNDED BY THE EXTENSION HANDLER'S ~26s CUT, which\n  // timeout_ms CANNOT raise. Worst case here is ~17.5s. MEASURED 2026-10-23 03:48:\n  // a run that minted, clicked, POSTed 200 and sent the mail still returned\n  // `Handler timeout` to its caller because it crossed that cut. A success reported\n  // as a failure is worse than a failure, so these stay small ON PURPOSE.\n  // \u21d2 DO NOT \"fix\" a slow mint by enlarging the budgets here. It cannot fit: the mint\n  //   measured 1857ms warm and ~2 MINUTES on a loaded host. Warming is the CALLER's\n  //   job via mintOnly, which makes no request and costs no rate limit.\n  try {\n    let input = null; let dl = Date.now() + 3000;\n    while (!(input = findInput()) && Date.now() < dl) await new Promise(r => setTimeout(r, 200));\n    if (!input && !mintOnly) return { emailSent: false, email, verified: false, error: 'no-input', message: 'Email input never appeared within 3s' };\n\n    const attT0 = Date.now(); dl = Date.now() + 3000;\n    while (widgetIds().length < 1 && Date.now() < dl) await new Promise(r => setTimeout(r, 200));\n    const ids = widgetIds();\n    if (!ids.length) { widgetsMissing = true; }\n    attestationReadyMs = Date.now() - attT0;\n\n    captcha = {\n      turnstile: !!document.querySelector('iframe[src*=\"challenges.cloudflare.com\"], .cf-turnstile'),\n      hcaptcha: !!document.querySelector('script[src*=\"hcaptcha.com\"], textarea[name=\"h-captcha-response\"]'),\n      widgets: ids.length, hcaptchaTokenLens: tokenLens(),\n    };\n    if (captcha.turnstile) {\n      return { emailSent: false, email, verified: false, captcha, attestationReadyMs, error: 'captcha', message: 'Cloudflare Turnstile present \u2014 manual challenge required' };\n    }\n\n    // ---- Best-effort mint on a SHORT budget. The caller should already have warmed\n    // this via mintOnly; if a token is present we skip straight past it.\n    // \u26a0\ufe0f A Promise.race timeout does NOT cancel the mint, so a rejection is not a\n    // refusal \u2014 poll the textareas after it, then carry on NON-FATALLY.\n    if (!haveToken() && ids.length) {\n      const mT0 = Date.now();\n      try {\n        await Promise.race([\n          window.hcaptcha.execute(ids[0], { async: true }),\n          new Promise((_, rej) => setTimeout(() => rej(new Error('mint-race')), 2000)),\n        ]);\n      } catch (e) { /* not a refusal \u2014 fall through to the poll */ }\n      if (!haveToken()) {\n        const pdl = Date.now() + 2000;\n        while (Date.now() < pdl && !haveToken()) await new Promise(r => setTimeout(r, 250));\n      }\n      attestationMintMs = Date.now() - mT0;\n      captcha.hcaptchaTokenLens = tokenLens();\n      if (!haveToken()) { tokenMissing = true; }\n    } else if (!haveToken()) {\n      tokenMissing = true;\n    }\n\n    if (mintOnly) {\n      return { emailSent: false, verified: false, captcha, attestationReadyMs, attestationMintMs, tokenPresent: haveToken(), tokenMissing, widgetsMissing, message: `Attestation warm: ${captcha.widgets} widget(s), token lens ${JSON.stringify(tokenLens())}.${haveToken() ? ' TOKEN READY \u2014 call again with {email} to submit.' : ' NO TOKEN YET \u2014 call mintOnly again; the mint has measured up to ~2min on a loaded host.'}` };\n    }\n\n    (await __h.focus(input, 0, \"focus\"));\n    (await __h.exec(document, 0, 'selectAll'));\n    (await __h.exec(document, 0, 'insertText', false, email));\n    if (input.value !== email) {\n      const ns = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;\n      (await __h.call(ns, input, email));\n      (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n    }\n    (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n    (await __h.dispatch(input, 0, new Event('blur', { bubbles: true })));\n\n    let btn = findBtn(); dl = Date.now() + 1500;\n    while (btn && btn.disabled && Date.now() < dl) { await new Promise(r => setTimeout(r, 100)); btn = findBtn(); }\n    if (!btn) return { emailSent: false, email, verified: false, captcha, attestationReadyMs, attestationMintMs, tokenPresent: !tokenMissing, tokenMissing, widgetsMissing, error: 'no-button', message: '\"Continue with email\" button not found' };\n    if (btn.disabled) return { emailSent: false, email, verified: false, captcha, attestationReadyMs, attestationMintMs, tokenPresent: !tokenMissing, tokenMissing, widgetsMissing, error: 'button-disabled', message: 'Button still disabled after 1.5s \u2014 form not valid' };\n\n    // Re-query before clicking and reject a detached node. MEASURED false on every\n    // real run, so re-render was never the cause \u2014 kept, cheap and independent.\n    // \u2b50 A synthetic .click() (isTrusted:false) IS accepted: measured 2026-10-23, two\n    //   independent passes returned POST 200 from exactly this call.\n    let verifiedState = null;\n    for (let attempt = 1; attempt <= 2 && !verifiedState && !post; attempt++) {\n      const fresh = findBtn();\n      if (!fresh) break;\n      if (btn && fresh !== btn) staleNodeSeen = true;\n      if (!fresh.isConnected) { staleNodeSeen = true; break; }\n      btn = fresh; (await __h.click(fresh, 0)); clickAttempts = attempt;\n      const wdl = Date.now() + 2500;\n      while (Date.now() < wdl) {\n        await new Promise(r => setTimeout(r, 200));\n        verifiedState = moved(); if (verifiedState || post) break;\n        const errEl = document.querySelector('[role=\"alert\"], .error-message, [data-error]');\n        if (errEl && errEl.innerText && errEl.innerText.trim()) {\n          return { emailSent: false, email, verified: false, captcha, post, attestationReadyMs, attestationMintMs, tokenPresent: !tokenMissing, tokenMissing, widgetsMissing, clickAttempts, staleNodeSeen, error: 'form-error', message: errEl.innerText.trim().slice(0, 300) };\n        }\n      }\n    }\n    // \u2b50 Once the POST is seen the request is already away, so spend only a short\n    // settle looking for the confirmation text \u2014 never risk the handler cut for it.\n    if (post && !verifiedState) {\n      const ldl = Date.now() + 1000;\n      while (!verifiedState && Date.now() < ldl) { await new Promise(r => setTimeout(r, 200)); verifiedState = moved(); }\n    }\n\n    const base = { email, captcha, post, attestationReadyMs, attestationMintMs, tokenPresent: !tokenMissing, tokenMissing, widgetsMissing, clickAttempts, staleNodeSeen };\n    if (post && post.status === 429) return { ...base, emailSent: false, verified: false, error: 'rate-limited', message: `429 from send_magic_link${post.retryAfter ? ` (retry-after ${post.retryAfter})` : ''}: ${post.body.slice(0, 200)}` };\n    if (post && post.status >= 400) return { ...base, emailSent: false, verified: false, error: 'http-error', message: `send_magic_link returned ${post.status}: ${post.body.slice(0, 200)}` };\n    if (post) {\n      let sent = null; try { sent = JSON.parse(post.body).sent; } catch (e) {}\n      if (sent === false) return { ...base, emailSent: false, verified: false, error: 'sent-false', message: `send_magic_link returned ${post.status} but sent:false \u2014 ${post.body.slice(0, 200)}` };\n      if (!verifiedState) return { ...base, emailSent: true, verified: false, error: 'sent-not-confirmed', message: `send_magic_link returned ${post.status} with sent:${sent} but no confirmation state \u2014 check the inbox, the request went through` };\n      return { ...base, emailSent: true, verified: true, verifiedState, message: `Magic link request confirmed \u2014 HTTP ${post.status}, ${verifiedState}, attestation mounted ${attestationReadyMs}ms / minted ${attestationMintMs}ms, ${clickAttempts} click(s)` };\n    }\n    if (verifiedState) return { ...base, emailSent: true, verified: true, verifiedState, message: `Page reached ${verifiedState} but no send_magic_link was observed \u2014 treat the inbox as the evidence` };\n    // \u2b50 SPLIT THE NO-POST CASE. A tokenless no-post is the ONE failure with a known\n    // cause and a known fix, and it was indistinguishable from a generic no-post until\n    // 2026-10-23, which is why claude-login-auto could not see it.\n    if (tokenMissing) {\n      return { ...base, emailSent: false, verified: false, error: 'no-post-no-token', message: `No send_magic_link after ${clickAttempts} click(s) and NO attestation token had minted (widgets ${captcha.widgets}, lens ${JSON.stringify(tokenLens())}). \u21d2 WARM THE MINT FIRST: poll {mintOnly:true} until tokenPresent, then resubmit. The mint measured 1857ms warm and ~2min on a loaded host, far beyond this macro's ~4s internal budget. This is the known cause of the 2026-10-23 swap failures; it is NOT incognito, NOT the browser and NOT the click.` };\n    }\n    return { ...base, emailSent: false, verified: false, error: 'no-post', message: `No send_magic_link after ${clickAttempts} click(s) WITH a token present (lens ${JSON.stringify(tokenLens())}) and a ${staleNodeSeen ? 'replaced' : 'stable'} button node. A token was there, so the warm-up is not the issue \u2014 check the inbox before retrying (post detection wraps window.fetch and can miss an XHR/sendBeacon/pre-captured-fetch request).` };\n  } finally {\n    try { window.fetch = origFetch; } catch (e) {}\n  }\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -37,30 +37,38 @@
    "_line": 19
   }
  ],
- "flags": [
-  {
-   "line": 6,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (tray) { tray.click(); await sleep(4000); }"
-  },
-  {
-   "line": 4,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!f || !f.offsetParent) {"
-  },
-  {
-   "line": 24,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (reply, t) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, sent: params.message, reply: reply.slice(0, 4000), humanAgent: /Verizon Agent/.test(t) };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 6,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (tray) { tray.click(); await sleep(4000); }"
+   },
+   {
+    "line": 4,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!f || !f.offsetParent) {"
+   },
+   {
+    "line": 24,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (reply, t) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, sent: params.message, reply: reply.slice(0, 4000), humanAgent: /Verizon Agent/.test(t) };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const sleep = ms => new Promise(r => setTimeout(r, ms));\n  let f = document.querySelector('iframe[src*=\"vz-gpt\"]');\n  if (!f || !f.offsetParent) {\n    const tray = document.querySelector('[aria-label=\"Open Verizon Chat Assistant\"]');\n    if (tray) { (await __h.click(tray, 0)); await sleep(4000); }\n    f = document.querySelector('iframe[src*=\"vz-gpt\"]');\n  }\n  if (!f) return { ok: false, error: 'chat iframe not found (not signed in, or not a verizon.com page)' };\n  const d = f.contentDocument, w = d.defaultView;\n  const ta = d.querySelector('textarea');\n  if (!ta) return { ok: false, error: 'no chat input', tail: d.body.innerText.slice(-600) };\n  const set = Object.getOwnPropertyDescriptor(w.HTMLTextAreaElement.prototype, 'value').set;\n  (await __h.focus(ta, 0, \"focus\")); (await __h.call(set, ta, params.message));\n  (await __h.dispatch(ta, 0, new w.Event('input', { bubbles: true })));\n  await sleep(500);\n  const btn = [...d.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === 'Send message');\n  if (!btn) return { ok: false, error: 'no Send button' };\n  (await __h.click(btn, 0));\n  await sleep(params.waitMs || 25000);\n  const t = d.body.innerText;\n  const i = t.lastIndexOf(params.message.slice(0, 60));\n  const reply = i >= 0 ? t.slice(i + params.message.length).replace(/Message the Agent|Chat with Verizon|Summarized by AI\\. Verify details\\./g, '').trim() : '';\n  return { ok: true, sent: params.message, reply: reply.slice(0, 4000), humanAgent: /Verizon Agent/.test(t) };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

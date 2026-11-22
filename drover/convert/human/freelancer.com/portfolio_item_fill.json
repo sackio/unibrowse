@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const sel = {title:'input[placeholder^=\"e.g. Geometric\"]', desc:'textarea[placeholder^=\"Tell us\"]', tags:'input[placeholder^=\"e.g. illustration\"]'};\n  const wait = ms => new Promise(r=>setTimeout(r,ms));\n  if (sel[params.field]) {\n    let e; for (let i=0;i<20&&!e;i++){ e=document.querySelector(sel[params.field]); if(!e) await wait(700); }\n    if (!e) return {error:'field not found'};\n    (await __h.nop(e, 0, \"scrollIntoView\", {block:'center'})); (await __h.focus(e, 0, \"focus\"));\n    if (params.text) (await __h.exec(document, 0, 'insertText', false, params.text));\n    return {focused: document.activeElement===e, len: e.value.length};\n  }\n  const label = params.field==='next' ? 'Next' : 'Publish';\n  for (let i=0;i<20;i++){\n    const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===label&&b.offsetParent);\n    if (b){ (await __h.nop(b, 0, \"scrollIntoView\", {block:'center'})); await wait(400); const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2,url:location.href}; }\n    await wait(800);\n  }\n  return {error: label+' not found', url: location.href};\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "year": {
    "text": "{{year}}"
@@ -33,36 +33,44 @@
    "_line": 58
   }
  ],
- "flags": [
-  {
-   "line": 39,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (downloadButton) {"
-  },
-  {
-   "line": 36,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (targetItem && targetItem.shadowRoot) {"
-  },
-  {
-   "line": 33,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (items.length > formatIndex) {"
-  },
-  {
-   "line": 30,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (downloadList && downloadList.shadowRoot) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 39,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (downloadButton) {"
+   },
+   {
+    "line": 36,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (targetItem && targetItem.shadowRoot) {"
+   },
+   {
+    "line": 33,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (items.length > formatIndex) {"
+   },
+   {
+    "line": 30,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (downloadList && downloadList.shadowRoot) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { year, format = 'csv' } = params;\n  \n  // Format mapping to match the UI labels\n  const formatMap = {\n    'csv': 0,\n    'shapefile': 1,\n    'geojson': 2,\n    'kml': 3,\n    'geodatabase': 4\n  };\n  \n  const formatIndex = formatMap[format.toLowerCase()];\n  if (formatIndex === undefined) {\n    throw new Error(`Invalid format: ${format}. Must be one of: csv, shapefile, geojson, kml, geodatabase`);\n  }\n  \n  // Navigate to the explore page for the specified year\n  const exploreUrl = `https://geo-massdot.opendata.arcgis.com/datasets/${year}-crashes/explore`;\n  \n  return __h.promise(async (resolve, reject) => {\n    // Navigate to the page\n    (await __h.nav(exploreUrl));\n    \n    // Wait for page load and download panel to be ready\n    const checkInterval = __h.interval(async () => {\n      const downloadList = document.querySelector('arcgis-hub-download-list');\n      \n      if (downloadList && downloadList.shadowRoot) {\n        const items = Array.from(downloadList.shadowRoot.querySelectorAll('arcgis-hub-download-list-item'));\n        \n        if (items.length > formatIndex) {\n          const targetItem = items[formatIndex];\n          \n          if (targetItem && targetItem.shadowRoot) {\n            const downloadButton = targetItem.shadowRoot.querySelector('calcite-button');\n            \n            if (downloadButton) {\n              __h.clear(checkInterval);\n              \n              // Click the download button\n              (await __h.click(downloadButton, 0));\n              \n              resolve({\n                success: true,\n                year: year,\n                format: format,\n                message: `Initiated download of ${year} crash data in ${format} format`\n              });\n            }\n          }\n        }\n      }\n    }, 500);\n    \n    // Timeout after 30 seconds\n    setTimeout(() => {\n      __h.clear(checkInterval);\n      reject(new Error(`Timeout: Could not find download button for ${format} format after 30 seconds`));\n    }, 30000);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

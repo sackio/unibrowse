@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "direction": {
    "text": "{{direction}}"
@@ -21,17 +21,25 @@
    "_line": 33
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { direction } = params;\n\n      // Find pagination controls\n      const paginationLinks = Array.from(document.querySelectorAll('a, button')).filter(el => {\n        const text = el.textContent.toLowerCase();\n        return text.includes('next') || text.includes('previous') || text.includes('prev') ||\n               /^\\d+$/.test(text.trim());\n      });\n\n      if (paginationLinks.length === 0) {\n        return { success: false, error: 'No pagination found (site may use infinite scroll)' };\n      }\n\n      let targetLink = null;\n\n      if (direction.toLowerCase() === 'next') {\n        targetLink = paginationLinks.find(el => el.textContent.toLowerCase().includes('next'));\n      } else if (direction.toLowerCase() === 'previous' || direction.toLowerCase() === 'prev') {\n        targetLink = paginationLinks.find(el =>\n          el.textContent.toLowerCase().includes('prev')\n        );\n      } else if (/^\\d+$/.test(direction)) {\n        targetLink = paginationLinks.find(el => el.textContent.trim() === direction);\n      }\n\n      if (!targetLink) {\n        return { success: false, error: 'Pagination link not found: ' + direction };\n      }\n\n      (await __h.click(targetLink, 0));\n\n      return {\n        success: true,\n        direction: direction,\n        message: 'Navigation initiated'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

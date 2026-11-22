@@ -6,7 +6,7 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "async (params) => {\n  const products = [];\n\n  // .sp_offerVertical.p13n-asin \u2014 sponsored/related carousel items that ARE DOM-accessible.\n  // Note: sims-simsContainer carousels use encrypted server-side lazy loading (not readable from DOM).\n  const spItems = Array.from(document.querySelectorAll('.sp_offerVertical.p13n-asin, .p13n-asin[data-asin]'));\n\n  spItems.forEach(item => {\n    const asin = item.dataset.asin;\n    if (!asin) return;\n\n    // Title: img[alt] is most reliable (textContent picks up CSS style tags)\n    const title = item.querySelector('img')?.getAttribute('alt')\n      || item.querySelector('a.a-link-normal')?.getAttribute('title')\n      || '';\n\n    // Price: first .a-offscreen matching $XX.XX\n    let price = null;\n    for (const el of item.querySelectorAll('.a-price .a-offscreen')) {\n      const t = el.textContent?.trim();\n      if (t && /^\\$[\\d,]+\\.?\\d*$/.test(t)) { price = t; break; }\n    }\n\n    // Rating\n    const ratingText = item.querySelector('.a-icon-alt')?.textContent?.trim();\n    const ratingMatch = ratingText?.match(/^([\\d.]+)/);\n    const rating = ratingMatch ? parseFloat(ratingMatch[1]) : null;\n\n    // Link\n    const href = item.querySelector('a[href*=\"/dp/\"]')?.href || `https://www.amazon.com/dp/${asin}`;\n\n    if (asin && title) {\n      products.push({ asin, title: title.slice(0, 120), price, rating, link: href });\n    }\n  });\n\n  // Deduplicate by ASIN\n  const seen = new Set();\n  const unique = products.filter(p => { if (seen.has(p.asin)) return false; seen.add(p.asin); return true; });\n\n  return { relatedProducts: unique.slice(0, 20), totalRelated: unique.length };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

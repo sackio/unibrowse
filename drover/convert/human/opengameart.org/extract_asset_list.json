@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const maxResults = params.limit || 24;\n  const assets = [];\n  \n  // Find asset containers - OpenGameArt uses different selectors\n  const assetContainers = document.querySelectorAll(\n    '.node-teaser, [class*=\"asset\"], [class*=\"item\"], article[class*=\"result\"]'\n  );\n  \n  assetContainers.forEach((container, idx) => {\n    if (idx >= maxResults) return;\n    \n    // Extract title and URL\n    const titleLink = container.querySelector('h2 a, h3 a, [class*=\"title\"] a, a[class*=\"node-title\"]');\n    if (!titleLink) return;\n    \n    const title = titleLink.textContent.trim();\n    const url = titleLink.href;\n    const assetId = url.split('/').pop();\n    \n    // Extract preview image\n    const imgElement = container.querySelector('img');\n    const previewImage = imgElement ? imgElement.src : null;\n    const imageAlt = imgElement ? imgElement.alt : null;\n    \n    // Extract author\n    const authorElement = container.querySelector('[class*=\"author\"], .submitted-by, [class*=\"creator\"]');\n    const authorText = authorElement ? authorElement.textContent.trim() : 'Unknown';\n    const authorMatch = authorText.match(/by\\s+(.+?)(?:\\s+on|\\s*$|<)/i);\n    const author = authorMatch ? authorMatch[1].trim() : authorText;\n    const authorLink = container.querySelector('[class*=\"author\"] a, .submitted-by a');\n    const authorUrl = authorLink ? authorLink.href : null;\n    \n    // Extract licenses\n    const licenses = [];\n    const licenseElements = container.querySelectorAll('[class*=\"license\"] a, [class*=\"cc-\"] a');\n    licenseElements.forEach(el => {\n      const license = el.textContent.trim();\n      if (license) licenses.push(license);\n    });\n    \n    // Extract tags\n    const tags = [];\n    const tagElements = container.querySelectorAll('[class*=\"tag\"] a, [class*=\"keywords\"] a');\n    tagElements.forEach(el => {\n      const tag = el.textContent.trim();\n      if (tag && !tags.includes(tag)) tags.push(tag);\n    });\n    \n    assets.push({\n      position: idx + 1,\n      id: assetId,\n      title: title,\n      url: url,\n      previewImage: previewImage,\n      imageAlt: imageAlt,\n      author: author,\n      authorUrl: authorUrl,\n      licenses: licenses.length > 0 ? licenses : ['CC-BY or other'],\n      tags: tags\n    });\n  });\n  \n  return {\n    success: true,\n    count: assets.length,\n    totalFound: assetContainers.length,\n    assets: assets,\n    truncated: assetContainers.length > maxResults,\n    message: `Extracted ${assets.length} assets (${assetContainers.length} total found)`\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

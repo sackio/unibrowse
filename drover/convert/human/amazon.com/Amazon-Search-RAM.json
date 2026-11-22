@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const q = encodeURIComponent(params.query);\n  (await __h.nav(`https://www.amazon.com/s?k=${q}&s=price-asc-rank&rh=n%3A172282`));\n  return 'Navigating...';\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

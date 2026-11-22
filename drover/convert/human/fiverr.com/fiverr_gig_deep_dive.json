@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -53,24 +53,32 @@
    "_line": 22
   }
  ],
- "flags": [
-  {
-   "line": 24,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "await ctx.executeMacro(RESET, {});"
-  },
-  {
-   "line": 25,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (EXTRACT) -- read them with sense/eval in the live run",
-   "code": "return await ctx.executeMacro(EXTRACT, {});"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 24,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "await ctx.executeMacro(RESET, {});"
+   },
+   {
+    "line": 25,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (EXTRACT) -- read them with sense/eval in the live run",
+    "code": "return await ctx.executeMacro(EXTRACT, {});"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const gigUrl = params && params.gigUrl;\n  if (!gigUrl) return { error: 'gigUrl required' };\n  const EXTRACT = '57d3cd53-11e9-459a-95b2-c4a38c038052';\n  const RESET = 'c6e8a917-8598-4824-969c-148c35d2fd1b';\n  try {\n    await ctx.navigate(gigUrl);\n    // readiness: wait for the gig h1 (up to ~8s)\n    let ready = false;\n    for (let t = 0; t < 16; t++) {\n      const has = await ctx.evaluate(() => !!document.querySelector('h1'));\n      if (has) { ready = true; break; }\n      await ctx.wait(500);\n    }\n    // CHALLENGE GUARD \u2014 human clears it; we NEVER programmatically solve PX\n    const blocked = await ctx.evaluate(() => !!document.querySelector('#px-captcha') || /human touch|PXCR|press\\s*&\\s*hold/i.test((document.body && document.body.innerText) || ''));\n    if (blocked) return { url: gigUrl, blocked: 'challenge' };\n    if (!ready) return { url: gigUrl, blocked: 'no-content-loaded' };\n    // human-like pacing (gentle good-citizen signals)\n    await ctx.realisticMouseMove(360, 320, { duration: 600 });\n    await ctx.scroll(700); await ctx.wait(400);\n    await ctx.scroll(-200); await ctx.wait(300);\n    // clear overlays, then deep-extract\n    await ctx.executeMacro(RESET, {});\n    return await ctx.executeMacro(EXTRACT, {});\n  } catch (e) {\n    return { url: gigUrl, error: (e && e.message) || String(e) };\n  }\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

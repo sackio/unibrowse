@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "sortBy": {
    "text": "{{sortBy}}"
@@ -20,23 +20,31 @@
    "_line": 46
   }
  ],
- "flags": [
-  {
-   "line": 57,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (targetText) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 57,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (targetText) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { sortBy } = params;\n\n      if (!window.location.href.includes('/sch/')) {\n        return {\n          success: false,\n          error: 'Not on a search results page'\n        };\n      }\n\n      const sortMap = {\n        'bestMatch': 'best match',\n        'price': 'price + shipping: lowest first',\n        'priceDesc': 'price + shipping: highest first',\n        'timeEnding': 'time: ending soonest',\n        'newlyListed': 'time: newly listed'\n      };\n\n      const targetText = sortMap[sortBy];\n      if (!targetText) {\n        return {\n          success: false,\n          error: 'Invalid sort option',\n          validOptions: Object.keys(sortMap)\n        };\n      }\n\n      // Find and click sort button\n      const sortButton = document.querySelector('button[aria-label*=\"Sort\"]') ||\n                        document.querySelector('[class*=\"sort\"] button') ||\n                        Array.from(document.querySelectorAll('button')).find(btn =>\n                          btn.textContent.includes('Sort')\n                        );\n\n      if (!sortButton) {\n        return {\n          success: false,\n          error: 'Sort button not found'\n        };\n      }\n\n      // Click to open dropdown\n      (await __h.click(sortButton, 0));\n\n      // Wait a moment for dropdown to appear\n      __h.timer(async () => {\n        const sortOptions = Array.from(document.querySelectorAll('[role=\"menuitem\"], [role=\"option\"], a, button'));\n        const targetOption = sortOptions.find(opt =>\n          opt.textContent.toLowerCase().includes(targetText.toLowerCase())\n        );\n\n        if (targetOption) {\n          (await __h.click(targetOption, 0));\n        }\n      }, 200);\n\n      return {\n        success: true,\n        sortBy: sortBy,\n        sortText: targetText,\n        message: 'Sort option clicked, page will reload'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

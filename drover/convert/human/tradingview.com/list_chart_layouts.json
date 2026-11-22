@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  return new Promise((resolve) => {\n    const layoutItems = Array.from(document.querySelectorAll('[class*=\"layout\"], [data-testid*=\"layout\"]'));\n    const layouts = layoutItems.map(el => el.textContent.trim()).filter(t => t.length > 0);\n    resolve({ success: true, count: layouts.length, layouts: layouts });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

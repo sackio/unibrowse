@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "backup_file": {
    "text": "{{backup_file}}"
@@ -64,24 +64,32 @@
    "_line": 41
   }
  ],
- "flags": [
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (textarea) {"
-  },
-  {
-   "line": 39,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (importBtn) importBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (textarea) {"
+   },
+   {
+    "line": 39,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (importBtn) importBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { backup_file } = params;\n  return __h.promise(async (resolve) => {\n    // Find settings/import option\n    const settingsBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.getAttribute('aria-label')?.toLowerCase().includes('settings') || el.textContent.toLowerCase().includes('settings'));\n    \n    if (!settingsBtn) return resolve({ success: false, error: 'Settings button not found' });\n    \n    (await __h.click(settingsBtn, 0));\n    \n    __h.timer(async () => {\n      // Find import workspace option\n      const importOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('import') && el.textContent.toLowerCase().includes('workspace'));\n      \n      if (!importOption) return resolve({ success: false, error: 'Import workspace option not found' });\n      \n      (await __h.click(importOption, 0));\n      \n      __h.timer(async () => {\n        // Handle file input\n        const fileInput = document.querySelector('input[type=\"file\"]');\n        if (fileInput) {\n          // In real scenario would need actual file handling\n          return resolve({ success: false, error: 'File upload requires actual file object' });\n        }\n        \n        // Try text/JSON input\n        const textarea = document.querySelector('textarea');\n        if (textarea) {\n          (await __h.set(textarea, \"value\", backup_file, \"=\"));\n          (await __h.dispatch(textarea, 0, new Event('input', { bubbles: true })));\n        }\n        \n        __h.timer(async () => {\n          const importBtn = Array.from(document.querySelectorAll('button'))\n            .find(el => el.textContent.toLowerCase().includes('import'));\n          if (importBtn) (await __h.click(importBtn, 0));\n          \n          setTimeout(() => {\n            resolve({ success: true, message: 'Workspace imported successfully' });\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

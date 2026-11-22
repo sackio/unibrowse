@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "category": {
    "text": "{{category}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 120,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 120,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { category, applyImmediately = true } = params;\n\n      const result = {\n        success: false,\n        action: \"category_filter_applied\",\n        category: category,\n        filterApplied: false,\n        resultsUpdated: false,\n        error: null\n      };\n\n      try {\n        // Find category input/select\n        const categorySelectors = [\n          'input[name=\"category\"]',\n          'input[name=\"categorySearch\"]',\n          '#categorySearch',\n          '#category',\n          'select[name=\"category\"]',\n          'input[type=\"text\"][placeholder*=\"Category\" i]',\n          'input[type=\"text\"][autocomplete]'\n        ];\n\n        let categoryField = null;\n        for (const selector of categorySelectors) {\n          categoryField = document.querySelector(selector);\n          if (categoryField) break;\n        }\n\n        if (!categoryField) {\n          throw new Error('Could not find category filter field');\n        }\n\n        // Handle SELECT dropdown\n        if (categoryField.tagName === 'SELECT') {\n          const options = Array.from(categoryField.options);\n          const match = options.find(opt =>\n            opt.textContent.toLowerCase().includes(category.toLowerCase()) ||\n            opt.value.toLowerCase().includes(category.toLowerCase())\n          );\n\n          if (match) {\n            (await __h.set(categoryField, \"value\", match.value, \"=\"));\n            (await __h.dispatch(categoryField, 0, new Event('change', { bubbles: true })));\n            result.filterApplied = true;\n            result.success = true;\n          } else {\n            throw new Error(`Category '${category}' not found in dropdown`);\n          }\n        }\n        // Handle INPUT with autocomplete\n        else if (categoryField.tagName === 'INPUT') {\n          // Fill field\n          (await __h.set(categoryField, \"value\", category, \"=\"));\n          (await __h.dispatch(categoryField, 0, new Event('input', { bubbles: true })));\n          (await __h.dispatch(categoryField, 0, new Event('focus', { bubbles: true })));\n\n          // Wait for autocomplete dropdown\n          __h.timer(async () => {\n            const suggestionSelectors = [\n              '.autocomplete-suggestion',\n              '.suggestion-item',\n              '.dropdown-item',\n              '[role=\"option\"]',\n              '.ui-menu-item'\n            ];\n\n            let suggestions = [];\n            for (const selector of suggestionSelectors) {\n              suggestions = Array.from(document.querySelectorAll(selector));\n              if (suggestions.length > 0) break;\n            }\n\n            // Find matching suggestion\n            const match = suggestions.find(s =>\n              s.textContent.toLowerCase().includes(category.toLowerCase())\n            );\n\n            if (match) {\n              (await __h.click(match, 0));\n              result.filterApplied = true;\n              result.success = true;\n            } else if (!applyImmediately) {\n              // Field filled but no selection made\n              result.success = true;\n              result.filterApplied = false;\n            } else {\n              // Trigger form submit or filter button\n              (await __h.dispatch(categoryField, 0, new Event('change', { bubbles: true })));\n              (await __h.dispatch(categoryField, 0, new Event('blur', { bubbles: true })));\n\n              // Look for apply/filter button\n              const filterBtnSelectors = [\n                'button[type=\"submit\"]',\n                'button.apply-filter',\n                'button.filter-btn',\n                'input[type=\"submit\"]'\n              ];\n\n              let filterBtn = null;\n              for (const selector of filterBtnSelectors) {\n                filterBtn = document.querySelector(selector);\n                if (filterBtn) {\n                  (await __h.click(filterBtn, 0));\n                  result.filterApplied = true;\n                  break;\n                }\n              }\n\n              result.success = true;\n            }\n          }, 500);\n        }\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

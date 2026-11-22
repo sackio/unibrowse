@@ -6,7 +6,7 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "timeout_ms": {
@@ -25,9 +25,34 @@
  ],
  "flags": [
   {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
+   "line": 10,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
+  },
+  {
+   "line": 11,
+   "kind": "needs-page-world",
+   "note": "hooks XMLHttpRequest.prototype.open: the page's own calls cannot be seen from the isolated world"
+  },
+  {
+   "line": 12,
+   "kind": "needs-page-world",
+   "note": "hooks XMLHttpRequest.prototype.setRequestHeader: the page's own calls cannot be seen from the isolated world"
+  },
+  {
+   "line": 33,
+   "kind": "needs-page-world",
+   "note": "hooks window.fetch: the page's own calls cannot be seen from the isolated world"
+  },
+  {
+   "line": 54,
+   "kind": "needs-page-world",
+   "note": "hooks XMLHttpRequest.prototype.open: the page's own calls cannot be seen from the isolated world"
+  },
+  {
+   "line": 58,
+   "kind": "needs-page-world",
+   "note": "hooks XMLHttpRequest.prototype.setRequestHeader: the page's own calls cannot be seen from the isolated world"
   }
  ],
  "stats": {
@@ -35,5 +60,19 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const timeout = params.timeout_ms || 22000;\n  const minSecondsRemaining = params.min_seconds_remaining ?? 120;\n  return __h.promise(async (resolve, reject) => {\n    let done = false;\n    const orig_fetch = window.fetch;\n    const orig_open = XMLHttpRequest.prototype.open;\n    const orig_set = XMLHttpRequest.prototype.setRequestHeader;\n    const restore = () => {\n      window.fetch = orig_fetch;\n      XMLHttpRequest.prototype.open = orig_open;\n      XMLHttpRequest.prototype.setRequestHeader = orig_set;\n    };\n    const decodeClaims = (tok) => {\n      try {\n        const payload = tok.split('.')[1];\n        const pad = '='.repeat((4 - payload.length % 4) % 4);\n        return JSON.parse(atob(payload.replace(/-/g,'+').replace(/_/g,'/') + pad));\n      } catch (e) { return null; }\n    };\n    const consider = (tok, src) => {\n      if (done) return;\n      const claims = decodeClaims(tok);\n      const remaining = claims ? claims.exp - Math.floor(Date.now()/1000) : -1;\n      // Skip stale captures \u2014 the SPA may try a cached/expired token first; we want the renewed one.\n      if (!claims || remaining < minSecondsRemaining) return;\n      done = true;\n      restore();\n      resolve({access_token: tok, source: src, iat: claims.iat, exp: claims.exp, seconds_to_exp: remaining, scope: claims.scope});\n    };\n    const isEcobeeApi = (u) => typeof u === 'string' && (u.indexOf('api.ecobee.com') !== -1 || u.indexOf('beehive.ecobee.com') !== -1);\n\n    window.fetch = function(url, opts) {\n      try {\n        const u = typeof url === 'string' ? url : (url && url.url);\n        if (u && isEcobeeApi(u)) {\n          let auth = null;\n          if (opts && opts.headers) {\n            const h = opts.headers;\n            auth = (h.Authorization || h.authorization);\n            if (!auth && typeof h.get === 'function') auth = h.get('authorization');\n          }\n          if (!auth && url && url.headers && typeof url.headers.get === 'function') {\n            auth = url.headers.get('authorization');\n          }\n          if (auth && typeof auth === 'string' && auth.toLowerCase().indexOf('bearer ') === 0) {\n            consider(auth.slice(7), 'fetch');\n          }\n        }\n      } catch (e) {}\n      return orig_fetch.apply(this, arguments);\n    };\n\n    XMLHttpRequest.prototype.open = function(method, url) {\n      this._ecobeeUrl = url;\n      return orig_open.apply(this, arguments);\n    };\n    XMLHttpRequest.prototype.setRequestHeader = function(name, value) {\n      try {\n        if (this._ecobeeUrl && isEcobeeApi(this._ecobeeUrl) && name && name.toLowerCase() === 'authorization' && typeof value === 'string' && value.toLowerCase().indexOf('bearer ') === 0) {\n          consider(value.slice(7), 'xhr');\n        }\n      } catch (e) {}\n      return orig_set.apply(this, arguments);\n    };\n\n    // Active trigger: hash-bounce to force SPA re-fetch, plus a synthetic visibilitychange.\n    try {\n      const original = location.hash || '#/devices';\n      const stamp = Date.now();\n      let kick;\n      if (original.indexOf('/devices/thermostats/') !== -1) {\n        kick = '#/devices?_=' + stamp;\n      } else {\n        kick = (original.split('?')[0]) + (original.indexOf('?') === -1 ? '?' : '&') + '_=' + stamp;\n      }\n      if (kick === original) kick = '#/devices?_=' + stamp;\n      location.hash = kick;\n      setTimeout(() => { try { history.replaceState(null, '', original); } catch (e) {} }, 50);\n      try {\n        Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'visible'});\n        (await __h.dispatch(document, 0, new Event('visibilitychange')));\n      } catch (e) {}\n    } catch (e) {}\n\n    setTimeout(() => {\n      if (!done) {\n        restore();\n        reject(new Error('ecobee_get_jwt: timeout waiting for fresh SPA API call'));\n      }\n    }, timeout);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

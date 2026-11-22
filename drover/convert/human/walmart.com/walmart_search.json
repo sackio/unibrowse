@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -32,24 +32,32 @@
    "_line": 22
   }
  ],
- "flags": [
-  {
-   "line": 10,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeIndex < params.query.length) {"
-  },
-  {
-   "line": 14,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeIndex < params.query.length) {"
+   },
+   {
+    "line": 14,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const searchBox = document.querySelector(\"input[placeholder*='Search'], input[aria-label*='search'], input[type='text'][aria-label*='Search']\");\n  if (!searchBox) return { success: false, message: \"Search box not found\" };\n  \n  (await __h.focus(searchBox, 0, \"focus\"));\n  (await __h.set(searchBox, \"value\", \"\", \"=\"));\n  \n  let typeIndex = 0;\n  const typeInterval = __h.interval(async () => {\n    if (typeIndex < params.query.length) {\n      (await __h.set(searchBox, \"value\", params.query[typeIndex], \"+=\"));\n      (await __h.dispatch(searchBox, 0, new Event('input', { bubbles: true })));\n      typeIndex++;\n    } else {\n      __h.clear(typeInterval);\n      __h.timer(async () => {\n        (await __h.click(searchBox.parentElement.querySelector(\"button[aria-label*='search']\"), 1)) || (await __h.click(searchBox.parentElement.querySelector(\"button[type='submit']\"), 1)) || (await __h.submit(searchBox.form, 1)) || (await __h.dispatch(searchBox, 0, new KeyboardEvent('keydown', { key: 'Enter' })));\n      }, 100);\n    }\n  }, Math.random() * 100 + 50);\n  \n  return { success: true, action: \"walmart_search\", query: params.query, message: `Searching for '${params.query}' on Walmart`, note: \"Page navigation occurs - extract products after search completes\" };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

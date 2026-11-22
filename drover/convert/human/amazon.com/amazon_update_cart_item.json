@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "asin": {
    "text": "{{asin}}"
@@ -25,42 +25,50 @@
    "_line": 19
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "const readQty = () => { const i = row.querySelector('.sc-quantity-stepper input, .a-stepper input'); if (i && i.value) return parseInt(i.value, 10); const m = ("
-  },
-  {
-   "line": 15,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (asin, before) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, action: 'delete', asin, before, after: 0, note: 'deletion is async; re-read cart to confirm' };"
-  },
-  {
-   "line": 18,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (cur < target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-increment]'); if (!b) break; b.click(); cur++; clicks++; }"
-  },
-  {
-   "line": 19,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (cur > target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-decrement]'); if (!b) break; b.click(); cur--; clicks++; }"
-  },
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (asin, before, target, clicks) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, action: 'set-quantity', asin, before, target, clicksIssued: clicks, note: 'stepper updates are async; re-read cart to confirm final quantity'"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "const readQty = () => { const i = row.querySelector('.sc-quantity-stepper input, .a-stepper input'); if (i && i.value) return parseInt(i.value, 10); const m = ("
+   },
+   {
+    "line": 15,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (asin, before) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, action: 'delete', asin, before, after: 0, note: 'deletion is async; re-read cart to confirm' };"
+   },
+   {
+    "line": 18,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "while (cur < target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-increment]'); if (!b) break; b.click(); cur++; clicks++; }"
+   },
+   {
+    "line": 19,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "while (cur > target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-decrement]'); if (!b) break; b.click(); cur--; clicks++; }"
+   },
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (asin, before, target, clicks) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, action: 'set-quantity', asin, before, target, clicksIssued: clicks, note: 'stepper updates are async; re-read cart to confirm final quantity'"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const asin = params.asin;\n  const target = parseInt(params.quantity, 10);\n  if (!asin) return { ok: false, error: 'asin required' };\n  if (isNaN(target) || target < 0) return { ok: false, error: 'quantity must be a non-negative integer' };\n  const row = Array.from(document.querySelectorAll('#sc-active-cart .sc-list-item[data-asin]')).find(el => el.getAttribute('data-asin') === asin)\n    || Array.from(document.querySelectorAll('.sc-list-item[data-asin]')).find(el => el.getAttribute('data-asin') === asin);\n  if (!row) return { ok: false, error: 'ASIN not found in active cart', asin };\n  const readQty = () => { const i = row.querySelector('.sc-quantity-stepper input, .a-stepper input'); if (i && i.value) return parseInt(i.value, 10); const m = (row.textContent || '').match(/Quantity is (\\d+)/i); return m ? parseInt(m[1], 10) : 1; };\n  const before = readQty();\n  if (target === 0) {\n    const del = row.querySelector('input[data-action=delete-active]') || row.querySelector('[data-action=delete-active] input') || row.querySelector('[data-action=delete] input') || row.querySelector('[data-action=delete-active]');\n    if (!del) return { ok: false, error: 'delete control not found', asin };\n    (await __h.click(del, 0));\n    return { ok: true, action: 'delete', asin, before, after: 0, note: 'deletion is async; re-read cart to confirm' };\n  }\n  let cur = before, clicks = 0;\n  while (cur < target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-increment]'); if (!b) break; (await __h.click(b, 0)); cur++; clicks++; }\n  while (cur > target && clicks < 40) { const b = row.querySelector('button[data-action=a-stepper-decrement]'); if (!b) break; (await __h.click(b, 0)); cur--; clicks++; }\n  return { ok: true, action: 'set-quantity', asin, before, target, clicksIssued: clicks, note: 'stepper updates are async; re-read cart to confirm final quantity' };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

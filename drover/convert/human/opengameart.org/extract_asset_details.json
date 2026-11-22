@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  // Extract title\n  const titleElement = document.querySelector('h1, [class*=\"page-title\"], [class*=\"title\"]');\n  const title = titleElement ? titleElement.textContent.trim() : 'Unknown';\n  \n  // Extract author\n  const authorElement = document.querySelector('[class*=\"author\"], .submitted-by, [rel=\"author\"]');\n  const authorText = authorElement ? authorElement.textContent.trim() : 'Unknown';\n  const authorLink = document.querySelector('[class*=\"author\"] a, .submitted-by a, [rel=\"author\"] a');\n  const authorUrl = authorLink ? authorLink.href : null;\n  const author = authorLink ? authorLink.textContent.trim() : authorText;\n  \n  // Extract description\n  const descriptionElement = document.querySelector('[class*=\"description\"], [class*=\"content\"] p, .field-body');\n  const description = descriptionElement ? descriptionElement.textContent.trim() : '';\n  \n  // Extract licenses\n  const licenses = [];\n  const licenseElements = document.querySelectorAll('[class*=\"license\"] a, [class*=\"cc-\"] a, a[href*=\"creativecommons\"]');\n  licenseElements.forEach(el => {\n    const license = el.textContent.trim();\n    if (license && !licenses.includes(license)) licenses.push(license);\n  });\n  \n  // Extract tags\n  const tags = [];\n  const tagElements = document.querySelectorAll('[class*=\"tag\"] a, [class*=\"keywords\"] a, a[rel=\"tag\"]');\n  tagElements.forEach(el => {\n    const tag = el.textContent.trim();\n    if (tag && !tags.includes(tag)) tags.push(tag);\n  });\n  \n  // Extract art type\n  const artTypeElement = document.querySelector('[class*=\"type\"], [class*=\"art-type\"]');\n  const artType = artTypeElement ? artTypeElement.textContent.trim() : 'Unknown';\n  \n  // Extract files\n  const files = [];\n  const fileElements = document.querySelectorAll('[class*=\"download\"] a, [class*=\"file\"] a, a[href*=\"download\"]');\n  fileElements.forEach(el => {\n    const fileName = el.textContent.trim();\n    const fileUrl = el.href;\n    if (fileName && fileUrl) {\n      // Try to extract file size if available\n      const sizeText = el.parentElement ? el.parentElement.textContent : '';\n      const sizeMatch = sizeText.match(/(\\d+(?:\\.\\d+)?)\\s*(KB|MB|GB)/i);\n      const fileSize = sizeMatch ? sizeMatch[0] : null;\n      \n      files.push({\n        name: fileName,\n        url: fileUrl,\n        size: fileSize\n      });\n    }\n  });\n  \n  // Extract preview images\n  const previewImages = [];\n  const imgElements = document.querySelectorAll('[class*=\"preview\"] img, [class*=\"image\"] img, main img');\n  imgElements.forEach(img => {\n    const src = img.src;\n    const alt = img.alt;\n    if (src && !previewImages.find(p => p.url === src)) {\n      previewImages.push({\n        url: src,\n        alt: alt || 'Preview image'\n      });\n    }\n  });\n  \n  // Extract favorites count\n  const favoritesElement = document.querySelector('[class*=\"favorite\"] span, [class*=\"like\"] span');\n  const favorites = favoritesElement ? parseInt(favoritesElement.textContent) || 0 : 0;\n  \n  // Extract downloads count\n  const downloadsElement = document.querySelector('[class*=\"download\"] span, [class*=\"downloaded\"]');\n  const downloads = downloadsElement ? parseInt(downloadsElement.textContent) || 0 : 0;\n  \n  // Extract submission date\n  const dateElement = document.querySelector('time, [class*=\"date\"], [class*=\"submitted\"]');\n  const submittedDate = dateElement ? dateElement.getAttribute('datetime') || dateElement.textContent.trim() : 'Unknown';\n  \n  // Get current URL\n  const url = window.location.href;\n  \n  return {\n    success: true,\n    title: title,\n    author: author,\n    authorUrl: authorUrl,\n    description: description,\n    licenses: licenses.length > 0 ? licenses : ['CC-BY or other'],\n    tags: tags,\n    artType: artType,\n    files: files,\n    previewImages: previewImages,\n    favorites: favorites,\n    downloads: downloads,\n    submittedDate: submittedDate,\n    url: url,\n    message: `Extracted asset details: ${title} with ${files.length} files and ${previewImages.length} preview images`\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

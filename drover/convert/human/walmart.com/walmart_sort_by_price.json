@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "sortOrder": {
@@ -29,5 +29,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const sortOrder = params.sortOrder || \"low-to-high\";\n  const includeShipping = params.includeShipping !== false;\n  const maxResults = params.maxResults || 50;\n  \n  const products = [];\n  const productElements = document.querySelectorAll(\"[data-item-id], [data-automation-id*='product'], div[class*='SearchResult']\");\n  \n  productElements.forEach((el, idx) => {\n    if (idx >= maxResults) return;\n    \n    const title = el.querySelector(\"h1, h2, [role='heading']\")?.innerText || el.querySelector(\"span[class*='title']\")?.innerText || \"\";\n    const price = el.querySelector(\"[data-automation-id*='price'], [class*='price']\")?.innerText || \"\";\n    const priceMatch = price.match(/\\$?([\\d.]+)/);\n    const currentPrice = priceMatch ? parseFloat(priceMatch[1]) : null;\n    const rating = parseFloat(el.querySelector(\"[class*='rating']\")?.innerText?.match(/[\\d.]+/)?.[0]) || 0;\n    const freeShipping = el.innerText.includes(\"Free shipping\") || el.innerText.includes(\"free shipping\");\n    const shipping = freeShipping ? 0 : 0;\n    const total = currentPrice !== null ? (currentPrice + (includeShipping ? shipping : 0)) : currentPrice;\n    const itemId = el.getAttribute('data-item-id') || el.getAttribute('data-automation-id') || `item_${idx}`;\n    const imageUrl = el.querySelector(\"img\")?.src || \"\";\n    \n    if (currentPrice !== null && title) {\n      products.push({\n        position: idx + 1,\n        itemId,\n        title,\n        price: {\n          current: currentPrice,\n          shipping: shipping,\n          total: total,\n          freeShipping: freeShipping,\n          display: price\n        },\n        rating,\n        shipping: freeShipping ? \"Free\" : `$${shipping}`,\n        imageUrl\n      });\n    }\n  });\n  \n  products.sort((a, b) => {\n    const comparison = sortOrder === \"low-to-high\" ? (a.price.total - b.price.total) : (b.price.total - a.price.total);\n    return comparison;\n  });\n  \n  const productsWithKnownPrice = products.length;\n  \n  return { success: true, action: \"walmart_sort_by_price\", sortOrder, count: products.length, totalProductsFound: productElements.length, productsWithKnownPrice, products, note: \"Client-side sorting based on currently loaded products (extract all first for best results)\" };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "batchSize": {
@@ -18,14 +18,7 @@
   {
    "line": 5,
    "kind": "write-storage",
-   "note": "storage written by script -- no human equivalent",
-   "code": "localStorage.setItem('ytUploadQueue', JSON.stringify(queue));"
-  },
-  {
-   "line": 6,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (removed, queue) -- read them with sense/eval in the live run",
-   "code": "return {"
+   "note": "page storage written by script"
   }
  ],
  "stats": {
@@ -33,5 +26,26 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 5,
+    "kind": "write-storage",
+    "note": "storage written by script -- no human equivalent",
+    "code": "localStorage.setItem('ytUploadQueue', JSON.stringify(queue));"
+   },
+   {
+    "line": 6,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (removed, queue) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const batchSize = params?.batchSize || parseInt(localStorage.getItem('ytUploadBatchSize') || '5');\n  const queue = JSON.parse(localStorage.getItem('ytUploadQueue') || '[]');\n  const removed = queue.splice(0, batchSize);\n  localStorage.setItem('ytUploadQueue', JSON.stringify(queue));\n  return {\n    removed: removed.map(p => p.split('/').pop()),\n    queueRemaining: queue.length,\n    message: `Removed ${removed.length} from queue. ${queue.length} remaining.`\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

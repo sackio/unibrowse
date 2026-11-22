@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "template_name": {
    "text": "{{template_name}}"
@@ -68,36 +68,44 @@
    "_line": 31
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (menuBtn) menuBtn.click();"
-  },
-  {
-   "line": 21,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) {"
-  },
-  {
-   "line": 29,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) saveBtn.click();"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (templateOption) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (menuBtn) menuBtn.click();"
+   },
+   {
+    "line": 21,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) {"
+   },
+   {
+    "line": 29,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) saveBtn.click();"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (templateOption) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { template_name, alert_config } = params;\n  return __h.promise(async (resolve) => {\n    // Find save as template option\n    const menuBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.getAttribute('aria-label')?.includes('menu') || el.textContent.toLowerCase().includes('\u22ee'));\n    \n    if (menuBtn) (await __h.click(menuBtn, 0));\n    \n    __h.timer(async () => {\n      const templateOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('template') && el.textContent.toLowerCase().includes('save'));\n      \n      if (templateOption) {\n        (await __h.click(templateOption, 0));\n        \n        __h.timer(async () => {\n          // Fill template name\n          const input = Array.from(document.querySelectorAll('input'))\n            .find(el => el.placeholder?.toLowerCase().includes('name'));\n          if (input) {\n            (await __h.set(input, \"value\", template_name, \"=\"));\n            (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n          }\n          \n          __h.timer(async () => {\n            const saveBtn = Array.from(document.querySelectorAll('button'))\n              .find(el => el.textContent.toLowerCase().includes('save'));\n            if (saveBtn) (await __h.click(saveBtn, 0));\n            \n            setTimeout(() => {\n              resolve({ success: true, template_name, saved: true });\n            }, 300);\n          }, 300);\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

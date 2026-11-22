@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -28,5 +28,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const setVal = async (id, v) => {\n    const e = document.getElementById(id);\n    if (!e) return false;\n    const s = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;\n    (await __h.call(s, e, String(v)));\n    (await __h.dispatch(e, 0, new Event('input', {bubbles: true})));\n    (await __h.dispatch(e, 0, new Event('change', {bubbles: true})));\n    return true;\n  };\n  // The welcome pop-up intercepts the first interaction on a fresh session.\n  for (const b of document.querySelectorAll('input[type=button],input[type=submit],button,a')) {\n    const t = (b.value || b.textContent || '').trim();\n    if (/^(ok|close|continue|do not display)/i.test(t)) { try { (await __h.click(b, 0)); } catch (e) {} }\n  }\n  const okBook = (await setVal('SearchFormEx1_ACSTextBox_Book', params.book));\n  const okPage = (await setVal('SearchFormEx1_ACSTextBox_PageNumber', String(params.page).replace(/^0+/, '')));\n  if (!okBook || !okPage) {\n    return {error: 'book/page fields not present \u2014 is Book Search selected?'};\n  }\n  const btn = document.getElementById('SearchFormEx1_btnSearch');\n  if (!btn) return {error: 'search button not found'};\n  (await __h.click(btn, 0));\n  // ASP.NET postback: caller must re-read after the update panel settles.\n  return {submitted: true, book: params.book, page: params.page,\n          readResultsFrom: '[id^=DocList1_GridView_Document] and #SearchInfo1_ACSLabelParam_SearchResultCount'};\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

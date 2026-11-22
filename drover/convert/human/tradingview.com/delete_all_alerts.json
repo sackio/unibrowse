@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -33,18 +33,26 @@
    "_line": 17
   }
  ],
- "flags": [
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Find clear all button\n    const clearBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('clear') && el.textContent.toLowerCase().includes('all'));\n    \n    if (!clearBtn) return resolve({ success: false, error: 'Clear all button not found' });\n    \n    (await __h.click(clearBtn, 0));\n    \n    __h.timer(async () => {\n      // Confirm if prompted\n      const confirmBtn = Array.from(document.querySelectorAll('button'))\n        .find(el => el.textContent.toLowerCase().includes('delete') || el.textContent.toLowerCase().includes('yes') || el.textContent.toLowerCase().includes('confirm'));\n      if (confirmBtn) (await __h.click(confirmBtn, 0));\n      \n      setTimeout(() => {\n        resolve({ success: true, message: 'All alerts cleared' });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

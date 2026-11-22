@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "template_name": {
    "text": "{{template_name}}"
@@ -67,42 +67,50 @@
    "_line": 34
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (templatesBtn) templatesBtn.click();"
-  },
-  {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (symbolInput) {"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (symbol) {"
-  },
-  {
-   "line": 32,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (applyBtn) applyBtn.click();"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (template) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (templatesBtn) templatesBtn.click();"
+   },
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (symbolInput) {"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (symbol) {"
+   },
+   {
+    "line": 32,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (applyBtn) applyBtn.click();"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (template) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { template_name, symbol } = params;\n  return __h.promise(async (resolve) => {\n    // Find templates section\n    const templatesBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('template'));\n    \n    if (templatesBtn) (await __h.click(templatesBtn, 0));\n    \n    __h.timer(async () => {\n      // Find specific template\n      const template = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"], div[class*=\"template\"]'))\n        .find(el => el.textContent.includes(template_name));\n      \n      if (template) {\n        (await __h.click(template, 0));\n        \n        __h.timer(async () => {\n          // If symbol needed, fill it\n          if (symbol) {\n            const symbolInput = Array.from(document.querySelectorAll('input'))\n              .find(el => el.placeholder?.toLowerCase().includes('symbol'));\n            if (symbolInput) {\n              (await __h.set(symbolInput, \"value\", symbol, \"=\"));\n              (await __h.dispatch(symbolInput, 0, new Event('input', { bubbles: true })));\n            }\n          }\n          \n          __h.timer(async () => {\n            const applyBtn = Array.from(document.querySelectorAll('button'))\n              .find(el => el.textContent.toLowerCase().includes('apply') || el.textContent.toLowerCase().includes('create'));\n            if (applyBtn) (await __h.click(applyBtn, 0));\n            \n            setTimeout(() => {\n              resolve({ success: true, template_name, applied: true });\n            }, 300);\n          }, 300);\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "start_date": {
    "text": "{{start_date}}"
@@ -74,48 +74,56 @@
    "_line": 40
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterBtn) filterBtn.click();"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (startInput) {"
-  },
-  {
-   "line": 24,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (endInput) {"
-  },
-  {
-   "line": 20,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (end_date) {"
-  },
-  {
-   "line": 34,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (applyBtn) applyBtn.click();"
-  },
-  {
-   "line": 37,
-   "kind": "loop",
-   "note": "map over \"[role=\"row\"], li, div[class*=\"earnings\"]\": converted for ONE element",
-   "code": "const results = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"earnings\"]'))"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterBtn) filterBtn.click();"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (startInput) {"
+   },
+   {
+    "line": 24,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (endInput) {"
+   },
+   {
+    "line": 20,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (end_date) {"
+   },
+   {
+    "line": 34,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (applyBtn) applyBtn.click();"
+   },
+   {
+    "line": 37,
+    "kind": "loop",
+    "note": "map over \"[role=\"row\"], li, div[class*=\"earnings\"]\": converted for ONE element",
+    "code": "const results = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"earnings\"]'))"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { start_date, end_date } = params;\n  return __h.promise(async (resolve) => {\n    // Find date filter\n    const filterBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('filter'));\n    \n    if (filterBtn) (await __h.click(filterBtn, 0));\n    \n    __h.timer(async () => {\n      // Fill start date\n      const startInput = Array.from(document.querySelectorAll('input[type=\"date\"]'))\n        .find(el => el.placeholder?.toLowerCase().includes('from') || el.placeholder?.toLowerCase().includes('start'));\n      if (startInput) {\n        (await __h.set(startInput, \"value\", start_date, \"=\"));\n        (await __h.dispatch(startInput, 0, new Event('input', { bubbles: true })));\n      }\n      \n      __h.timer(async () => {\n        if (end_date) {\n          // Fill end date\n          const endInput = Array.from(document.querySelectorAll('input[type=\"date\"]'))\n            .find(el => el.placeholder?.toLowerCase().includes('to') || el.placeholder?.toLowerCase().includes('end'));\n          if (endInput) {\n            (await __h.set(endInput, \"value\", end_date, \"=\"));\n            (await __h.dispatch(endInput, 0, new Event('input', { bubbles: true })));\n          }\n        }\n        \n        __h.timer(async () => {\n          // Apply filter\n          const applyBtn = Array.from(document.querySelectorAll('button'))\n            .find(el => el.textContent.toLowerCase().includes('apply') || el.textContent.toLowerCase().includes('filter'));\n          if (applyBtn) (await __h.click(applyBtn, 0));\n          \n          // Get filtered results\n          const results = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"earnings\"]'))\n            .map(el => ({ symbol: el.textContent.match(/[A-Z]{1,5}/) ? el.textContent.match(/[A-Z]{1,5}/)[0] : 'Unknown' }));\n          \n          setTimeout(() => {\n            resolve({ success: true, filtered: true, results_count: results.length, results });\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  function getAuthHeaders() {\n    const idEntry = document.cookie.split('; ').find(c => c.split('=')[0].endsWith('.idToken'));\n    const idToken = idEntry?.split('=').slice(1).join('=');\n    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };\n    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;\n    return headers;\n  }\n\n  const resp = await __h.fetch('https://app.alpaca.markets/internal/paper_accounts', {\n    credentials: 'include',\n    headers: getAuthHeaders(),\n  });\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);\n  return await resp.json();\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

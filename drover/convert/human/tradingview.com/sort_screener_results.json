@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "column": {
    "text": "{{column}}"
@@ -23,17 +23,25 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { column, ascending = true } = params;\n  return __h.promise(async (resolve) => {\n    const headers = Array.from(document.querySelectorAll('[role=\"columnheader\"]'));\n    const targetHeader = headers.find(el => el.textContent.toLowerCase().includes(column.toLowerCase()));\n    if (!targetHeader) return resolve({ success: false, error: 'Column header not found' });\n    (await __h.click(targetHeader, 0));\n    __h.timer(async () => {\n      if (!ascending) (await __h.click(targetHeader, 0));\n      setTimeout(() => resolve({ success: true, column: column, ascending: ascending, sorted: true }), 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

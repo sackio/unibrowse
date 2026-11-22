@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "rate": {
    "text": "{{rate}}"
@@ -62,66 +62,74 @@
    "_line": 63
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "loop",
-   "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
-   "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
-  },
-  {
-   "line": 45,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (rateInput) {"
-  },
-  {
-   "line": 43,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (params.rate) {"
-  },
-  {
-   "line": 55,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "contractSelect.value = params.contractTerms === 'fixed' ? 'fixed' : 'hourly';"
-  },
-  {
-   "line": 54,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (contractSelect) {"
-  },
-  {
-   "line": 52,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (params.contractTerms) {"
-  },
-  {
-   "line": 63,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (hireBtn) {"
-  },
-  {
-   "line": 69,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "loop",
+    "note": "forEach over \"[class*=\"applicant\"], [class*=\"proposal\"], tr\": converted for ONE element",
+    "code": "Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {"
+   },
+   {
+    "line": 45,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (rateInput) {"
+   },
+   {
+    "line": 43,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (params.rate) {"
+   },
+   {
+    "line": 55,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "contractSelect.value = params.contractTerms === 'fixed' ? 'fixed' : 'hourly';"
+   },
+   {
+    "line": 54,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (contractSelect) {"
+   },
+   {
+    "line": 52,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (params.contractTerms) {"
+   },
+   {
+    "line": 63,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (hireBtn) {"
+   },
+   {
+    "line": 69,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (timestamp) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const timestamp = new Date().toISOString();\n  \n  // Find hire/invite button for the applicant\n  const hireButtons = document.querySelectorAll('[aria-label*=\"Hire\"], [aria-label*=\"Invite\"], button:contains(\"Hire\"), button:contains(\"Invite\"), [data-qa*=\"hire\"]');\n  let applicantRow = null;\n  \n  // Find applicant row by name\n  Array.from(document.querySelectorAll('[class*=\"applicant\"], [class*=\"proposal\"], tr')).forEach(row => {\n    if (row.textContent.includes(params.applicantName)) {\n      applicantRow = row;\n    }\n  });\n  \n  if (!applicantRow && hireButtons.length === 0) {\n    return {\n      success: false,\n      action: \"error\",\n      message: \"Applicant not found or hire button not visible\"\n    };\n  }\n  \n  // Schedule hiring asynchronously\n  __h.timer(async () => {\n    let hireBtn = null;\n    \n    // Try to find hire button in the applicant row\n    if (applicantRow) {\n      hireBtn = applicantRow.querySelector('[aria-label*=\"Hire\"], [aria-label*=\"Invite\"]');\n    }\n    \n    // Fall back to first available hire button\n    if (!hireBtn && hireButtons.length > 0) {\n      hireBtn = hireButtons[0];\n    }\n    \n    if (hireBtn) {\n      (await __h.click(hireBtn, 0));\n      \n      // Fill in contract details in the modal\n      __h.timer(async () => {\n        // Set rate if provided\n        if (params.rate) {\n          const rateInput = document.querySelector('input[placeholder*=\"rate\"], input[aria-label*=\"rate\"], input[placeholder*=\"$\"]');\n          if (rateInput) {\n            (await __h.set(rateInput, \"value\", params.rate, \"=\"));\n            (await __h.dispatch(rateInput, 0, new Event('input', { bubbles: true })));\n          }\n        }\n        \n        // Set contract type if provided\n        if (params.contractTerms) {\n          const contractSelect = document.querySelector('select, [role=\"combobox\"]');\n          if (contractSelect) {\n            (await __h.set(contractSelect, \"value\", params.contractTerms === 'fixed' ? 'fixed' : 'hourly', \"=\"));\n            (await __h.dispatch(contractSelect, 0, new Event('change', { bubbles: true })));\n          }\n        }\n        \n        // Send hire offer\n        __h.timer(async () => {\n          const confirmBtn = document.querySelector('[aria-label*=\"Send\"], [aria-label*=\"Confirm\"], button:contains(\"Send\"), button:contains(\"Offer\")');\n          if (confirmBtn) (await __h.click(confirmBtn, 0));\n        }, 300);\n      }, 400);\n    }\n  }, 300);\n  \n  return {\n    success: true,\n    action: \"hire_applicant\",\n    applicantName: params.applicantName,\n    rate: params.rate || \"Applicant's proposed rate\",\n    contractType: params.contractTerms || \"hourly\",\n    timestamp: timestamp,\n    message: \"Job invitation scheduled\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

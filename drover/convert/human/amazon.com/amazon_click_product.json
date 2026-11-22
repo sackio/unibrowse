@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -21,18 +21,26 @@
    "_line": 12
   }
  ],
- "flags": [
-  {
-   "line": 14,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (url, title) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, productUrl: url, productTitle: title };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 14,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (url, title) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, productUrl: url, productTitle: title };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const products = Array.from(document.querySelectorAll(\"div[data-component-type='s-search-result']\"));\n      if (!products[params.index - 1]) return { clicked: false, message: \"Product not found at index\" };\n      \n      const product = products[params.index - 1];\n      const link = product.querySelector(\"h2 a\");\n      if (!link) return { clicked: false, message: \"Product link not found\" };\n      \n      const title = product.querySelector(\"h2\")?.innerText || \"Unknown\";\n      const url = link.href;\n      \n      __h.timer(async () => (await __h.click(link, 0)), 300);\n      \n      return { clicked: true, productUrl: url, productTitle: title };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

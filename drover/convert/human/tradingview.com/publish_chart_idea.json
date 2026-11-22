@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "title": {
    "text": "{{title}}"
@@ -91,42 +91,50 @@
    "_line": 55
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (titleInput) {"
-  },
-  {
-   "line": 35,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (tagsInput) {"
-  },
-  {
-   "line": 32,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (tags) {"
-  },
-  {
-   "line": 45,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (privacyToggle && privacyToggle.checked !== is_public) {"
-  },
-  {
-   "line": 53,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 5,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (titleInput) {"
+   },
+   {
+    "line": 35,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (tagsInput) {"
+   },
+   {
+    "line": 32,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (tags) {"
+   },
+   {
+    "line": 45,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (privacyToggle && privacyToggle.checked !== is_public) {"
+   },
+   {
+    "line": 53,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { title, description, tags, is_public = true } = params;\n  return __h.promise(async (resolve) => {\n    // Find publish button\n    const publishBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('publish') || el.getAttribute('aria-label')?.includes('publish'));\n    \n    if (!publishBtn) return resolve({ success: false, error: 'Publish button not found' });\n    \n    (await __h.click(publishBtn, 0));\n    \n    __h.timer(async () => {\n      // Fill title\n      const titleInput = Array.from(document.querySelectorAll('input'))\n        .find(el => el.placeholder?.toLowerCase().includes('title'));\n      if (titleInput) {\n        (await __h.set(titleInput, \"value\", title, \"=\"));\n        (await __h.dispatch(titleInput, 0, new Event('input', { bubbles: true })));\n      }\n      \n      __h.timer(async () => {\n        // Fill description\n        const descInput = document.querySelector('textarea') || \n          Array.from(document.querySelectorAll('div[contenteditable=\"true\"]'))[0];\n        if (descInput) {\n          (await __h.set(descInput, \"textContent\", description, \"=\"));\n          (await __h.dispatch(descInput, 0, new Event('input', { bubbles: true })));\n        }\n        \n        __h.timer(async () => {\n          // Add tags if provided\n          if (tags) {\n            const tagsInput = Array.from(document.querySelectorAll('input'))\n              .find(el => el.placeholder?.toLowerCase().includes('tag'));\n            if (tagsInput) {\n              (await __h.set(tagsInput, \"value\", tags, \"=\"));\n              (await __h.dispatch(tagsInput, 0, new Event('input', { bubbles: true })));\n            }\n          }\n          \n          __h.timer(async () => {\n            // Set public/private\n            const privacyToggle = Array.from(document.querySelectorAll('[role=\"switch\"], input[type=\"checkbox\"]'))\n              .find(el => el.getAttribute('aria-label')?.toLowerCase().includes('public'));\n            if (privacyToggle && privacyToggle.checked !== is_public) {\n              (await __h.click(privacyToggle, 0));\n            }\n            \n            __h.timer(async () => {\n              // Publish\n              const confirmBtn = Array.from(document.querySelectorAll('button'))\n                .find(el => el.textContent.toLowerCase().includes('publish'));\n              if (confirmBtn) (await __h.click(confirmBtn, 0));\n              \n              setTimeout(() => {\n                resolve({ success: true, title, published: true, is_public });\n              }, 300);\n            }, 300);\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

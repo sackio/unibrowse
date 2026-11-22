@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -21,18 +21,26 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 10,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (url, totalReviews) -- read them with sense/eval in the live run",
-   "code": "return { navigated: true, reviewsUrl: url, totalReviews };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (url, totalReviews) -- read them with sense/eval in the live run",
+    "code": "return { navigated: true, reviewsUrl: url, totalReviews };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const reviewLink = document.querySelector(\"a[href*='/product-reviews/']\");\n      if (!reviewLink) return { navigated: false, message: \"Reviews link not found\" };\n      \n      const url = reviewLink.href;\n      const totalReviews = document.querySelector(\"[data-hook='rating-out-of-text']\")?.innerText || \"Unknown\";\n      \n      __h.timer(async () => (await __h.click(reviewLink, 0)), 300);\n      \n      return { navigated: true, reviewsUrl: url, totalReviews };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

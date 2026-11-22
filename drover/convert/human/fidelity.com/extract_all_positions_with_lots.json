@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -36,72 +36,80 @@
    "_line": 101
   }
  ],
- "flags": [
-  {
-   "line": 102,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
-   "code": "return parseLotRows(lotTable);"
-  },
-  {
-   "line": 99,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (showAllBtn) {"
-  },
-  {
-   "line": 119,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
-   "code": "return allLots;"
-  },
-  {
-   "line": 127,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (const detailRow of detailRows) {"
-  },
-  {
-   "line": 150,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "while (scrollPos <= totalHeight) {"
-  },
-  {
-   "line": 102,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
-   "code": "return parseLotRows(lotTable);"
-  },
-  {
-   "line": 99,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (showAllBtn) {"
-  },
-  {
-   "line": 119,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
-   "code": "return allLots;"
-  },
-  {
-   "line": 127,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (const detailRow of detailRows) {"
-  },
-  {
-   "line": 174,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, gt) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 102,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
+    "code": "return parseLotRows(lotTable);"
+   },
+   {
+    "line": 99,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (showAllBtn) {"
+   },
+   {
+    "line": 119,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
+    "code": "return allLots;"
+   },
+   {
+    "line": 127,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (const detailRow of detailRows) {"
+   },
+   {
+    "line": 150,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "while (scrollPos <= totalHeight) {"
+   },
+   {
+    "line": 102,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (lotTable) -- read them with sense/eval in the live run",
+    "code": "return parseLotRows(lotTable);"
+   },
+   {
+    "line": 99,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (showAllBtn) {"
+   },
+   {
+    "line": 119,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (allLots) -- read them with sense/eval in the live run",
+    "code": "return allLots;"
+   },
+   {
+    "line": 127,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (const detailRow of detailRows) {"
+   },
+   {
+    "line": 174,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, gt) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async function() {\n  const wait = ms => new Promise(r => setTimeout(r, ms));\n\n  const num = v => (v && typeof v === 'object' && 'val' in v) ? v.val : (typeof v === 'number' ? v : null);\n  const disp = v => (v && typeof v === 'object' && 'disp' in v) ? v.disp : null;\n\n  // --- Step 1: Build position map from ag-Grid row model ---\n  const firstRow = document.querySelector('.ag-row');\n  if (!firstRow) return { success: false, error: 'No grid rows found' };\n\n  const agKey = Object.getOwnPropertyNames(firstRow).find(k => k.startsWith('__AG_'));\n  const rowModel = firstRow[agKey]?.renderedRow?.beans?.rowModel;\n  if (!rowModel) return { success: false, error: 'Row model not accessible' };\n\n  const accounts = [];\n  let currentAccount = null;\n  let currentPosition = null;\n  const positionByRowId = {};\n\n  for (const node of rowModel.rowsToDisplay) {\n    const d = node.data;\n    if (!d) continue;\n\n    if (d.rowType === 'ACCOUNT') {\n      currentAccount = { accountNumber: d.actNum, accountName: d.actNam, accountType: d.meta?.acctType, positions: [], pending: [], total: null };\n      accounts.push(currentAccount);\n      currentPosition = null;\n\n    } else if (d.rowType === 'POSITION' || d.rowType === 'POSITION_CORE') {\n      currentPosition = {\n        _rowId: d.meta?.rowId,\n        symbol: d.sym?.usn || d.sym?.name,\n        displayName: d.meta?.symDisplayName || d.sym?.name,\n        cusip: d.sym?.cusip,\n        description: d.sym?.desc,\n        rowType: d.rowType,\n        securityType: d.meta?.securityType,\n        securitySubType: d.meta?.securitySubType,\n        holdingType: d.meta?.holdingType,\n        isEligibleForLots: d.meta?.isEligibleForLots || false,\n        quantity: num(d.qty),\n        lastPrice: num(d.lstPrc),\n        lastPriceChange: num(d.lstPrChg),\n        currentValue: num(d.curVal),\n        currentValueDisp: disp(d.curVal),\n        todayGainLoss: num(d.todGL),\n        todayGainLossPct: num(d.todGLPct),\n        totalGainLoss: num(d.totGL),\n        totalGainLossPct: num(d.totGLPct),\n        avgCostBasis: num(d.cstBasShr),\n        totalCostBasis: num(d.cstBasTot),\n        percentOfAccount: num(d.actPer),\n        fiftyTwoWeekLow: num(d.fifTwo?.low),\n        fiftyTwoWeekHigh: num(d.fifTwo?.high),\n        lots: []\n      };\n      if (currentAccount) currentAccount.positions.push(currentPosition);\n      if (d.meta?.rowId != null) positionByRowId[d.meta.rowId] = currentPosition;\n\n    } else if (d.rowType === 'PENDING') {\n      if (currentAccount) currentAccount.pending.push({ symbol: d.sym?.name, currentValue: num(d.curVal), unsettledCash: num(d.meta?.pendPop?.unsettledCash) });\n      currentPosition = null;\n\n    } else if (d.rowType === 'ACCOUNT_TOTAL') {\n      if (currentAccount) currentAccount.total = {\n        currentValue: num(d.curVal), currentValueDisp: disp(d.curVal),\n        totalCostBasis: num(d.cstBasTot),\n        todayGainLoss: num(d.todGL), todayGainLossPct: num(d.todGLPct),\n        totalGainLoss: num(d.totGL), totalGainLossPct: num(d.totGLPct)\n      };\n      currentPosition = null;\n    }\n  }\n\n  // --- Helper: parse lot rows from a table element ---\n  function parseLotRows(table) {\n    return Array.from(table.querySelectorAll('tr.posweb-lots-table-row')).map(tr => {\n      const cells = Array.from(tr.querySelectorAll('td')).map(td => td.innerText?.trim());\n      return {\n        acquiredDate: cells[0] || null,\n        term: cells[1] || null,\n        totalGainLoss: cells[2] || null,\n        totalGainLossPct: cells[3] || null,\n        currentValue: cells[4] || null,\n        quantity: cells[5] ? parseFloat(cells[5].replace(/,/g, '')) : null,\n        avgCostBasis: cells[6] || null,\n        totalCostBasis: cells[7] || null\n      };\n    });\n  }\n\n  // --- Helper: collect all lots from a detail panel, handling pagination ---\n  async function collectLotsFromDetailPanel(detailRow) {\n    const lotTable = detailRow.querySelector('table.posweb-purchase-history');\n    if (!lotTable) return [];\n\n    // Try \"Show All\" first \u2014 loads everything at once\n    const showAllBtn = detailRow.querySelector('button.posweb-lots-table-pagination-show-all-button');\n    if (showAllBtn) {\n      (await __h.click(showAllBtn, 0));\n      await wait(800);\n      return parseLotRows(lotTable);\n    }\n\n    // Check if there are numbered page buttons\n    const pageButtons = Array.from(detailRow.querySelectorAll('button.posweb-lots-table-pagination-page-button'));\n    if (pageButtons.length <= 1) {\n      // No pagination or single page \u2014 return what's visible\n      return parseLotRows(lotTable);\n    }\n\n    // Multi-page: click each page button and collect\n    const allLots = [];\n    for (const pageBtn of pageButtons) {\n      (await __h.click(pageBtn, 0));\n      await wait(600);\n      allLots.push(...parseLotRows(lotTable));\n    }\n    return allLots;\n  }\n\n  // --- Step 2: Scroll top to bottom, collecting lots from rendered detail panels ---\n  const completedRowIds = new Set();\n\n  async function processVisibleDetailPanels() {\n    const detailRows = document.querySelectorAll('.ag-full-width-row[row-id^=\"detail_\"]');\n    for (const detailRow of detailRows) {\n      const rowId = parseInt(detailRow.getAttribute('row-id').replace('detail_', ''), 10);\n      if (completedRowIds.has(rowId)) continue;\n      const pos = positionByRowId[rowId];\n      if (!pos) continue;\n\n      // Only process if the lot table is present\n      const lotTable = detailRow.querySelector('table.posweb-purchase-history');\n      if (!lotTable) continue;\n\n      const lots = await (await collectLotsFromDetailPanel(detailRow));\n      if (lots.length > 0) {\n        pos.lots = lots;\n        completedRowIds.add(rowId);\n      }\n    }\n  }\n\n  (await __h.scrollTo(window, 0, 0, 0));\n  await wait(400);\n\n  const totalHeight = document.documentElement.scrollHeight;\n  let scrollPos = 0;\n  while (scrollPos <= totalHeight) {\n    (await __h.scrollTo(window, 0, 0, scrollPos));\n    await wait(350);\n    await (await processVisibleDetailPanels());\n    scrollPos += 600;\n  }\n\n  // Final pass back at top\n  await wait(400);\n  (await __h.scrollTo(window, 0, 0, 0));\n  await wait(400);\n  await (await processVisibleDetailPanels());\n\n  // --- Grand total ---\n  const gtNode = rowModel.rowsToDisplay.find(n => n.data?.rowType === 'GRAND_TOTAL');\n  const gt = gtNode?.data;\n\n  for (const acct of accounts) {\n    for (const pos of acct.positions) delete pos._rowId;\n  }\n\n  const totalPositions = accounts.reduce((s, a) => s + a.positions.length, 0);\n  const totalLots = accounts.reduce((s, a) => s + a.positions.reduce((ps, p) => ps + p.lots.length, 0), 0);\n\n  return {\n    success: true,\n    timestamp: new Date().toISOString(),\n    totalAccounts: accounts.length,\n    totalPositions,\n    totalLots,\n    grandTotal: gt ? {\n      currentValue: num(gt.curVal), currentValueDisp: disp(gt.curVal),\n      totalCostBasis: num(gt.cstBasTot),\n      todayGainLoss: num(gt.todGL), totalGainLoss: num(gt.totGL)\n    } : null,\n    accounts\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

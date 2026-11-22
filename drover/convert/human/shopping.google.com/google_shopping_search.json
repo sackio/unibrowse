@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -32,18 +32,26 @@
    "_line": 20
   }
  ],
- "flags": [
-  {
-   "line": 10,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeIndex < params.query.length) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeIndex < params.query.length) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const searchBox = document.querySelector(\"input[aria-label*='Search'], input[placeholder*='Search']\");\n      if (!searchBox) return { success: false, message: \"Search box not found\" };\n      \n      (await __h.focus(searchBox, 0, \"focus\"));\n      (await __h.set(searchBox, \"value\", \"\", \"=\"));\n      \n      let typeIndex = 0;\n      const typeInterval = __h.interval(async () => {\n        if (typeIndex < params.query.length) {\n          (await __h.set(searchBox, \"value\", params.query[typeIndex], \"+=\"));\n          (await __h.dispatch(searchBox, 0, new Event('input', { bubbles: true })));\n          typeIndex++;\n        } else {\n          __h.clear(typeInterval);\n          __h.timer(async () => (await __h.submit(searchBox.form, 0)), 100);\n        }\n      }, Math.random() * 100 + 50);\n      \n      return { success: true, action: \"google_shopping_search\", query: params.query, method: \"realistic_typing\", message: `Searching for '${params.query}' on Google Shopping` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

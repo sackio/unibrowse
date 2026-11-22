@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "minPrice": {
    "text": "{{minPrice}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 79,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 79,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { minPrice, maxPrice } = params;\n  \n  const result = {\n    success: false,\n    action: 'price_filter_applied',\n    filters: { minPrice, maxPrice },\n    error: null\n  };\n  \n  try {\n    // Find price filter inputs\n    const priceInputSelectors = [\n      'input[name=\"minPrice\"]',\n      'input[name=\"maxPrice\"]',\n      'input[placeholder*=\"min\"]',\n      'input[placeholder*=\"max\"]',\n      '.price-filter input'\n    ];\n    \n    let minInput = null;\n    let maxInput = null;\n    \n    // Try to find min/max inputs\n    if (minPrice) {\n      for (const selector of priceInputSelectors) {\n        if (selector.includes('min')) {\n          minInput = document.querySelector(selector);\n          if (minInput) break;\n        }\n      }\n      \n      if (minInput) {\n        (await __h.set(minInput, \"value\", minPrice.toString(), \"=\"));\n        (await __h.dispatch(minInput, 0, new Event('input', { bubbles: true })));\n        (await __h.dispatch(minInput, 0, new Event('change', { bubbles: true })));\n      }\n    }\n    \n    if (maxPrice) {\n      for (const selector of priceInputSelectors) {\n        if (selector.includes('max')) {\n          maxInput = document.querySelector(selector);\n          if (maxInput) break;\n        }\n      }\n      \n      if (maxInput) {\n        (await __h.set(maxInput, \"value\", maxPrice.toString(), \"=\"));\n        (await __h.dispatch(maxInput, 0, new Event('input', { bubbles: true })));\n        (await __h.dispatch(maxInput, 0, new Event('change', { bubbles: true })));\n      }\n    }\n    \n    // Find and click apply/filter button\n    const applyButtonSelectors = [\n      'button[class*=\"filter\"]',\n      'button[class*=\"apply\"]',\n      'input[type=\"submit\"]'\n    ];\n    \n    let applyButton = null;\n    for (const selector of applyButtonSelectors) {\n      applyButton = document.querySelector(selector);\n      if (applyButton) break;\n    }\n    \n    if (applyButton) {\n      (await __h.click(applyButton, 0));\n    }\n    \n    result.success = true;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

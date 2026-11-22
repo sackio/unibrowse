@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const p = params || {};\n  const norm = s => (s || '').replace(/\\s+/g, ' ').trim();\n\n  // Readiness sentinel: did the order-details app actually render?\n  const root = document.querySelector('#orderDetails');\n  const cards = document.querySelectorAll('[data-component=\"orderCard\"]');\n  const rootFound = root ? '#orderDetails' : (cards.length ? '[data-component=\"orderCard\"]' : null);\n  const pageReady = !!rootFound;\n\n  const bodyText = document.body ? (document.body.innerText || '') : '';\n  const om = bodyText.match(/Order #\\s*([0-9-]{15,25})/);\n  const orderId = om ? om[1] : (new URLSearchParams(location.search).get('orderID') || null);\n\n  if (!pageReady) {\n    return { pageReady: false, rootFound: null, orderCards: cards.length, orderId, itemCount: 0, items: [] };\n  }\n\n  const links = [...document.querySelectorAll('a[href*=\"/message-us\"]')];\n  const items = links.map(a => {\n    let n = a, card = null, title = null, soldBy = null;\n    for (let i = 0; i < 12 && n; i++) {\n      n = n.parentElement;\n      if (!n) break;\n      const t = n.innerText || '';\n      const m = t.match(/^([^\\n]{20,300})\\nSold by:\\s*([^\\n]+)/m);\n      if (m) { card = n; title = norm(m[1]); soldBy = norm(m[2]); break; }\n    }\n    let mu = null;\n    try {\n      const raw = a.getAttribute('href').split('mu_params=')[1].split('&')[0];\n      mu = JSON.parse(decodeURIComponent(raw));\n    } catch (e) { mu = null; }\n\n    const cardText = card ? (card.innerText || '') : '';\n    const rw = cardText.match(/Return window closed on ([^\\n]+)/);\n    const priceM = cardText.match(/\\$([0-9,]+\\.[0-9]{2})/);\n\n    const remedies = [];\n    if (card) {\n      if (/Return or replace/i.test(cardText)) remedies.push('return');\n      if (card.querySelector('a[href*=\"problem-with-order\"], a[href*=\"a-to-z\"]')) remedies.push('problem-with-order');\n      if (card.querySelector('a[href*=\"/ps/product-support\"]')) remedies.push('product-support');\n      remedies.push('chat');\n    }\n\n    return {\n      title,\n      soldBy,\n      priceStr: priceM ? ('$' + priceM[1]) : null,\n      returnWindow: rw ? ('closed ' + norm(rw[1])) : null,\n      remedies,\n      itemId: mu && mu.itemId || null,\n      shipmentId: mu && mu.shipmentId || null,\n      chatUrl: new URL(a.getAttribute('href'), location.origin).href\n    };\n  });\n\n  const want = norm(p.match || '').toLowerCase();\n  const filtered = want ? items.filter(i => (i.title || '').toLowerCase().includes(want)) : items;\n\n  return { pageReady: true, rootFound, orderCards: cards.length, orderId, itemCount: filtered.length, items: filtered };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

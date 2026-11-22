@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxApplicants": {
@@ -29,5 +29,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params = {}) => {\n  const { maxApplicants = 50, includeFullSkills = true } = params;\n  const applicants = [];\n  const jobTitleEl = document.querySelector('[data-test=\"job-title\"]') || document.querySelector('h1');\n  const jobTitle = jobTitleEl?.textContent?.trim() || 'Unknown Job';\n  \n  const applicantRows = document.querySelectorAll('[data-test*=\"ProposalRow\"], [class*=\"ProposalRow\"]');\n  const extractedAt = new Date().toISOString();\n  \n  applicantRows.forEach((row, index) => {\n    if (index >= maxApplicants) return;\n    \n    const nameEl = row.querySelector('[data-test*=\"name\"], a[href*=\"/freelancers/\"]');\n    const locationEl = row.querySelector('[data-test*=\"location\"], [class*=\"location\"]');\n    const titleEl = row.querySelector('[data-test*=\"title\"], [class*=\"title\"]');\n    const rateEl = row.querySelector('[data-test*=\"rate\"], [class*=\"rate\"]');\n    const successEl = row.querySelector('[data-test*=\"success\"], [class*=\"JobSuccess\"]');\n    const jobsEl = row.querySelector('[class*=\"completed\"], [data-test*=\"completed\"]');\n    const hoursEl = row.querySelector('[class*=\"hours\"], [data-test*=\"hours\"]');\n    const profileUrl = nameEl?.href || '';\n    \n    const skillElements = row.querySelectorAll('[data-test*=\"skill\"], [class*=\"skill-tag\"]');\n    const skills = includeFullSkills \n      ? Array.from(skillElements).map(el => el.textContent?.trim()).filter(Boolean)\n      : Array.from(skillElements).slice(0, 5).map(el => el.textContent?.trim()).filter(Boolean);\n    \n    const coverLetterEl = row.querySelector('[class*=\"ProposalDescription\"], [data-test*=\"cover\"]');\n    const coverLetterPreview = coverLetterEl?.textContent?.trim()?.substring(0, 200) || '';\n    \n    const applicant = {\n      index: index + 1,\n      applicationId: row.getAttribute('data-id') || row.id || `app_${index}`,\n      contractorUid: profileUrl.match(/~([a-z0-9]+)/)?.[1] || 'unknown',\n      name: nameEl?.textContent?.trim() || `Applicant ${index + 1}`,\n      location: locationEl?.textContent?.trim() || 'Unknown',\n      title: titleEl?.textContent?.trim() || 'Freelancer',\n      rate: rateEl?.textContent?.trim() || 'Not specified',\n      jobSuccess: successEl?.textContent?.trim() || 'N/A',\n      completedJobs: parseInt(jobsEl?.textContent?.match(/\\d+/)?.[0] || '0'),\n      totalHours: parseInt(hoursEl?.textContent?.match(/\\d+/)?.[0] || '0'),\n      skills: skills,\n      coverLetterPreview: coverLetterPreview,\n      isBoosted: !!row.querySelector('[class*=\"Boosted\"], [data-test*=\"boost\"]'),\n      badges: {\n        topRatedPlus: !!row.textContent?.includes('Top Rated Plus'),\n        topRated: !!row.textContent?.includes('Top Rated'),\n        risingTalent: !!row.textContent?.includes('Rising Talent')\n      },\n      profileUrl: profileUrl\n    };\n    \n    applicants.push(applicant);\n  });\n  \n  return {\n    jobTitle: jobTitle,\n    totalApplicants: applicants.length,\n    extractedAt: extractedAt,\n    applicants: applicants,\n    note: \"This macro extracts data from list view only. For full cover letters and screening questions, open applicant modals.\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

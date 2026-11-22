@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "indicator_name": {
    "text": "{{indicator_name}}"
@@ -50,36 +50,44 @@
    "_line": 23
   }
  ],
- "flags": [
-  {
-   "line": 15,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "input.value = value;"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) {"
-  },
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (settingsBtn) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 15,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "input.value = value;"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) {"
+   },
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (settingsBtn) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { indicator_name, parameters = {} } = params;\n  return __h.promise(async (resolve) => {\n    const indicatorItems = Array.from(document.querySelectorAll('[class*=\"indicator\"], [data-testid*=\"indicator\"]'));\n    const indicatorItem = indicatorItems.find(el => el.textContent.includes(indicator_name));\n    if (!indicatorItem) return resolve({ success: false, error: 'Indicator not found' });\n    const settingsBtn = indicatorItem.querySelector('[class*=\"settings\"], [aria-label*=\"settings\"]');\n    if (settingsBtn) {\n      (await __h.click(settingsBtn, 0));\n      setTimeout(() => {\n        Object.entries(parameters).forEach(([key, value], idx) => {\n          __h.timer(async () => {\n            const input = Array.from(document.querySelectorAll('input')).find(el => el.getAttribute('aria-label')?.toLowerCase().includes(key.toLowerCase()));\n            if (input) {\n              (await __h.set(input, \"value\", value, \"=\"));\n              (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n            }\n          }, idx * 200);\n        });\n        __h.timer(async () => {\n          const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('ok') || el.textContent.toLowerCase().includes('apply'));\n          if (confirmBtn) (await __h.click(confirmBtn, 0));\n          setTimeout(() => resolve({ success: true, indicator: indicator_name, configured: true }), 300);\n        }, Object.keys(parameters).length * 200 + 200);\n      }, 300);\n    } else {\n      resolve({ success: false, error: 'Settings button not found' });\n    }\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

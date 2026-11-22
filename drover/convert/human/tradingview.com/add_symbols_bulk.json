@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "symbols": {
    "text": "{{symbols}}"
@@ -23,23 +23,31 @@
    "_line": 83
   }
  ],
- "flags": [
-  {
-   "line": 51,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (tickers) -- read them with sense/eval in the live run",
-   "code": "return tickers;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 51,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (tickers) -- read them with sense/eval in the live run",
+    "code": "return tickers;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { symbols, watchlist_name } = params;\n  \n  return new Promise(async (resolve) => {\n    const results = {\n      added: [],\n      failed: [],\n      skipped: [],\n      total: symbols.length\n    };\n    \n    // Find watchlist container\n    const watchlistContainer = document.querySelector('.watchlist-__KRxuOy') || \n                              document.querySelector('[class*=\"watchlist\"]');\n    if (!watchlistContainer) {\n      return resolve({\n        success: false,\n        error: 'Watchlist container not found',\n        results\n      });\n    }\n    \n    // Find search input - by placeholder text\n    let searchInput = document.querySelector('input[placeholder*=\"Symbol, ISIN\"]') ||\n                      document.querySelector('input[placeholder*=\"Symbol\"]') ||\n                      Array.from(document.querySelectorAll('input[type=\"text\"]'))\n                        .find(inp => inp.placeholder && inp.placeholder.includes('Symbol'));\n    \n    if (!searchInput) {\n      return resolve({\n        success: false,\n        error: 'Search input not found. Try clicking \"Add symbol\" button first.',\n        results\n      });\n    }\n    \n    // Get currently visible ticker symbols\n    function getCurrentTickers() {\n      const tickers = new Set();\n      const watchlist = document.querySelector('[class*=\"watchlist\"]');\n      if (!watchlist) return tickers;\n      \n      const items = watchlist.querySelectorAll('[class*=\"row\"]');\n      items.forEach(item => {\n        const text = item.textContent.trim();\n        const match = text.match(/^([A-Z0-9:]+)\\s/);\n        if (match) {\n          tickers.add(match[1]);\n        }\n      });\n      return tickers;\n    }\n    \n    // Add single ticker\n    async function addTicker(ticker) {\n      return __h.promise(async (resolve) => {\n        try {\n          // Ensure input is still available (might have changed)\n          if (!searchInput || searchInput.offsetParent === null) {\n            searchInput = document.querySelector('input[placeholder*=\"Symbol\"]') ||\n                          Array.from(document.querySelectorAll('input[type=\"text\"]'))\n                            .find(inp => inp.placeholder && inp.placeholder.includes('Symbol'));\n            if (!searchInput) {\n              return resolve({ success: false, reason: 'Input lost' });\n            }\n          }\n          \n          // Focus and clear input\n          (await __h.focus(searchInput, 0, \"focus\"));\n          (await __h.click(searchInput, 0));\n          (await __h.set(searchInput, \"value\", '', \"=\"));\n          (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n          (await __h.dispatch(searchInput, 0, new Event('change', { bubbles: true })));\n          \n          // Type ticker\n          (await __h.set(searchInput, \"value\", ticker, \"=\"));\n          (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n          (await __h.dispatch(searchInput, 0, new Event('change', { bubbles: true })));\n          \n          // Wait for suggestions dropdown to appear (look for option elements)\n          let foundSuggestion = false;\n          for (let i = 0; i < 30; i++) {\n            await new Promise(r => setTimeout(r, 50));\n            \n            // Look for suggestion elements in multiple ways\n            const suggestions = Array.from(document.querySelectorAll(\n              '[role=\"option\"], [role=\"menuitem\"], [class*=\"item-\"], button, [class*=\"suggestion\"]'\n            )).filter(el => {\n              const text = el.textContent.trim();\n              return text && text.toUpperCase().startsWith(ticker.toUpperCase());\n            });\n            \n            if (suggestions.length > 0) {\n              // Click first matching suggestion\n              const suggestion = suggestions[0];\n              (await __h.click(suggestion, 0));\n              foundSuggestion = true;\n              break;\n            }\n          }\n          \n          if (!foundSuggestion) {\n            // Try pressing Enter if we didn't find a suggestion\n            (await __h.dispatch(searchInput, 0, new KeyboardEvent('keydown', { \n              key: 'Enter', \n              code: 'Enter',\n              keyCode: 13,\n              bubbles: true \n            })));\n            (await __h.dispatch(searchInput, 0, new KeyboardEvent('keyup', { \n              key: 'Enter', \n              code: 'Enter',\n              keyCode: 13,\n              bubbles: true \n            })));\n          }\n          \n          // Wait for ticker to be added and input to clear\n          await new Promise(r => setTimeout(r, 400));\n          \n          // Verify ticker was added by checking watchlist content\n          const watchlistText = watchlistContainer?.innerText || '';\n          const added = watchlistText.includes(ticker);\n          \n          // Clear input for next ticker\n          (await __h.set(searchInput, \"value\", '', \"=\"));\n          (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n          \n          resolve({\n            success: added || foundSuggestion,\n            ticker,\n            foundSuggestion,\n            verified: added\n          });\n          \n        } catch (error) {\n          resolve({\n            success: false,\n            ticker,\n            error: error.message\n          });\n        }\n      });\n    }\n    \n    // Process all tickers\n    const currentTickers = getCurrentTickers();\n    \n    for (const ticker of symbols) {\n      const upperTicker = ticker.toUpperCase();\n      \n      if (currentTickers.has(upperTicker)) {\n        results.skipped.push(upperTicker);\n        continue;\n      }\n      \n      const result = await addTicker(upperTicker);\n      if (result.success) {\n        results.added.push(upperTicker);\n        currentTickers.add(upperTicker); // Update local cache\n      } else {\n        results.failed.push({ \n          ticker: upperTicker, \n          reason: result.error || (result.foundSuggestion ? 'Not verified in watchlist' : 'No suggestion found')\n        });\n      }\n      \n      // Delay between tickers\n      await new Promise(r => setTimeout(r, 500));\n    }\n    \n    resolve({\n      success: results.failed.length === 0,\n      summary: `Added ${results.added.length}/${results.total}, Skipped ${results.skipped.length}, Failed ${results.failed.length}`,\n      results\n    });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

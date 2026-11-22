@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,48 +16,56 @@
    "_line": 5
   }
  ],
- "flags": [
-  {
-   "line": 4,
-   "kind": "loop",
-   "note": "forEach over \"appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor\": converted for ONE element",
-   "code": "document.querySelectorAll('appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor').forEach(el => el.remove());"
-  },
-  {
-   "line": 5,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "const ot = document.querySelector('#onetrust-accept-btn-handler'); if (ot) { try { ot.click(); } catch(e){} }"
-  },
-  {
-   "line": 29,
-   "kind": "loop",
-   "note": "forEach over \"[data-gig-id]\": converted for ONE element",
-   "code": "document.querySelectorAll('[data-gig-id]').forEach(card => {"
-  },
-  {
-   "line": 12,
-   "kind": "loop",
-   "note": "map over \"a[href^=\"/\"]\": converted for ONE element",
-   "code": "const links = Array.from(card.querySelectorAll('a[href^=\"/\"]')).map(a => a.getAttribute('href'));"
-  },
-  {
-   "line": 26,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (gigId, seller, title, level) -- read them with sense/eval in the live run",
-   "code": "return { gigId, seller, title, level, rating, reviews, price, url: cleanUrl(gigHref), badges };"
-  },
-  {
-   "line": 57,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "return out;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 4,
+    "kind": "loop",
+    "note": "forEach over \"appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor\": converted for ONE element",
+    "code": "document.querySelectorAll('appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor').forEach(el => el.remove());"
+   },
+   {
+    "line": 5,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "const ot = document.querySelector('#onetrust-accept-btn-handler'); if (ot) { try { ot.click(); } catch(e){} }"
+   },
+   {
+    "line": 29,
+    "kind": "loop",
+    "note": "forEach over \"[data-gig-id]\": converted for ONE element",
+    "code": "document.querySelectorAll('[data-gig-id]').forEach(card => {"
+   },
+   {
+    "line": 12,
+    "kind": "loop",
+    "note": "map over \"a[href^=\"/\"]\": converted for ONE element",
+    "code": "const links = Array.from(card.querySelectorAll('a[href^=\"/\"]')).map(a => a.getAttribute('href'));"
+   },
+   {
+    "line": 26,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (gigId, seller, title, level) -- read them with sense/eval in the live run",
+    "code": "return { gigId, seller, title, level, rating, reviews, price, url: cleanUrl(gigHref), badges };"
+   },
+   {
+    "line": 57,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "return out;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  // --- inline safe reset (only known overlay nodes) ---\n  try { if (window.Appcues && window.Appcues.hide) window.Appcues.hide(); } catch(e){}\n  document.querySelectorAll('appcues-container, .sidebar-overlay, #hs-web-interactives-top-anchor').forEach(el => el.remove());\n  const ot = document.querySelector('#onetrust-accept-btn-handler'); if (ot) { try { (await __h.click(ot, 0)); } catch(e){} }\n  document.body.style.overflow = ''; document.documentElement.style.overflow = '';\n\n  // --- parse cards ---\n  const cleanUrl = h => h ? ('https://www.fiverr.com' + h.split('?')[0]) : null;\n  const parse = (card) => {\n    const gigId = (card.getAttribute('data-gig-id') || '').split('_')[0];\n    const links = Array.from(card.querySelectorAll('a[href^=\"/\"]')).map(a => a.getAttribute('href'));\n    const profileHref = links.find(h => /source=gig_cards/.test(h));\n    const gigHref = links.find(h => /context_referrer=search/.test(h));\n    const seller = profileHref ? profileHref.split('?')[0].replace(/^\\//,'') : null;\n    const lines = (card.innerText || '').split('\\n').map(s => s.trim()).filter(Boolean);\n    const title = (lines.find(l => /^i will /i.test(l)) || '').trim() || null;\n    const level = lines.find(l => /^(Level \\d|Top Rated( Seller)?|Vetted Pro|Pro|New Seller)/i.test(l)) || 'None/New';\n    const ratingLine = lines.find(l => /^\\d(\\.\\d)?$/.test(l));\n    const rating = ratingLine ? parseFloat(ratingLine) : null;\n    const revLine = lines.find(l => /^\\(\\s*[\\d,]+\\s*\\)$/.test(l));\n    const reviews = revLine ? parseInt(revLine.replace(/[^\\d]/g, '')) : null;\n    const priceLine = lines.find(l => /(From\\s*)?[$\u00a3\u20ac]\\s?[\\d,]+/.test(l));\n    const price = priceLine ? parseInt((priceLine.match(/[\\d,]+/) || ['0'])[0].replace(/,/g, '')) : null;\n    const badges = lines.filter(l => /Fiverr's Choice|video consultations|Recurring plans|Vetted Pro/i.test(l));\n    return { gigId, seller, title, level, rating, reviews, price, url: cleanUrl(gigHref), badges };\n  };\n  const seen = new Set(); const gigs = [];\n  document.querySelectorAll('[data-gig-id]').forEach(card => {\n    const r = parse(card);\n    if (r.title && r.gigId && !seen.has(r.gigId)) { seen.add(r.gigId); gigs.push(r); }\n  });\n\n  // --- stats helpers ---\n  const q = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort((a,b)=>a-b); const i = (s.length-1)*p; const lo = Math.floor(i), hi = Math.ceil(i); return Math.round(s[lo] + (s[hi]-s[lo])*(i-lo)); };\n  const prices = gigs.map(g=>g.price).filter(v=>v!=null);\n  const ratings = gigs.map(g=>g.rating).filter(v=>v!=null);\n  const revs = gigs.map(g=>g.reviews).filter(v=>v!=null);\n  const mean = a => a.length ? Math.round(a.reduce((x,y)=>x+y,0)/a.length*100)/100 : null;\n  const tally = key => gigs.reduce((m,g)=>{ const v = g[key]||'None'; m[v]=(m[v]||0)+1; return m; }, {});\n  const badgeMix = gigs.reduce((m,g)=>{ (g.badges||[]).forEach(b=>{ const k=b.replace(/^Offers /,''); m[k]=(m[k]||0)+1; }); return m; }, {});\n  const slim = g => ({ title:g.title, seller:g.seller, price:g.price, reviews:g.reviews, rating:g.rating, level:g.level, url:g.url });\n\n  const out = {\n    query: (new URLSearchParams(location.search)).get('query'),\n    totalResults: ((document.body.innerText||'').match(/([\\d,]+\\+?)\\s*results/)||[])[1] || null,\n    count: gigs.length,\n    price: prices.length ? { min: Math.min(...prices), p25: q(prices,0.25), median: q(prices,0.5), p75: q(prices,0.75), max: Math.max(...prices), mean: mean(prices) } : null,\n    avgRating: mean(ratings),\n    reviews: revs.length ? { total: revs.reduce((a,b)=>a+b,0), median: q(revs,0.5), max: Math.max(...revs) } : null,\n    levelMix: tally('level'),\n    badgeMix,\n    topByReviews: [...gigs].filter(g=>g.reviews!=null).sort((a,b)=>b.reviews-a.reviews).slice(0,6).map(slim),\n    topByPrice: [...gigs].filter(g=>g.price!=null).sort((a,b)=>b.price-a.price).slice(0,4).map(slim)\n  };\n  if (params && params.includeRaw) out.raw = gigs;\n  return out;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

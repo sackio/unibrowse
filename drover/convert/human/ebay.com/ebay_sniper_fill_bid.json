@@ -6,8 +6,8 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "bidAmount": {
    "text": "{{bidAmount}}"
@@ -17,53 +17,61 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 20,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 28,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 57,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label, placeholder, name) -- read them with sense/eval in the live run",
-   "code": "return /bid|amount|max/i.test(label + placeholder + name);"
-  },
-  {
-   "line": 67,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 92,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 177,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 20,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 28,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 57,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label, placeholder, name) -- read them with sense/eval in the live run",
+    "code": "return /bid|amount|max/i.test(label + placeholder + name);"
+   },
+   {
+    "line": 67,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 92,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 177,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { bidAmount, verifyMinimum = true } = params;\n\n      const result = {\n        success: false,\n        action: null,\n        bidAmount: bidAmount,\n        minimumBid: null,\n        bidInput: null,\n        submitButton: null,\n        validationError: null,\n        warning: \"\u26a0\ufe0f  BID NOT SUBMITTED - Review page before manual submission\",\n        error: null\n      };\n\n      try {\n        // 1. Verify bid amount is valid\n        if (typeof bidAmount !== 'number' || bidAmount <= 0) {\n          result.error = \"Invalid bid amount: \" + bidAmount;\n          return result;\n        }\n\n        // 2. Verify we're on bid entry page\n        const url = window.location.href.toLowerCase();\n        if (!url.includes('placeoffer') && !url.includes('binconfirm')) {\n          result.error = \"Not on bid entry page. URL: \" + window.location.href;\n          result.hint = \"Expected URL to contain 'placeoffer' or 'binconfirm'\";\n          return result;\n        }\n\n        // 3. Find bid input field\n        const bidInputSelectors = [\n          'input[data-test-id=\"bid-amount\"]',\n          '#MaxBidId',\n          'input[name=\"maxbid\"]',\n          'input[type=\"text\"][maxlength=\"10\"]'\n        ];\n\n        let bidInput = null;\n        let usedSelector = null;\n\n        for (const selector of bidInputSelectors) {\n          bidInput = document.querySelector(selector);\n          if (bidInput) {\n            usedSelector = selector;\n            break;\n          }\n        }\n\n        // Context-based fallback\n        if (!bidInput) {\n          const inputs = Array.from(document.querySelectorAll('input[type=\"text\"], input[type=\"number\"]'));\n          bidInput = inputs.find(input => {\n            const label = input.labels?.[0]?.textContent || '';\n            const placeholder = input.placeholder || '';\n            const name = input.name || '';\n            return /bid|amount|max/i.test(label + placeholder + name);\n          });\n          if (bidInput) {\n            usedSelector = 'context-match';\n          }\n        }\n\n        if (!bidInput) {\n          result.error = \"Bid input field not found\";\n          result.hint = \"Tried selectors: \" + bidInputSelectors.join(', ');\n          return result;\n        }\n\n        // 4. Extract minimum bid\n        const pageText = document.body.textContent;\n        const minBidPatterns = [\n          /enter\\s+\\$?([\\d,]+\\.?\\d*)\\s+or\\s+more/i,\n          /minimum\\s+bid[:\\s]+\\$?([\\d,]+\\.?\\d*)/i,\n          /starting\\s+bid[:\\s]+\\$?([\\d,]+\\.?\\d*)/i,\n          /current\\s+bid[:\\s]+\\$?([\\d,]+\\.?\\d*)/i\n        ];\n\n        for (const pattern of minBidPatterns) {\n          const match = pageText.match(pattern);\n          if (match) {\n            result.minimumBid = parseFloat(match[1].replace(/,/g, ''));\n            break;\n          }\n        }\n\n        // 5. Verify minimum bid (if enabled and found)\n        if (verifyMinimum && result.minimumBid !== null) {\n          if (bidAmount < result.minimumBid) {\n            result.error = `Bid amount $${bidAmount.toFixed(2)} is below minimum $${result.minimumBid.toFixed(2)}`;\n            result.validationError = \"below_minimum\";\n            return result;\n          }\n        }\n\n        // 6. Format bid amount\n        const formattedBid = bidAmount.toFixed(2);\n\n        // 7. Fill input field and trigger validation events\n        (await __h.set(bidInput, \"value\", formattedBid, \"=\"));\n        (await __h.dispatch(bidInput, 0, new Event('input', { bubbles: true })));\n        (await __h.dispatch(bidInput, 0, new Event('change', { bubbles: true })));\n        (await __h.dispatch(bidInput, 0, new Event('blur', { bubbles: true })));\n\n        result.bidInput = {\n          value: bidInput.value,\n          selector: usedSelector\n        };\n\n        // 8. Check for inline validation errors\n        const errorSelectors = [\n          '.error-msg',\n          '.alert-error',\n          '[role=\"alert\"]',\n          '.invalid-feedback'\n        ];\n\n        for (const selector of errorSelectors) {\n          const errorEl = document.querySelector(selector);\n          if (errorEl && errorEl.offsetParent !== null) { // visible\n            const errorText = errorEl.textContent.trim();\n            if (errorText.length > 0) {\n              result.validationError = errorText;\n              break;\n            }\n          }\n        }\n\n        // 9. Find submit button (for info only - DO NOT CLICK)\n        const submitSelectors = [\n          'button[name=\"submit_bid\"]',\n          'button[type=\"submit\"]',\n          'input[type=\"submit\"]',\n          'button.btn-prim'\n        ];\n\n        let submitButton = null;\n        let submitSelector = null;\n\n        for (const selector of submitSelectors) {\n          submitButton = document.querySelector(selector);\n          if (submitButton) {\n            submitSelector = selector;\n            break;\n          }\n        }\n\n        // Text-based fallback\n        if (!submitButton) {\n          const buttons = Array.from(document.querySelectorAll('button, input[type=\"submit\"]'));\n          submitButton = buttons.find(btn =>\n            /continue|submit|confirm/i.test(btn.value || btn.textContent)\n          );\n          if (submitButton) {\n            submitSelector = 'text-match';\n          }\n        }\n\n        if (submitButton) {\n          result.submitButton = {\n            text: submitButton.value || submitButton.textContent.trim(),\n            disabled: submitButton.disabled,\n            selector: submitSelector\n          };\n        }\n\n        result.success = true;\n        result.action = \"filled_bid_amount\";\n        result.nextStep = \"Click submit button to proceed to confirmation page (MANUAL ACTION REQUIRED)\";\n\n      } catch (error) {\n        result.success = false;\n        result.error = error.message;\n        result.stack = error.stack;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

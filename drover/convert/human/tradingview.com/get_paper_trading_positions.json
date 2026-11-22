@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -33,24 +33,32 @@
    "_line": 17
   }
  ],
- "flags": [
-  {
-   "line": 9,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (portfolioBtn) portfolioBtn.click();"
-  },
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (positionsTab) positionsTab.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (portfolioBtn) portfolioBtn.click();"
+   },
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (positionsTab) positionsTab.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  return __h.promise(async (resolve) => {\n    // Find paper trading or portfolio section\n    const portfolioBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('paper') || \n                  el.textContent.toLowerCase().includes('portfolio') ||\n                  el.textContent.toLowerCase().includes('trading'));\n    \n    if (portfolioBtn) (await __h.click(portfolioBtn, 0));\n    \n    __h.timer(async () => {\n      // Find positions section\n      const positionsTab = Array.from(document.querySelectorAll('[role=\"tab\"], button'))\n        .find(el => el.textContent.toLowerCase().includes('position'));\n      if (positionsTab) (await __h.click(positionsTab, 0));\n      \n      setTimeout(() => {\n        // Extract all open positions\n        const positionRows = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"position\"]'));\n        const positions = positionRows.map(el => ({\n          symbol: el.querySelector('[class*=\"symbol\"]')?.textContent || el.textContent.match(/[A-Z]{1,5}/)?.[0] || 'Unknown',\n          quantity: el.querySelector('[class*=\"qty\"], [class*=\"quantity\"]')?.textContent || 'Unknown',\n          entry_price: el.querySelector('[class*=\"entry\"]')?.textContent || 'Unknown',\n          current_price: el.querySelector('[class*=\"price\"]')?.textContent || 'Unknown',\n          pnl: el.querySelector('[class*=\"pnl\"]')?.textContent || '0'\n        }));\n        \n        resolve({ success: true, positions, count: positions.length });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

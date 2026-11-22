@@ -6,8 +6,8 @@
   "version": "1.0.5",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -74,48 +74,56 @@
    "_line": 10
   }
  ],
- "flags": [
-  {
-   "line": 14,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
-   "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
-  },
-  {
-   "line": 14,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
-   "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
-  },
-  {
-   "line": 87,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(cx, cy);"
-  },
-  {
-   "line": 107,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(num(sub.x), num(sub.y));"
-  },
-  {
-   "line": 112,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (post && post.present && post.ready && post.inputValue === sub.inputValue) {"
-  },
-  {
-   "line": 133,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (after, before, message, reply) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 4,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 14,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
+    "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
+   },
+   {
+    "line": 14,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (n) -- read them with sense/eval in the live run",
+    "code": "const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };"
+   },
+   {
+    "line": 87,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(cx, cy);"
+   },
+   {
+    "line": 107,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(num(sub.x), num(sub.y));"
+   },
+   {
+    "line": 112,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (post && post.present && post.ready && post.inputValue === sub.inputValue) {"
+   },
+   {
+    "line": 133,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (after, before, message, reply) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const message = params && params.message;\n  if (!message) return { success: false, message: 'No message provided (pass params.message)' };\n  const timeoutMs = (params && params.timeoutMs) || 25000;\n  const t0 = Date.now();\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n\n  const val = (r) => {\n    if (r == null) return r;\n    if (typeof r === 'string') { try { return JSON.parse(r); } catch (e) { return r; } }\n    if (typeof r === 'object' && r.result !== undefined && r.present === undefined && r.ready === undefined) return val(r.result);\n    return r;\n  };\n  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };\n\n  // \u2b50 Signatures confirmed by probing ctx directly (2026-09-08). No guessing:\n  //   realisticClick(x, y, opts)  realisticType(text, opts)  pressKey(key, opts)\n\n  // \u26a0\ufe0f BOTH pill components are real, at different moments: Amazon's opening\n  // prompts use .rufus-html-turn-contextual-pills; the follow-ups offered after a\n  // reply use button.rufus-pill. Query only one and you get [] at the other's\n  // moment \u2014 indistinguishable from \"Alexa suggested nothing\".\n  const PILLS = \"button.rufus-pill, .rufus-html-turn-contextual-pills button, .rufus-html-turn-contextual-pills [role='button'], .rufus-html-turn-contextual-pills a\";\n\n  const snap = async () => val(await ctx.evaluate(`(() => {\n    const conv = document.querySelector('#rufus-conversation-container');\n    if (!conv) return { present:false };\n    const turns = Array.from(conv.querySelectorAll('[class*=\"rufus-papyrus\"][class*=\"turn\"]'));\n    const ta = document.querySelector('#rufus-text-area');\n    let box = null, reachable = false;\n    if (ta) {\n      const r = ta.getBoundingClientRect();\n      const cs = getComputedStyle(ta);\n      box = { x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2) };\n      // \u26d4 A rect is not visibility: the CLOSED panel still reports a full-size\n      // rect. Only a hit test answers \"will a real click reach this\".\n      if (r.width > 0 && cs.visibility === 'visible' && parseFloat(cs.opacity) > 0 && r.top >= 0 && r.bottom <= innerHeight) {\n        const hit = document.elementFromPoint(box.x, box.y);\n        reachable = !!hit && (hit === ta || ta.contains(hit) || hit.contains(ta));\n      }\n    }\n    return {\n      present: true, reachable: reachable,\n      turnCount: turns.length,\n      text: (conv.innerText||'').replace(/\\\\s+/g,' ').trim(),\n      busy: turns.length > 0 && !!conv.querySelector('.rufus-papyrus-active-turn.animate'),\n      inputX: box ? box.x : null, inputY: box ? box.y : null\n    };\n  })()`));\n\n  // #rufus-submit-button carries 'rufus-submit-button--disabled' until the app has\n  // registered the typed text in its own state. That class separates \"characters\n  // are visible\" from \"the app knows\" \u2014 poll it rather than sleeping a guess.\n  const submitState = async () => val(await ctx.evaluate(`(() => {\n    const b = document.querySelector('#rufus-submit-button');\n    if (!b) return { present:false };\n    const r = b.getBoundingClientRect();\n    const cls = (b.className && b.className.baseVal !== undefined ? b.className.baseVal : b.className || '').toString();\n    const ta = document.querySelector('#rufus-text-area');\n    return {\n      present: true,\n      ready: cls.indexOf('rufus-submit-button--disabled') === -1 && b.disabled !== true && r.width > 0,\n      x: Math.round(r.left + r.width/2), y: Math.round(r.top + r.height/2),\n      inputValue: ta ? (ta.value || '') : null\n    };\n  })()`));\n\n  const before = await snap();\n  if (!before || !before.present) return { success: false, message: 'Ask Alexa panel not open. Run alexa-chat-open first.' };\n  if (!before.reachable) return { success: false, message: 'Panel present in the DOM but its input is not clickable (panel closed, occluded, or scrolled out of view). Run alexa-chat-open first.' };\n\n  // Clear rather than append: a timed-out realisticType keeps delivering\n  // keystrokes asynchronously, so appending interleaves into garbled text \u2014\n  // which has been SENT to a live Amazon associate before. Always retype whole.\n  await ctx.evaluate(`(() => {\n    const ta = document.querySelector('#rufus-text-area');\n    if (!ta) return false;\n    const d = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');\n    if (d && d.set) d.set.call(ta, ''); else ta.value = '';\n    ta.dispatchEvent(new Event('input', { bubbles: true }));\n    return true;\n  })()`);\n\n  const cx = num(before.inputX), cy = num(before.inputY);\n  if (cx === null || cy === null) return { success: false, message: 'Could not measure #rufus-text-area coordinates' };\n\n  await ctx.realisticClick(cx, cy);\n  await ctx.realisticType(message, { minDelay: 5, maxDelay: 12 });\n\n  // Wait for the app to register the text, then read the button's position in a\n  // SEPARATE call \u2014 a rect measured in the same call as the action that moved it\n  // is stale and the click misses.\n  let sub = null, waited = 0;\n  while (waited < 8000) {\n    sub = await submitState();\n    if (sub && sub.present && sub.ready) break;\n    await sleep(250); waited += 250;\n  }\n  if (!sub || !sub.present) return { success: false, message: '#rufus-submit-button not found' };\n  if (!sub.ready) return {\n    success: false,\n    message: 'Submit button never enabled after typing (' + waited + 'ms) \u2014 the app did not register the text',\n    inputValue: sub.inputValue\n  };\n\n  let submittedBy = 'button';\n  await ctx.realisticClick(num(sub.x), num(sub.y));\n  await sleep(700);\n  // If the button click did not take, fall back to Enter. The panel clears the\n  // box on a real send, so an unchanged inputValue means nothing happened.\n  const post = await submitState();\n  if (post && post.present && post.ready && post.inputValue === sub.inputValue) {\n    await ctx.pressKey('Enter');\n    submittedBy = 'enter-fallback';\n  }\n\n  let stable = 0, lastLen = -1, after = before;\n  while (Date.now() - t0 < timeoutMs) {\n    await sleep(600);\n    after = await snap();\n    if (!after || !after.present) break;\n    if (!after.busy && after.text.length === lastLen && after.text.length > 0) { if (++stable >= 2) break; }\n    else { stable = 0; }\n    lastLen = after.text.length;\n  }\n\n  const pills = val(await ctx.evaluate(`Array.from(new Set(Array.from(document.querySelectorAll(${JSON.stringify(PILLS)})).map(e => (e.innerText||'').replace(/\\\\s+/g,' ').trim()).filter(t => t && t.toLowerCase() !== 'submit')))`)) || [];\n\n  let reply = '';\n  if (after && after.text && before.text && after.text.startsWith(before.text)) reply = after.text.slice(before.text.length).trim();\n  else if (after) reply = (after.text || '').trim();\n\n  return {\n    success: !!after && after.present && after.turnCount > before.turnCount,\n    sent: message,\n    reply: reply,\n    turnCountBefore: before.turnCount,\n    turnCountAfter: after ? after.turnCount : null,\n    suggestedPrompts: pills,\n    submittedBy: submittedBy,\n    submitWaitMs: waited,\n    stillStreaming: after ? !!after.busy : null,\n    elapsedMs: Date.now() - t0\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

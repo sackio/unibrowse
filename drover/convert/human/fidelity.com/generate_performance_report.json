@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "period": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const period = params.period || \"ytd\";\n  const includeBenchmark = params.includeBenchmark !== false;\n  const includeAttribution = params.includeAttribution !== false;\n  \n  const totalReturn = document.querySelector(\"[class*='total-return']\")?.innerText?.match(/([-+]?\\d+\\.?\\d*%)/)?.[1] || \"+0.00%\";\n  const absoluteReturn = document.querySelector(\"[class*='absolute-return']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"+$0.00\";\n  const contributions = document.querySelector(\"[class*='contribution']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n  const startingBalance = document.querySelector(\"[class*='starting']\")?.innerText?.match(/\\$[\\d,.]+/)?.[0] || \"$0.00\";\n  const endingBalance = document.querySelector(\"[class*='ending']\")?.innerText?.match(/\\$[\\d,.]+/)?.[0] || \"$0.00\";\n  \n  const benchmark = { index: \"S&P 500\", return: \"0.00%\", variance: \"0.00%\", outperformance: \"Equal performance\" };\n  \n  if (includeBenchmark) {\n    benchmark.return = document.querySelector(\"[class*='benchmark-return']\")?.innerText?.match(/([-+]?\\d+\\.?\\d*%)/)?.[1] || \"0.00%\";\n    const returnVal = parseFloat(totalReturn) || 0;\n    const benchmarkVal = parseFloat(benchmark.return) || 0;\n    benchmark.variance = (returnVal - benchmarkVal).toFixed(2) + \"%\";\n    benchmark.outperformance = returnVal > benchmarkVal ? `Outperformed benchmark by ${Math.abs(returnVal - benchmarkVal).toFixed(2)}%` : `Underperformed benchmark by ${Math.abs(returnVal - benchmarkVal).toFixed(2)}%`;\n  }\n  \n  const topContributors = [];\n  const topDetractors = [];\n  \n  if (includeAttribution) {\n    document.querySelectorAll(\"[class*='contributor'], [class*='top-performer']\").forEach((el, idx) => {\n      if (idx < 5) {\n        const symbol = el.querySelector(\"[class*='symbol']\")?.innerText || \"\";\n        const contribution = el.querySelector(\"[class*='contribution']\")?.innerText?.match(/([-+]?\\$[\\d,.]+)/)?.[1] || \"$0.00\";\n        const percentage = el.querySelector(\"[class*='percentage']\")?.innerText?.match(/([-+]?\\d+\\.?\\d*%)/)?.[1] || \"0%\";\n        \n        if (symbol && contribution && !contribution.includes(\"-\")) {\n          topContributors.push({ symbol, contribution, percentage });\n        } else if (symbol && contribution && contribution.includes(\"-\")) {\n          topDetractors.push({ symbol, contribution, percentage });\n        }\n      }\n    });\n  }\n  \n  return { success: true, period, reportDate: new Date().toISOString(), performance: { totalReturn, absoluteReturn, contributions, startingBalance, endingBalance }, benchmark: includeBenchmark ? benchmark : null, topContributors: includeAttribution ? topContributors : [], topDetractors: includeAttribution ? topDetractors : [] };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

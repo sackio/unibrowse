@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "sortBy": {
    "text": "{{sortBy}}"
@@ -21,23 +21,31 @@
    "_line": 44
   }
  ],
- "flags": [
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (searchTexts, text) -- read them with sense/eval in the live run",
-   "code": "return searchTexts.some(searchText => text.includes(searchText));"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (searchTexts, text) -- read them with sense/eval in the live run",
+    "code": "return searchTexts.some(searchText => text.includes(searchText));"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { sortBy } = params;\n\n      const validSortOptions = ['newest', 'most_sources', 'most_biased'];\n\n      if (!validSortOptions.includes(sortBy.toLowerCase())) {\n        return {\n          success: false,\n          error: 'Invalid sort option. Valid options: ' + validSortOptions.join(', ')\n        };\n      }\n\n      // Find sort controls\n      const sortButtons = Array.from(document.querySelectorAll('button, select, a')).filter(el => {\n        const text = el.textContent.toLowerCase();\n        return text.includes('sort') || text.includes('order');\n      });\n\n      if (sortButtons.length === 0) {\n        return { success: false, error: 'Sort controls not found' };\n      }\n\n      // Map sort options to likely text\n      const sortTextMap = {\n        'newest': ['newest', 'recent', 'latest'],\n        'most_sources': ['sources', 'coverage'],\n        'most_biased': ['bias', 'biased']\n      };\n\n      const searchTexts = sortTextMap[sortBy.toLowerCase()] || [sortBy];\n\n      // Find matching sort option\n      const sortOption = sortButtons.find(el => {\n        const text = el.textContent.toLowerCase();\n        return searchTexts.some(searchText => text.includes(searchText));\n      });\n\n      if (!sortOption) {\n        return { success: false, error: 'Sort option not found: ' + sortBy };\n      }\n\n      (await __h.click(sortOption, 0));\n\n      return {\n        success: true,\n        sortOrder: sortBy,\n        message: 'Sorted by ' + sortBy\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

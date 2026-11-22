@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -22,17 +22,25 @@
    "_line": 18
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const sortMap = {\n        \"relevance\": \"relevance\",\n        \"price_low_to_high\": \"price\",\n        \"price_high_to_low\": \"price desc\",\n        \"rating_high_to_low\": \"rating\"\n      };\n      \n      const sortParam = sortMap[params.sortBy] || \"relevance\";\n      const sortButtons = document.querySelectorAll(\"[aria-label*='Sort']\");\n      \n      const sortButton = Array.from(sortButtons).find(btn => btn.innerText.toLowerCase().includes(params.sortBy.toLowerCase().replace(/_/g, ' ')));\n      \n      if (sortButton) {\n        __h.timer(async () => (await __h.click(sortButton, 0)), 300);\n      }\n      \n      return { success: true, previousSort: \"relevance\", newSort: params.sortBy, message: `Changed sort from 'relevance' to '${params.sortBy}'` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

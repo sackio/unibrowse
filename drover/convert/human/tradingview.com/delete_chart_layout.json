@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "layout_name": {
    "text": "{{layout_name}}"
@@ -42,18 +42,26 @@
    "_line": 16
   }
  ],
- "flags": [
-  {
-   "line": 15,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 15,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { layout_name } = params;\n  return __h.promise(async (resolve) => {\n    const layoutItems = Array.from(document.querySelectorAll('[class*=\"layout\"], [data-testid*=\"layout\"]'));\n    const layoutItem = layoutItems.find(el => el.textContent.includes(layout_name));\n    if (!layoutItem) return resolve({ success: false, error: 'Layout not found' });\n    const ctx = new MouseEvent('contextmenu', { bubbles: true });\n    (await __h.dispatch(layoutItem, 0, ctx));\n    __h.timer(async () => {\n      const deleteBtn = Array.from(document.querySelectorAll('[role=\"menuitem\"]')).find(el => el.textContent.toLowerCase().includes('delete'));\n      if (!deleteBtn) return resolve({ success: false, error: 'Delete option not found' });\n      (await __h.click(deleteBtn, 0));\n      __h.timer(async () => {\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('confirm') || el.textContent.toLowerCase().includes('yes'));\n        if (confirmBtn) (await __h.click(confirmBtn, 0));\n        setTimeout(() => resolve({ success: true, layout: layout_name, deleted: true }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

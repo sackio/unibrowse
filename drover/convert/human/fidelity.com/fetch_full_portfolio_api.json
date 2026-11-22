@@ -6,62 +6,71 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "lotPageSize": {
    "env": "P_LOTPAGESIZE"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 24,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const res = await fetch(url, {"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
-   "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
-  },
-  {
-   "line": 24,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const res = await fetch(url, {"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
-   "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
-  },
-  {
-   "line": 96,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (positions) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 19,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
-   "code": "return m ? m[1] : null;"
-  },
-  {
-   "line": 196,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, grandTotal) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 2
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 24,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const res = await fetch(url, {"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
+    "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
+   },
+   {
+    "line": 24,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const res = await fetch(url, {"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (txt) -- read them with sense/eval in the live run",
+    "code": "try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }"
+   },
+   {
+    "line": 96,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (positions) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 19,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m) -- read them with sense/eval in the live run",
+    "code": "return m ? m[1] : null;"
+   },
+   {
+    "line": 196,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (accounts, totalPositions, totalLots, grandTotal) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const opts = params || {};\n  const includeLots = opts.includeLots !== false;\n  const lotConcurrency = Math.max(1, Math.min(20, opts.lotConcurrency || 6));\n  const lotPageSize = opts.lotPageSize || 500;\n\n  // openlots (PWE / Positions Web Experience) auth: it does NOT use the\n  // XSRF-TOKEN / PORTSUM_XSRF-TOKEN cookie. It requires header X-CSRF-TOKEN =\n  // PWE's per-session `ctoken` bootstrap value, injected into the poswebex\n  // page's inline config (also window.posweb.ctoken). Decoded from the posweb\n  // bundle (PoswebHttpFactoryService: e.append(\"X-CSRF-TOKEN\", this._posweb.ctoken))\n  // + verified live 2026-07-10: cookie value -> 403 SPA-shell; ctoken -> JSON.\n  const fetchCtoken = async () => {\n    try {\n      const html = await (await __h.fetch('/ftgw/digital/positions/poswebex/', {\n        credentials: 'include', headers: { 'Accept': 'text/html' }\n      })).text();\n      const m = html.match(/ctoken:\\s*['\"]([A-Za-z0-9._-]+)['\"]/);\n      return m ? m[1] : null;\n    } catch (e) { return null; }\n  };\n\n  const postJson = async (url, body, extraHeaders) => {\n    const res = await __h.fetch(url, {\n      method: 'POST',\n      credentials: 'include',\n      headers: Object.assign({\n        'Accept': 'application/json, text/plain, */*',\n        'Content-Type': 'application/json'\n      }, extraHeaders || {}),\n      body: JSON.stringify(body || {})\n    });\n    const txt = await res.text();\n    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url + ' :: ' + txt.slice(0, 200));\n    try { return JSON.parse(txt); } catch (e) { return { _raw: txt, _parseError: String(e) }; }\n  };\n\n  const errors = [];\n  let ctx;\n  try {\n    ctx = await postJson('/ftgw/digital/portfolio/api/GetContext', {});\n  } catch (e) {\n    return { success: false, error: 'GetContext failed', message: String(e), at: location.href };\n  }\n\n  const assets = (((ctx || {}).getContext || {}).person || {}).assets || [];\n  if (!assets.length) {\n    return { success: false, error: 'no_assets', message: 'GetContext returned empty assets \u2014 likely not logged in', at: location.href };\n  }\n\n  let posResp;\n  try {\n    posResp = await postJson('/ftgw/digital/portfolio/api/GetPositions', {\n      acctList: assets.map(a => ({\n        acctNum: a.acctNum,\n        acctType: a.acctType,\n        acctSubType: a.acctSubType,\n        preferenceDetail: false\n      })),\n      customerId: ''\n    });\n  } catch (e) {\n    return { success: false, error: 'GetPositions failed', message: String(e), at: location.href };\n  }\n\n  const acctDetailArr = (((posResp || {}).position || {}).acctDetails || {}).acctDetail || [];\n  const positionsByAcct = {};\n  acctDetailArr.forEach(a => {\n    positionsByAcct[a.acctNum] = (a.positionDetails || {}).positionDetail || [];\n  });\n\n  const accounts = assets.map(asset => {\n    const positions = (positionsByAcct[asset.acctNum] || []).map(p => ({\n      symbol: p.symbol,\n      cusip: p.cusip,\n      description: p.securityDescription,\n      securityType: p.securityType,\n      securitySubType: p.securitySubType,\n      quantity: p.quantity,\n      lastPrice: ((p.priceDetail || {}).lastPrice) || 0,\n      lastPriceChg: ((p.priceDetail || {}).lastPriceChg) || 0,\n      currentValue: ((p.marketValDetail || {}).marketVal) || 0,\n      todayGainLoss: ((p.marketValDetail || {}).todaysGainLoss) || 0,\n      totalGainLoss: ((p.marketValDetail || {}).totalGainLoss) || 0,\n      totalGainLossPct: ((p.marketValDetail || {}).totalGainLossPct) || 0,\n      totalCostBasis: ((p.costBasisDetail || {}).costBasis) || 0,\n      avgCostBasis: ((p.costBasisDetail || {}).costBasis && p.quantity)\n        ? Number((p.costBasisDetail.costBasis / p.quantity).toFixed(4))\n        : 0,\n      fiftyTwoWeekHigh: ((p.priceDetail || {}).fiftyTwoWeekHigh) || null,\n      fiftyTwoWeekLow: ((p.priceDetail || {}).fiftyTwoWeekLow) || null,\n      isMoneyMarket: !!(((p.securityDetail || {}).mutualFundDetail || {}).isMoneyMarket),\n      isCore: p.securityType === 'Core',\n      lots: []\n    }));\n    return {\n      accountName: ((asset.preferenceDetail || {}).name) || asset.acctSubTypeDesc || asset.acctType,\n      accountNumber: asset.acctNum,\n      accountType: asset.acctSubTypeDesc || asset.acctType,\n      acctSubType: asset.acctSubType,\n      regTypeDesc: (asset.acctAttrDetail || {}).regTypeDesc,\n      totalMarketVal: ((asset.gainLossBalanceDetail || {}).totalMarketVal) || 0,\n      todaysGainLoss: ((asset.gainLossBalanceDetail || {}).todaysGainLoss) || 0,\n      positions: positions\n    };\n  });\n\n  if (includeLots) {\n    const csrf = await fetchCtoken();\n    if (!csrf) errors.push({ stage: 'csrf', message: 'poswebex ctoken not found (fetched /ftgw/digital/positions/poswebex/ for it); lot fetches will fail' });\n\n    const jobs = [];\n    accounts.forEach(acct => {\n      acct.positions.forEach(p => {\n        if (p.isCore || p.isMoneyMarket || !p.totalCostBasis || p.totalCostBasis <= 0) return;\n        if (!p.cusip || !p.symbol) return;\n        jobs.push({ acct, p });\n      });\n    });\n\n    let cursor = 0;\n    const worker = async () => {\n      while (true) {\n        const idx = cursor++;\n        if (idx >= jobs.length) return;\n        const { acct, p } = jobs[idx];\n        try {\n          const body = {\n            acctNum: acct.accountNumber,\n            acctType: acct.acctSubType || 'Brokerage',\n            cusip: p.cusip,\n            symbol: p.symbol,\n            holdingType: 'Cash',\n            isUnadjusted: false,\n            isCostBasisAdjusted: false,\n            pageNum: 1,\n            pageSize: lotPageSize,\n            returnBasketTaxLotDetail: false,\n            positionDetail: {\n              lastPrice: p.lastPrice,\n              securityType: p.securityType,\n              currentValue: p.currentValue,\n              quantity: p.quantity,\n              costBasis: 'Fidelity',\n              isCostBasisEditable: true,\n              isNotQuotable: false,\n              isCrypto: false\n            }\n          };\n          const headers = csrf ? { 'X-CSRF-TOKEN': csrf } : {};\n          const res = await postJson('/ftgw/digital/positions/poswebex/api/openlots', body, headers);\n          p._lotsRaw = res;\n          p.lots = normalizeLots(res);\n        } catch (e) {\n          errors.push({ stage: 'openlots', symbol: p.symbol, account: acct.accountNumber, message: String(e) });\n          p.lots = [];\n        }\n      }\n    };\n    await Promise.all(Array.from({ length: lotConcurrency }, () => worker()));\n  }\n\n  // Best-effort lot normalizer \u2014 the exact shape isn't fully known yet so\n  // we walk the response object looking for an array of lot-like records.\n  function normalizeLots(raw) {\n    if (!raw || typeof raw !== 'object') return [];\n    const candidates = [];\n    const visit = (node) => {\n      if (Array.isArray(node)) {\n        if (node.length && typeof node[0] === 'object' &&\n            (node[0].acquiredDate || node[0].acquiredDt || node[0].lotAcquiredDate || node[0].openDt)) {\n          candidates.push(node);\n        }\n        node.forEach(visit);\n      } else if (node && typeof node === 'object') {\n        Object.values(node).forEach(visit);\n      }\n    };\n    visit(raw);\n    const arr = candidates.sort((a, b) => b.length - a.length)[0] || [];\n    return arr.map(l => ({\n      acquiredDate: l.acquiredDate || l.acquiredDt || l.lotAcquiredDate || l.openDt || null,\n      quantity: l.quantity != null ? l.quantity : (l.qty != null ? l.qty : null),\n      costPerShare: l.costPerShare || l.avgCost || l.avgCostBasis || null,\n      totalCostBasis: l.totalCostBasis || l.costBasis || null,\n      totalGainLoss: l.totalGainLoss || l.gainLoss || null,\n      term: l.term || l.termCode || null,\n      _raw: l\n    }));\n  }\n\n  const totalPositions = accounts.reduce((s, a) => s + a.positions.length, 0);\n  const totalLots = accounts.reduce((s, a) => s + a.positions.reduce((ss, p) => ss + p.lots.length, 0), 0);\n  const grandTotal = accounts.reduce((s, a) => s + a.totalMarketVal, 0);\n\n  return {\n    success: true,\n    timestamp: new Date().toISOString(),\n    totalAccounts: accounts.length,\n    totalPositions: totalPositions,\n    totalLots: totalLots,\n    grandTotal: grandTotal,\n    accounts: accounts,\n    errors: errors\n  };\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

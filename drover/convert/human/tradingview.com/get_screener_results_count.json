@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  return new Promise((resolve) => {\n    const countElement = Array.from(document.querySelectorAll('*')).find(el => el.textContent.match(/\\d+\\s*result/i));\n    if (!countElement) return resolve({ success: false, error: 'Result count not found' });\n    const match = countElement.textContent.match(/(\\d+)/);\n    const count = match ? parseInt(match[1]) : 0;\n    resolve({ success: true, result_count: count });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,41 +16,49 @@
    "_line": 71
   }
  ],
- "flags": [
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (text, ariaLabel) -- read them with sense/eval in the live run",
-   "code": "return text.includes('add to watchlist') ||"
-  },
-  {
-   "line": 50,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 64,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 79,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (text, ariaLabel) -- read them with sense/eval in the live run",
+    "code": "return text.includes('add to watchlist') ||"
+   },
+   {
+    "line": 50,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 64,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 79,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n    const result = {\n      success: false,\n      error: null,\n      message: null\n    };\n\n    try {\n      // Multi-layer selector strategy for \"Add to watchlist\" button\n      const watchlistSelectors = [\n        'button[data-test-id=\"add-to-watchlist\"]',           // Data attribute (most reliable)\n        'button._watchlistBtn',                              // Class-based\n        'button[aria-label*=\"Add to watchlist\"]',            // ARIA label\n        'button[aria-label*=\"Watch\"]',                       // Shorter ARIA label\n        'a[href*=\"watchlist\"]',                              // Link-based\n        '.watchlist-cta',                                    // Generic class\n        '.watchlist-button'                                  // Generic class\n      ];\n\n      let watchlistButton = null;\n      for (const selector of watchlistSelectors) {\n        watchlistButton = document.querySelector(selector);\n        if (watchlistButton) {\n          console.log(`Found watchlist button with selector: ${selector}`);\n          break;\n        }\n      }\n\n      // Text-based fallback\n      if (!watchlistButton) {\n        const allButtons = Array.from(document.querySelectorAll('button, a'));\n        watchlistButton = allButtons.find(btn => {\n          const text = btn.textContent.toLowerCase().trim();\n          const ariaLabel = (btn.getAttribute('aria-label') || '').toLowerCase();\n          return text.includes('add to watchlist') ||\n                 text.includes('watch this item') ||\n                 text === 'watch' ||\n                 ariaLabel.includes('add to watchlist') ||\n                 ariaLabel.includes('watch');\n        });\n\n        if (watchlistButton) {\n          console.log('Found watchlist button via text matching');\n        }\n      }\n\n      if (!watchlistButton) {\n        result.error = 'Could not find \"Add to watchlist\" button on this page';\n        result.message = 'Make sure you are on an eBay item listing page';\n        return result;\n      }\n\n      // Check if already in watchlist\n      const buttonText = watchlistButton.textContent.toLowerCase().trim();\n      const ariaLabel = (watchlistButton.getAttribute('aria-label') || '').toLowerCase();\n\n      if (buttonText.includes('watching') ||\n          buttonText.includes('remove') ||\n          ariaLabel.includes('watching') ||\n          ariaLabel.includes('remove from watchlist')) {\n        result.success = true;\n        result.message = 'Item is already in your watchlist';\n        result.alreadyWatching = true;\n        return result;\n      }\n\n      // Click the button\n      (await __h.click(watchlistButton, 0));\n\n      // Wait a moment for the action to complete\n      setTimeout(() => {\n        console.log('Watchlist button clicked');\n      }, 100);\n\n      result.success = true;\n      result.message = 'Item added to watchlist successfully';\n      result.alreadyWatching = false;\n\n      return result;\n    } catch (error) {\n      result.error = error.message;\n      return result;\n    }\n  }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

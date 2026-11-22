@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -33,5 +33,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const sortMap = {\n        \"featured\": \"sort=relevancerank\",\n        \"price-low-high\": \"sort=price-asc-rank\",\n        \"price-high-low\": \"sort=price-desc-rank\",\n        \"rating\": \"sort=review-rank\",\n        \"newest\": \"sort=date-desc-rank\"\n      };\n      \n      const sortParam = sortMap[params.sortBy] || sortMap[\"featured\"];\n      const url = new URL(window.location);\n      url.searchParams.set(\"sort\", params.sortBy);\n      \n      __h.timer(async () => (await __h.nav(url.toString())), 300);\n      \n      return { sorted: true, sortBy: params.sortBy, resultsCount: \"Loading...\" };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

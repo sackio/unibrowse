@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "theme": {
    "text": "{{theme}}"
@@ -21,17 +21,25 @@
    "_line": 40
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { theme } = params;\n\n      const validThemes = ['light', 'dark', 'auto'];\n\n      if (!validThemes.includes(theme.toLowerCase())) {\n        return {\n          success: false,\n          error: 'Invalid theme. Valid options: ' + validThemes.join(', ')\n        };\n      }\n\n      // Find theme toggle\n      const themeButtons = Array.from(document.querySelectorAll('button, [role=\"button\"]')).filter(el => {\n        const text = el.textContent.toLowerCase();\n        const ariaLabel = el.getAttribute('aria-label')?.toLowerCase() || '';\n        return text.includes('theme') || text.includes('dark') || text.includes('light') ||\n               ariaLabel.includes('theme') || ariaLabel.includes('dark') || ariaLabel.includes('light');\n      });\n\n      if (themeButtons.length === 0) {\n        return { success: false, error: 'Theme toggle not found' };\n      }\n\n      const themeButton = themeButtons[0];\n\n      // Click until desired theme is active\n      let attempts = 0;\n      while (attempts < 3) {\n        (await __h.click(themeButton, 0));\n\n        const currentText = themeButton.textContent.toLowerCase();\n        if (currentText.includes(theme.toLowerCase())) {\n          break;\n        }\n\n        attempts++;\n      }\n\n      return {\n        success: true,\n        theme: theme,\n        message: 'Theme set to ' + theme\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

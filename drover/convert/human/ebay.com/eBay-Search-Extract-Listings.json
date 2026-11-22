@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "sortOrder": {
@@ -26,5 +26,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const q = encodeURIComponent(params.query);\n  const sort = params.sortOrder || '15';\n  (await __h.nav(`https://www.ebay.com/sch/i.html?_nkw=${q}&_sop=${sort}&LH_BIN=1&LH_ItemCondition=4`));\n  return 'Navigating to search results...';\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

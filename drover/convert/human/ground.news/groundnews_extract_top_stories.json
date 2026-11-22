@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const { limit = 10 } = params;\n\n      // Helper: Extract bias percentages from text\n      const extractBiasFromText = (text) => {\n        const leftMatch = text.match(new RegExp('L\\\\s*(\\\\d+)%|Left\\\\s*(\\\\d+)%'));\n        const centerMatch = text.match(new RegExp('C(?:enter)?\\\\s*(\\\\d+)%'));\n        const rightMatch = text.match(new RegExp('R(?:ight)?\\\\s*(\\\\d+)%'));\n\n        return {\n          left: leftMatch ? parseInt(leftMatch[1] || leftMatch[2]) : 0,\n          center: centerMatch ? parseInt(centerMatch[1]) : 0,\n          right: rightMatch ? parseInt(rightMatch[1]) : 0\n        };\n      };\n\n      // Helper: Extract coverage info from element\n      const extractCoverage = (element) => {\n        const text = element.textContent;\n\n        // Try to find \"X% Left/Center/Right coverage: N sources\"\n        const coverageMatch = text.match(new RegExp('(\\\\d+)%\\\\s+(Left|Center|Right)\\\\s+coverage:\\\\s+(\\\\d+)\\\\s+sources?'));\n        const sourceMatch = text.match(new RegExp('(\\\\d+)\\\\s+sources?'));\n\n        return {\n          sourceCount: sourceMatch ? parseInt(sourceMatch[1]) : 0,\n          bias: coverageMatch ? coverageMatch[2].toLowerCase() : null,\n          percentage: coverageMatch ? parseInt(coverageMatch[1]) : null\n        };\n      };\n\n      // Find story cards - try multiple selectors\n      const storyCards = Array.from(\n        document.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"], a[id*=\"feed\"]')\n      ).filter(el => {\n        const text = el.textContent;\n        return text.length > 50 && (\n          text.includes('coverage') ||\n          text.includes('sources') ||\n          text.match(new RegExp('(\\\\d+)%'))\n        );\n      });\n\n      if (storyCards.length === 0) {\n        return { success: false, error: 'No story cards found on page' };\n      }\n\n      const stories = storyCards.slice(0, limit).map((card, index) => {\n        // Extract headline\n        const headline = (\n          card.querySelector('h1, h2, h3, h4, h5, [class*=\"headline\"], [class*=\"title\"]')?.textContent ||\n          card.querySelector('a')?.textContent ||\n          ''\n        ).trim();\n\n        // Extract URL\n        const link = card.querySelector('a') || card;\n        const url = link.href || '';\n\n        // Extract coverage info\n        const text = card.textContent;\n        const coverage = extractBiasFromText(text);\n        const coverageInfo = extractCoverage(card);\n\n        // Extract timestamp\n        const timestampEl = card.querySelector('[class*=\"time\"], time, [class*=\"date\"]');\n        const timestamp = timestampEl?.textContent?.trim() || '';\n\n        // Extract topic\n        const topicEl = card.querySelector('[class*=\"topic\"], [class*=\"category\"]');\n        const topic = topicEl?.textContent?.trim() || '';\n\n        // Extract factuality\n        const factualityMatch = text.match(new RegExp('(High|Mixed|Low)\\\\s+Factuality'));\n        const factuality = factualityMatch ? factualityMatch[1] + ' Factuality' : '';\n\n        return {\n          position: index + 1,\n          headline: headline,\n          url: url,\n          coverage: coverage,\n          sourceCount: coverageInfo.sourceCount,\n          topic: topic,\n          timestamp: timestamp,\n          factuality: factuality\n        };\n      }).filter(story => story.headline.length > 0);\n\n      return {\n        success: true,\n        stories: stories,\n        count: stories.length,\n        extractedAt: new Date().toISOString()\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

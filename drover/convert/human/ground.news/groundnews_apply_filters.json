@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "filters": {
    "text": "{{filters}}"
@@ -20,42 +20,50 @@
    "_line": 32
   }
  ],
- "flags": [
-  {
-   "line": 17,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (topicLink) {"
-  },
-  {
-   "line": 12,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filters.topic) {"
-  },
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (regionLink) {"
-  },
-  {
-   "line": 26,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filters.region) {"
-  },
-  {
-   "line": 58,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (appliedFilters, errors) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 17,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (topicLink) {"
+   },
+   {
+    "line": 12,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filters.topic) {"
+   },
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (regionLink) {"
+   },
+   {
+    "line": 26,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filters.region) {"
+   },
+   {
+    "line": 58,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (appliedFilters, errors) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { filters } = params;\n\n      if (!filters || Object.keys(filters).length === 0) {\n        return { success: false, error: 'At least one filter must be specified' };\n      }\n\n      const appliedFilters = {};\n      const errors = [];\n\n      // Apply topic filter\n      if (filters.topic) {\n        const topicLink = Array.from(document.querySelectorAll('a, button')).find(el =>\n          el.textContent.trim().toLowerCase().includes(filters.topic.toLowerCase())\n        );\n\n        if (topicLink) {\n          (await __h.click(topicLink, 0));\n          appliedFilters.topic = filters.topic;\n        } else {\n          errors.push('Topic not found: ' + filters.topic);\n        }\n      }\n\n      // Apply region filter\n      if (filters.region) {\n        const regionLink = Array.from(document.querySelectorAll('a, button')).find(el =>\n          el.textContent.trim() === filters.region\n        );\n\n        if (regionLink) {\n          (await __h.click(regionLink, 0));\n          appliedFilters.region = filters.region;\n        } else {\n          errors.push('Region not found: ' + filters.region);\n        }\n      }\n\n      // Apply time range filter\n      if (filters.timeRange) {\n        const timeButtons = Array.from(document.querySelectorAll('button, a')).filter(el => {\n          const text = el.textContent.toLowerCase();\n          return text.includes('today') || text.includes('week') || text.includes('month');\n        });\n\n        const timeButton = timeButtons.find(el =>\n          el.textContent.toLowerCase().includes(filters.timeRange.toLowerCase())\n        );\n\n        if (timeButton) {\n          (await __h.click(timeButton, 0));\n          appliedFilters.timeRange = filters.timeRange;\n        } else {\n          errors.push('Time range not found: ' + filters.timeRange);\n        }\n      }\n\n      return {\n        success: Object.keys(appliedFilters).length > 0,\n        appliedFilters: appliedFilters,\n        errors: errors,\n        message: 'Applied ' + Object.keys(appliedFilters).length + ' filters'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

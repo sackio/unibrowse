@@ -6,21 +6,29 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "failed",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 1,
-   "kind": "not-a-function",
-   "note": "macro code is not a function expression"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "failed",
+  "flags": [
+   {
+    "line": 1,
+    "kind": "not-a-function",
+    "note": "macro code is not a function expression"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "() => [...document.querySelectorAll('.project-item')].map(c => { const t = c.innerText.split('\\n').map(s => s.trim()).filter(Boolean); const g = re => (t.find(s => re.test(s)) || ''); const a = c.querySelector('h2 a, .project-title a, a[href*=\"/job/\"]'); return { title: t[0], published: g(/^Published:/).replace('Published: ', ''), bids: parseInt(g(/^Bids:/).replace('Bids: ', '')) || null, budget: g(/^(USD|EUR|BRL|ARS|MXN|COP|CLP)\\s/) || null, skills: [...c.querySelectorAll('.skills a, .skill')].map(s => s.innerText.trim()).filter(Boolean).slice(0, 10), client: (c.querySelector('.author-info, .user-info') || {}).innerText || null, url: a ? a.href : null }; })"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.5",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -419,198 +419,206 @@
    "_line": 6
   }
  ],
- "flags": [
-  {
-   "line": 67,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 67,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 63,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < 3; i++) {"
-  },
-  {
-   "line": 67,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 67,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 63,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < 3; i++) {"
-  },
-  {
-   "line": 67,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 67,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
-  },
-  {
-   "line": 63,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < 3; i++) {"
-  },
-  {
-   "line": 51,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(r.x, r.y);"
-  },
-  {
-   "line": 53,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (note, r) -- read them with sense/eval in the live run",
-   "code": "return note(\"clicked \" + r.label + \" (\" + what + \")\");"
-  },
-  {
-   "line": 109,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (/\\/customizer/.test(startUrl)) {"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(r.x, r.y);"
-  },
-  {
-   "line": 87,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  },
-  {
-   "line": 183,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);"
-  },
-  {
-   "line": 168,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (let i = 0; i < 3 && !deptDone(dstate); i++) {"
-  },
-  {
-   "line": 218,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(rm.x, rm.y);"
-  },
-  {
-   "line": 221,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
-  },
-  {
-   "line": 221,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
-  },
-  {
-   "line": 217,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (rm && rm.ok) {"
-  },
-  {
-   "line": 215,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (had && had.n > 0) {"
-  },
-  {
-   "line": 253,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(tagBox.ix, tagBox.iy);"
-  },
-  {
-   "line": 268,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(tagBox.bx, tagBox.by);"
-  },
-  {
-   "line": 286,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(aud.x, aud.y);"
-  },
-  {
-   "line": 304,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
-  },
-  {
-   "line": 304,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
-  },
-  {
-   "line": 28,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(r.x, r.y);"
-  },
-  {
-   "line": 30,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (note) -- read them with sense/eval in the live run",
-   "code": "return note(\"clicked \" + text);"
-  },
-  {
-   "line": 323,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
-  },
-  {
-   "line": 323,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
-  },
-  {
-   "line": 333,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (done, ready, wantDept, titleTruncated) -- read them with sense/eval in the live run",
-   "code": "return { posted: true, productUrl: done.url, productId: done.id, title: ready.title,"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 16,
   "programmaticReads": 35,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 67,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 67,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 63,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < 3; i++) {"
+   },
+   {
+    "line": 67,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 67,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 63,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < 3; i++) {"
+   },
+   {
+    "line": 67,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 67,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }"
+   },
+   {
+    "line": 63,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < 3; i++) {"
+   },
+   {
+    "line": 51,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(r.x, r.y);"
+   },
+   {
+    "line": 53,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (note, r) -- read them with sense/eval in the live run",
+    "code": "return note(\"clicked \" + r.label + \" (\" + what + \")\");"
+   },
+   {
+    "line": 109,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (/\\/customizer/.test(startUrl)) {"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(r.x, r.y);"
+   },
+   {
+    "line": 87,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   },
+   {
+    "line": 183,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);"
+   },
+   {
+    "line": 168,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (let i = 0; i < 3 && !deptDone(dstate); i++) {"
+   },
+   {
+    "line": 218,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(rm.x, rm.y);"
+   },
+   {
+    "line": 221,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
+   },
+   {
+    "line": 221,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }"
+   },
+   {
+    "line": 217,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (rm && rm.ok) {"
+   },
+   {
+    "line": 215,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (had && had.n > 0) {"
+   },
+   {
+    "line": 253,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(tagBox.ix, tagBox.iy);"
+   },
+   {
+    "line": 268,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(tagBox.bx, tagBox.by);"
+   },
+   {
+    "line": 286,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(aud.x, aud.y);"
+   },
+   {
+    "line": 304,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
+   },
+   {
+    "line": 304,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }"
+   },
+   {
+    "line": 28,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(r.x, r.y);"
+   },
+   {
+    "line": 30,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (note) -- read them with sense/eval in the live run",
+    "code": "return note(\"clicked \" + text);"
+   },
+   {
+    "line": 323,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
+   },
+   {
+    "line": 323,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }"
+   },
+   {
+    "line": 333,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (done, ready, wantDept, titleTruncated) -- read them with sense/eval in the live run",
+    "code": "return { posted: true, productUrl: done.url, productId: done.id, title: ready.title,"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  // Publish a design that is already open in the Zazzle customizer.\n  // WALKED BY HAND 2026-10-12 19:50-20:10 EDT on sidecar ext_23a1062a and\n  // proven by a real publish: /abington_massachusetts_street_map_poster-256952073822682660\n  const P = params || {};\n  const J = (v) => { try { return typeof v === \"string\" ? JSON.parse(v) : v; } catch (e) { return v; } };\n  const steps = [];\n  const note = (s) => { steps.push(s); return s; };\n\n  // \u2b50 EVERY CLICK GOES THROUGH HERE, AND IT SCROLLS FIRST. realisticClick takes\n  // VIEWPORT coordinates and this form is ~5000px tall, so an element that has\n  // not been scrolled into view gets clicked at whatever happens to sit at those\n  // coordinates. Measured the same evening: a type into an off-screen field\n  // reported \"Typed ...\" and the field stayed empty, because CDP keys go to the\n  // FOCUSED element and nothing was focused. Scroll, read the rect, click.\n  const locate = async (text) => J(await ctx.evaluate(\n    \"(()=>{const t=\" + JSON.stringify(text) + \";\" +\n    \"const c=[...document.querySelectorAll('button,a,[role=button]')]\" +\n    \".filter(e=>(e.innerText||'').trim()===t&&e.offsetParent!==null);\" +\n    \"if(!c.length)return JSON.stringify({ok:false});\" +\n    \"const el=c[c.length-1];el.scrollIntoView({block:'center'});\" +\n    \"const b=el.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,n:c.length,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\"));\n\n  const clickText = async (text, waitMs) => {\n    const r = await locate(text);\n    if (!r || !r.ok) throw new Error(\"control not found: \" + text);\n    await ctx.realisticClick(r.x, r.y);\n    await ctx.wait(waitMs == null ? 1500 : waitMs);\n    return note(\"clicked \" + text);\n  };\n\n  // \u26d4 THE STEP BUTTON LABELS DIFFER BY PRODUCT. Measured 2026-10-12: a\n  // semi-gloss print says \"Next: Options\" / \"Next: Review\", the matte poster\n  // says \"Next: Options\" / \"Continue to Review >\". An exact-text click is\n  // therefore product-specific, and the macro threw \"control not found\" on a\n  // page where the control was right there under another name. Match a pattern.\n  const locateRe = async (src) => J(await ctx.evaluate(\n    \"(()=>{const re=new RegExp(\" + JSON.stringify(src) + \",'i');\" +\n    \"const c=[...document.querySelectorAll('button,a,[role=button]')]\" +\n    \".filter(e=>e.offsetParent!==null&&re.test((e.innerText||'').replace(/\\\\s+/g,' ').trim()));\" +\n    \"if(!c.length)return JSON.stringify({ok:false,seen:[...new Set([...document.querySelectorAll('button,a,[role=button]')]\" +\n    \".filter(e=>e.offsetParent!==null).map(e=>(e.innerText||'').replace(/\\\\s+/g,' ').trim()).filter(t=>t&&t.length<30))].slice(0,25)});\" +\n    \"const el=c[c.length-1];el.scrollIntoView({block:'center'});const b=el.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,label:(el.innerText||'').replace(/\\\\s+/g,' ').trim().slice(0,30),\" +\n    \"x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\"));\n\n  const clickStep = async (src, what, waitMs) => {\n    const r = await locateRe(src);\n    if (!r || !r.ok) throw new Error(\"no control for \" + what + \" \u2014 visible controls were: \" + JSON.stringify(r && r.seen));\n    await ctx.realisticClick(r.x, r.y);\n    await ctx.wait(waitMs == null ? 1500 : waitMs);\n    return note(\"clicked \" + r.label + \" (\" + what + \")\");\n  };\n\n  // \u26d4 A STEP CLICK THAT \"WORKED\" IS NOT A STEP THAT ADVANCED. Measured twice in\n  // one evening, on two different buttons: Zazzle renders a control several\n  // seconds before its handler is live, so the click lands, nothing happens,\n  // and the next locate fails on a page that never moved. \u21d2 Click, then prove\n  // the NEXT step's control exists, and retry the click if it does not.\n  const advance = async (clickSrc, proveSrc, what, waitMs) => {\n    let last = null;\n    for (let i = 0; i < 3; i++) {\n      const prove = await locateRe(proveSrc);\n      if (prove && prove.ok) return note(\"already past \" + what);\n      const r = await locateRe(clickSrc);\n      if (r && r.ok) { await ctx.realisticClick(r.x, r.y); last = r.label; }\n      await ctx.wait(waitMs == null ? 2500 : waitMs);\n      const after = await locateRe(proveSrc);\n      if (after && after.ok) return note(\"clicked \" + (last || \"?\") + \" -> \" + what);\n    }\n    const seen = await locateRe(proveSrc);\n    throw new Error(\"could not advance past \" + what + \" \u2014 visible controls were: \" + JSON.stringify(seen && seen.seen));\n  };\n\n  const locateSel = async (sel) => J(await ctx.evaluate(\n    \"(()=>{const e=document.querySelector(\" + JSON.stringify(sel) + \");\" +\n    \"if(!e)return JSON.stringify({ok:false});e.scrollIntoView({block:'center'});\" +\n    \"const b=e.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2),max:e.maxLength})})()\"));\n\n  const clickSel = async (sel, waitMs) => {\n    const r = await locateSel(sel);\n    if (!r || !r.ok) throw new Error(\"element not found: \" + sel);\n    await ctx.realisticClick(r.x, r.y);\n    await ctx.wait(waitMs == null ? 400 : waitMs);\n    return r;\n  };\n\n  // \u26d4 REACT CONTROLLED INPUTS IGNORE A PLAIN .value ASSIGNMENT. Go through the\n  // prototype's native setter and dispatch input+change, or the field shows the\n  // text and the form submits empty.\n  const setReact = async (sel, value) => J(await ctx.evaluate(\n    \"(()=>{const e=document.querySelector(\" + JSON.stringify(sel) + \");if(!e)return JSON.stringify({ok:false});\" +\n    \"const proto=e.tagName==='TEXTAREA'?window.HTMLTextAreaElement:window.HTMLInputElement;\" +\n    \"const set=Object.getOwnPropertyDescriptor(proto.prototype,'value').set;\" +\n    \"e.focus();set.call(e,\" + JSON.stringify(value) + \");\" +\n    \"e.dispatchEvent(new Event('input',{bubbles:true}));\" +\n    \"e.dispatchEvent(new Event('change',{bubbles:true}));e.blur();\" +\n    \"return JSON.stringify({ok:true,len:e.value.length})})()\"));\n\n  // ---- 1. customizer -> the publish form -------------------------------------\n  const where = J(await ctx.evaluate(\"(()=>JSON.stringify({url:location.href}))()\"));\n  const startUrl = (where && where.url) || \"\";\n  if (!/zazzle\\.com\\/(customizer|pub\\/product)/.test(startUrl)) {\n    throw new Error(\"not on a Zazzle customizer or publish page: \" + startUrl);\n  }\n\n  if (/\\/customizer/.test(startUrl)) {\n    await advance(\"^(next:?\\\\s*options|continue to options)\",\n                  \"^(next:?\\\\s*review|continue to review)\", \"the options step\", 3000);\n    await advance(\"^(next:?\\\\s*review|continue to review)\", \"^sell$\", \"the review step\", 3000);\n    await advance(\"^sell$\", \"^sell it$\", \"the sell step\", 2500);\n    await clickStep(\"^sell it$\", \"Sell It\", 3500);\n    await ctx.waitForUrl(/\\/pub\\/product/, { timeoutMs: 30000 });\n    await ctx.wait(2500);\n    note(\"reached /pub/product\");\n  }\n\n  // ---- 2. the publish form ---------------------------------------------------\n  // Title. maxlength is 50 (measured) and the field SILENTLY DROPS the overflow,\n  // so truncate here and report it rather than publishing a title cut mid-word.\n  const titleMax = 50;\n  let title = String(P.title || \"\").trim();\n  let titleTruncated = false;\n  if (title.length > titleMax) { title = title.slice(0, titleMax).trim(); titleTruncated = true; }\n  if (!title) throw new Error(\"title is required\");\n  await setReact(\"input[name=title]\", \"\");\n  await clickSel(\"input[name=title]\");\n  try {\n    await ctx.realisticType(title, { minDelay: 25, maxDelay: 70 });\n  } catch (e) {\n    // \u26d4 A MID-TYPE CDP TIMEOUT LEAVES THE FIELD PARTIALLY FILLED, AND THE THROW\n    // USED TO ABORT THE WHOLE PUBLISH. Measured by `maker` on the North Reading\n    // run, 2026-10-14 15:30 EDT: \"ctx.realisticType failed: CDP command\n    // Input.dispatchKeyEvent timed out after 10 seconds\". The keystroke stream\n    // dies partway, so the value is a PREFIX of the title rather than empty \u2014\n    // the verification below would have caught that, but only after the throw\n    // had already killed the run. \u21d2 setReact replaces the value outright, so a\n    // partial prefix is overwritten and never appended to.\n    note(\"title realisticType failed, falling back to setReact: \" + ((e && e.message) ? e.message : e));\n    await setReact(\"input[name=title]\", title);\n  }\n  const gotTitle = J(await ctx.evaluate(\"(()=>JSON.stringify({v:document.querySelector('input[name=title]').value}))()\"));\n  if (!gotTitle || gotTitle.v !== title) {\n    // Keys went somewhere else \u2014 fall back rather than publishing an empty title.\n    await setReact(\"input[name=title]\", title);\n  }\n  note(\"title set\");\n\n  // Marketplace department. TWO SHAPES, and only one of them was in front of me\n  // when this was first written: the suggested-department RADIO LIST, which\n  // collapses once you pick one \u2014 and, on a second product in the same session,\n  // NO LIST AT ALL because the form already carries the previous product's\n  // department. `maker` hit the second shape within the hour and the macro\n  // threw \"department did not take\" over a form that was already correct.\n  // \u21d2 Judge the SECTION TEXT, which is true in both shapes, not one sentence\n  // that only the first shape produces.\n  const wantDept = String(P.department || \"Wall Art & D\u00e9cor > Posters & Prints\");\n  const deptSection = async () => J(await ctx.evaluate(\n    \"(()=>{const t=document.body.innerText;const a=t.indexOf('Marketplace Department');\" +\n    \"const b=t.indexOf('Description',a<0?0:a);\" +\n    \"return JSON.stringify({seg:a<0?null:t.slice(a,b<0?a+1200:b).replace(/\\\\s+/g,' '),\" +\n    \"radios:document.querySelectorAll('input[name=suggestedDepartment]').length})})()\"));\n\n  const deptDone = (d) => !!(d && d.seg && d.seg.indexOf(wantDept) >= 0 && d.radios === 0);\n  let dstate = await deptSection();\n  for (let i = 0; i < 3 && !deptDone(dstate); i++) {\n    if (!dstate || !dstate.radios) {\n      throw new Error(\"department \" + wantDept + \" is not selected and no list is offered \u2014 section read: \" +\n        JSON.stringify(dstate && dstate.seg ? dstate.seg.slice(0, 300) : dstate));\n    }\n    const hit = J(await ctx.evaluate(\n      \"(()=>{const w=\" + JSON.stringify(wantDept) + \";\" +\n      \"const rs=[...document.querySelectorAll('input[name=suggestedDepartment]')];\" +\n      \"const r=rs.find(x=>((x.closest('label')||x.parentElement).innerText||'').trim().indexOf(w)===0);\" +\n      \"if(!r)return JSON.stringify({ok:false,have:rs.slice(0,8).map(x=>((x.closest('label')||x.parentElement).innerText||'').trim())});\" +\n      \"const l=r.closest('label')||r;l.scrollIntoView({block:'center'});const b=r.getBoundingClientRect();\" +\n      \"return JSON.stringify({ok:true,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\"));\n    if (!hit || !hit.ok) {\n      throw new Error(\"department not offered: \" + wantDept + \" \u2014 offered: \" + JSON.stringify(hit && hit.have));\n    }\n    await ctx.realisticClick(hit.x, hit.y);\n    await ctx.wait(1500);\n    dstate = await deptSection();\n  }\n  if (!deptDone(dstate)) {\n    throw new Error(\"department did not take after 3 attempts: \" + JSON.stringify(dstate && dstate.seg ? dstate.seg.slice(0, 300) : dstate));\n  }\n  note(\"department \" + wantDept);\n\n  // Description. \u26a0\ufe0f NOT typed: realisticType on ~360 characters blows the 30s\n  // websocket timeout (measured). The form is a logged-in authoring page with no\n  // bot check in the path, so a native-setter fill is the right trade here.\n  const desc = String(P.description || \"\").trim();\n  if (!desc) throw new Error(\"description is required\");\n  const d = await setReact(\"textarea\", desc);\n  if (!d || !d.ok || d.len !== desc.length) throw new Error(\"description did not take: \" + JSON.stringify(d));\n  note(\"description \" + desc.length + \" chars\");\n\n  // Tags. Zazzle splits on spaces and treats \"a phrase\" as one tag, so the whole\n  // set goes in as one string and Add Tag parses it.\n  const tags = Array.isArray(P.tags) ? P.tags : String(P.tags || \"\").split(\",\");\n  const tagStr = tags.map((t) => String(t).trim()).filter(Boolean)\n    .map((t) => (t.indexOf(\" \") >= 0 ? '\"' + t + '\"' : t)).join(\" \");\n  if (!tagStr) throw new Error(\"at least one tag is required\");\n  // \u26a0\ufe0f THE FORM REMEMBERS THE PREVIOUS PRODUCT'S TAGS. Measured on the second\n  // run of this macro: six tags were passed and the form held eight, the extra\n  // two left over from the product published minutes earlier. Over a 20-a-day\n  // run that quietly welds every listing's tags together. The clear control\n  // raises a \"delete all tags?\" confirm, hence the OK click.\n  const countTags = async () => J(await ctx.evaluate(\n    \"(()=>{const m=document.body.innerText.match(/All Tags \\\\((\\\\d+) of/);return JSON.stringify({n:m?+m[1]:0})})()\"));\n  const had = await countTags();\n  if (had && had.n > 0) {\n    const rm = await locate(\"Remove all tags above\");\n    if (rm && rm.ok) {\n      await ctx.realisticClick(rm.x, rm.y);\n      await ctx.wait(900);\n      const ok = await locate(\"OK\");\n      if (ok && ok.ok) { await ctx.realisticClick(ok.x, ok.y); await ctx.wait(900); }\n      const after = await countTags();\n      if (after && after.n > 0) throw new Error(\"could not clear \" + after.n + \" tags left over from the previous product\");\n      note(\"cleared \" + had.n + \" leftover tags\");\n    }\n  }\n\n  // \u26d4 THE TAG INPUT HAS NO STABLE SELECTOR \u2014 it is reached by walking UP from the\n  // \"Add Tag\" button \u2014 so the setReact(sel) fallback the title uses cannot\n  // address it. This repeats that same walk inside the page and applies the same\n  // native-setter write. \u26a0\ufe0f Deliberately does NOT blur: the \"Add Tag\" click that\n  // follows reads the live input, and blurring has not been measured safe here.\n  const setTagBoxReact = async (value) => J(await ctx.evaluate(\n    \"(()=>{const b=[...document.querySelectorAll('button,[role=button]')].find(e=>(e.innerText||'').trim()==='Add Tag');\" +\n    \"if(!b)return JSON.stringify({ok:false});let p=b,i=null;\" +\n    \"for(let k=0;k<6&&p&&!i;k++){p=p.parentElement;i=p&&p.querySelector('input[type=text]')}\" +\n    \"if(!i)return JSON.stringify({ok:false});\" +\n    \"const set=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;\" +\n    \"i.focus();set.call(i,\" + JSON.stringify(value) + \");\" +\n    \"i.dispatchEvent(new Event('input',{bubbles:true}));\" +\n    \"i.dispatchEvent(new Event('change',{bubbles:true}));\" +\n    \"return JSON.stringify({ok:true,len:i.value.length})})()\"));\n\n  const tagBox = J(await ctx.evaluate(\n    \"(()=>{const b=[...document.querySelectorAll('button,[role=button]')].find(e=>(e.innerText||'').trim()==='Add Tag');\" +\n    \"if(!b)return JSON.stringify({ok:false});let p=b,i=null;\" +\n    \"for(let k=0;k<6&&p&&!i;k++){p=p.parentElement;i=p&&p.querySelector('input[type=text]')}\" +\n    \"if(!i)return JSON.stringify({ok:false});i.scrollIntoView({block:'center'});\" +\n    \"const a=i.getBoundingClientRect(),c=b.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,ix:Math.round(a.x+a.width/2),iy:Math.round(a.y+a.height/2),\" +\n    \"bx:Math.round(c.x+c.width/2),by:Math.round(c.y+c.height/2)})})()\"));\n  if (!tagBox || !tagBox.ok) throw new Error(\"tag input not found\");\n  await ctx.realisticClick(tagBox.ix, tagBox.iy);\n  await ctx.wait(300);\n  try {\n    await ctx.realisticType(tagStr, { minDelay: 20, maxDelay: 55 });\n  } catch (e) {\n    // Same CDP-timeout failure as the title, same remedy \u2014 see the comment\n    // there. The outcome is still gated by the countTags check below, so a\n    // fallback that silently wrote nothing cannot reach \"Post it!\".\n    note(\"tags realisticType failed, falling back to the native setter: \" + ((e && e.message) ? e.message : e));\n    const t = await setTagBoxReact(tagStr);\n    if (!t || !t.ok) {\n      throw new Error(\"the tag input could not be written by either path \u2014 first error: \" +\n        ((e && e.message) ? e.message : e));\n    }\n  }\n  await ctx.realisticClick(tagBox.bx, tagBox.by);\n  await ctx.wait(1200);\n  const tagCount = await countTags();\n  if (!tagCount || !tagCount.n) throw new Error(\"no tags were added\");\n  const wanted = tagStr.split(/\\s+(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/).filter(Boolean).length;\n  note(tagCount.n + \" tags\" + (tagCount.n === wanted ? \"\" : \" (asked for \" + wanted + \" \u2014 Zazzle normalised or deduped)\"));\n\n  // Suitable audience. The three options are IMAGE-ONLY radios with no label\n  // text; the gifs read G, PG-13 and R for values 1, 2, 3 (fetched and read\n  // 2026-10-12, not inferred from the order).\n  const ratingMap = { G: \"1\", \"PG-13\": \"2\", R: \"3\" };\n  const rating = ratingMap[String(P.audience || \"G\").toUpperCase()] || \"1\";\n  const aud = J(await ctx.evaluate(\n    \"(()=>{const r=document.querySelector('input[name=zdsRadioGroup_0][value=\\\"\" + rating + \"\\\"]');\" +\n    \"if(!r)return JSON.stringify({ok:false});const l=r.closest('label')||r;l.scrollIntoView({block:'center'});\" +\n    \"const b=(l.querySelector('img')||r).getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\"));\n  if (!aud || !aud.ok) throw new Error(\"audience control not found\");\n  await ctx.realisticClick(aud.x, aud.y);\n  await ctx.wait(500);\n\n  // Royalty: left at the account default unless asked. Changing it is a pricing\n  // decision, so this does nothing silently.\n  if (P.royaltyPercent != null) {\n    const r = await setReact(\"input[id$='-percent']\", String(P.royaltyPercent));\n    if (!r || !r.ok) throw new Error(\"royalty field not found\");\n    note(\"royalty \" + P.royaltyPercent + \"%\");\n  }\n\n  // Terms, then a full read-back BEFORE anything irreversible happens.\n  const terms = J(await ctx.evaluate(\n    \"(()=>{const t=document.querySelector('input[name=termsAccepted]');if(!t)return JSON.stringify({ok:false});\" +\n    \"if(t.checked)return JSON.stringify({ok:true,already:true});t.scrollIntoView({block:'center'});\" +\n    \"const b=t.getBoundingClientRect();\" +\n    \"return JSON.stringify({ok:true,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)})})()\"));\n  if (!terms || !terms.ok) throw new Error(\"terms checkbox not found\");\n  if (!terms.already) { await ctx.realisticClick(terms.x, terms.y); await ctx.wait(400); }\n\n  const ready = J(await ctx.evaluate(\n    \"(()=>{const t=document.querySelector('input[name=title]'),a=document.querySelector('textarea'),\" +\n    \"p=document.querySelector(\\\"input[id$='-percent']\\\"),c=document.querySelector('input[name=termsAccepted]'),\" +\n    \"g=document.querySelector('input[name=zdsRadioGroup_0]:checked'),\" +\n    \"v=document.querySelector('input[name=zdsRadioGroup_1]:checked');\" +\n    \"const m=document.body.innerText.match(/All Tags \\\\((\\\\d+) of/);\" +\n    \"return JSON.stringify({title:t&&t.value,desc:a&&a.value.length,tags:m?+m[1]:0,\" +\n    \"audience:g&&g.value,visibility:v&&v.value,royalty:p&&p.value,terms:!!(c&&c.checked)})})()\"));\n  if (!ready || !ready.title || !ready.desc || !ready.tags || !ready.audience || !ready.terms) {\n    throw new Error(\"form incomplete, NOT posting: \" + JSON.stringify(ready));\n  }\n  if (P.dryRun) return { posted: false, dryRun: true, form: ready, steps, titleTruncated };\n\n  // ---- 3. publish ------------------------------------------------------------\n  await clickText(\"Post it!\", 3000);\n  // Some accounts get a \"Please read\" interstitial; dismiss it if it is there.\n  const modal = await locate(\"OK\");\n  if (modal && modal.ok) { await ctx.realisticClick(modal.x, modal.y); await ctx.wait(2000); }\n  await ctx.waitForUrl(/\\/pub\\/done/, { timeoutMs: 45000 });\n  await ctx.wait(2000);\n\n  const done = J(await ctx.evaluate(\n    \"(()=>{const a=[...document.querySelectorAll('a')].map(x=>x.href)\" +\n    \".filter(h=>/zazzle\\\\.com\\\\/[a-z0-9_]+-\\\\d{15,}/i.test(h));\" +\n    \"const u=a.length?a[0].split('?')[0]:null;\" +\n    \"return JSON.stringify({url:u,id:u?u.split('-').pop():null,page:location.href})})()\"));\n  if (!done || !done.url) throw new Error(\"posted but no product link found on \" + (done && done.page));\n  return { posted: true, productUrl: done.url, productId: done.id, title: ready.title,\n           tags: ready.tags, department: wantDept, audience: ready.audience,\n           royalty: ready.royalty, titleTruncated, steps };\n}\n"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

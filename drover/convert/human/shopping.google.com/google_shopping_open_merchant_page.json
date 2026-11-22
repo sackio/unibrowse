@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -21,24 +21,32 @@
    "_line": 25
   }
  ],
- "flags": [
-  {
-   "line": 24,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (merchantLink) {"
-  },
-  {
-   "line": 28,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (productTitle, targetPosition, merchant) -- read them with sense/eval in the live run",
-   "code": "return { success: true, action: \"google_shopping_open_merchant_page\", productTitle, position: targetPosition, merchant, message: `Navigating to ${merchant} for:"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 24,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (merchantLink) {"
+   },
+   {
+    "line": 28,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (productTitle, targetPosition, merchant) -- read them with sense/eval in the live run",
+    "code": "return { success: true, action: \"google_shopping_open_merchant_page\", productTitle, position: targetPosition, merchant, message: `Navigating to ${merchant} for:"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n      const products = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      let targetProduct = null;\n      let targetPosition = 0;\n      \n      if (params.position) {\n        targetProduct = products[params.position - 1];\n        targetPosition = params.position;\n      } else if (params.titleText) {\n        Array.from(products).forEach((p, idx) => {\n          if (p.innerText.toLowerCase().includes(params.titleText.toLowerCase())) {\n            targetProduct = p;\n            targetPosition = idx + 1;\n          }\n        });\n      }\n      \n      if (!targetProduct) return { success: false, message: \"Product not found\" };\n      \n      const productTitle = targetProduct.querySelector(\"h3\")?.innerText || \"\";\n      const merchant = targetProduct.querySelector(\"[data-merchant]\")?.innerText || \"Unknown\";\n      const merchantLink = targetProduct.querySelector(\"a[href*='aclk']\");\n      \n      if (merchantLink) {\n        __h.timer(async () => (await __h.click(merchantLink, 0)), 300);\n      }\n      \n      return { success: true, action: \"google_shopping_open_merchant_page\", productTitle, position: targetPosition, merchant, message: `Navigating to ${merchant} for: ${productTitle}` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

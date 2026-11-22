@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "layout_name": {
    "text": "{{layout_name}}"
@@ -53,18 +53,26 @@
    "_line": 17
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { layout_name } = params;\n  return __h.promise(async (resolve) => {\n    const saveBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('save layout') || el.getAttribute('aria-label')?.toLowerCase().includes('save'));\n    if (!saveBtn) return resolve({ success: false, error: 'Save layout button not found' });\n    (await __h.click(saveBtn, 0));\n    __h.timer(async () => {\n      const input = document.querySelector('input[type=\"text\"], [class*=\"input\"]');\n      if (!input) return resolve({ success: false, error: 'Name input not found' });\n      (await __h.set(input, \"value\", '', \"=\"));\n      (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n      (await __h.set(input, \"value\", layout_name, \"=\"));\n      (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n      __h.timer(async () => {\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('save') || el.textContent.toLowerCase().includes('ok'));\n        if (confirmBtn) (await __h.click(confirmBtn, 0));\n        setTimeout(() => resolve({ success: true, layout: layout_name, saved: true }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

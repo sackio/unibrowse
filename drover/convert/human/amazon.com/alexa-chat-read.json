@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const maxChars = (params && params.maxChars) || 4000;\n  const vis = e => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };\n\n  const conv = document.querySelector('#rufus-conversation-container');\n  if (!conv) {\n    return {\n      success: false,\n      message: 'Ask Alexa conversation panel not in DOM. Open it first (click #nav-rufus-disco) or run alexa-chat-open.',\n      panelOpen: false\n    };\n  }\n\n  // Turn rows. Amazon renders each exchange as a papyrus \"turn\"; the newest carries\n  // .animate while it is still streaming.\n  const turnEls = Array.from(conv.querySelectorAll('[class*=\"rufus-papyrus\"][class*=\"turn\"], .rufus-papyrus-active-turn'));\n  const seen = new Set();\n  const turns = [];\n  for (const e of turnEls) {\n    const text = (e.innerText || '').replace(/\\s+/g, ' ').trim();\n    if (!text || seen.has(text)) continue;\n    seen.add(text);\n    const cls = String(e.className || '');\n    // Amazon does not label roles cleanly; a user turn is short and echoes what was\n    // typed, an assistant turn carries the pills/answer markup. Report the class so a\n    // caller can refine rather than trusting a guess.\n    turns.push({ role: /user|customer|query/i.test(cls) ? 'user' : 'assistant', cls: cls.slice(0, 80), text: text.slice(0, 1200) });\n  }\n\n  const pillEls = Array.from(document.querySelectorAll(\n    '.rufus-html-turn-contextual-pills button, .rufus-html-turn-contextual-pills [role=\"button\"], .rufus-html-turn-contextual-pills a'\n  ));\n  const suggestedPrompts = Array.from(new Set(\n    pillEls.map(e => (e.innerText || '').replace(/\\s+/g, ' ').trim()).filter(t => t && t.length < 120)\n  ));\n\n  // NOTE: there are TWO textareas under rufus-*. #rufus-text-area is the chat input;\n  // #rufus-text-area-inner-N is a hidden \"Add your feedback...\" box. Never target the latter.\n  const input = document.querySelector('#rufus-text-area');\n\n  return {\n    success: true,\n    panelOpen: true,\n    panelVisible: vis(document.querySelector('#nav-flyout-rufus')) || vis(document.querySelector('#rufus-container')),\n    turnCount: turns.length,\n    turns: turns,\n    suggestedPrompts: suggestedPrompts,\n    conversationText: (conv.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, maxChars),\n    inputReady: !!input && vis(input) && !input.disabled,\n    busy: !!conv.querySelector('.rufus-papyrus-active-turn.animate')\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

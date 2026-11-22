@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "action": {
    "text": "{{action}}"
@@ -43,84 +43,92 @@
    "_line": 76
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "loop",
-   "note": "forEach over \"option\": converted for ONE element",
-   "code": "timeFilterSelect.querySelectorAll('option').forEach(opt => {"
-  },
-  {
-   "line": 34,
-   "kind": "loop",
-   "note": "forEach over \"option\": converted for ONE element",
-   "code": "orderFilterSelect.querySelectorAll('option').forEach(opt => {"
-  },
-  {
-   "line": 45,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 52,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 62,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "timeFilterSelect.value = opt.value;"
-  },
-  {
-   "line": 61,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (opt.textContent.trim() === filterValue || opt.value === filterValue) {"
-  },
-  {
-   "line": 58,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (timeFilterSelect && (filterType === 'year' || filterType === 'period')) {"
-  },
-  {
-   "line": 76,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "orderFilterSelect.value = opt.value;"
-  },
-  {
-   "line": 75,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (opt.textContent.trim().includes(filterValue) || opt.value === filterValue) {"
-  },
-  {
-   "line": 72,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (orderFilterSelect && filterType === 'account') {"
-  },
-  {
-   "line": 49,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (action === 'apply') {"
-  },
-  {
-   "line": 92,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "loop",
+    "note": "forEach over \"option\": converted for ONE element",
+    "code": "timeFilterSelect.querySelectorAll('option').forEach(opt => {"
+   },
+   {
+    "line": 34,
+    "kind": "loop",
+    "note": "forEach over \"option\": converted for ONE element",
+    "code": "orderFilterSelect.querySelectorAll('option').forEach(opt => {"
+   },
+   {
+    "line": 45,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 52,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 62,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "timeFilterSelect.value = opt.value;"
+   },
+   {
+    "line": 61,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (opt.textContent.trim() === filterValue || opt.value === filterValue) {"
+   },
+   {
+    "line": 58,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (timeFilterSelect && (filterType === 'year' || filterType === 'period')) {"
+   },
+   {
+    "line": 76,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "orderFilterSelect.value = opt.value;"
+   },
+   {
+    "line": 75,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (opt.textContent.trim().includes(filterValue) || opt.value === filterValue) {"
+   },
+   {
+    "line": 72,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (orderFilterSelect && filterType === 'account') {"
+   },
+   {
+    "line": 49,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (action === 'apply') {"
+   },
+   {
+    "line": 92,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const action = params.action;\n  const filterType = params.filterType;\n  const filterValue = params.filterValue;\n  \n  const result = {\n    action: action,\n    success: false,\n    message: '',\n    availableFilters: {}\n  };\n  \n  // Get available filter options\n  const timeFilterSelect = document.querySelector('#time-filter, [name=\"timeFilter\"]');\n  const orderFilterSelect = document.querySelector('#order-filter, [name=\"orderFilter\"]');\n  \n  if (action === 'get_options') {\n    // Get time period options\n    if (timeFilterSelect) {\n      const timeOptions = [];\n      timeFilterSelect.querySelectorAll('option').forEach(opt => {\n        timeOptions.push({\n          text: opt.textContent.trim(),\n          value: opt.value\n        });\n      });\n      result.availableFilters.timePeriods = timeOptions;\n    }\n    \n    // Get order filter options (all orders, paid by company, etc.)\n    if (orderFilterSelect) {\n      const orderOptions = [];\n      orderFilterSelect.querySelectorAll('option').forEach(opt => {\n        orderOptions.push({\n          text: opt.textContent.trim(),\n          value: opt.value\n        });\n      });\n      result.availableFilters.accounts = orderOptions;\n    }\n    \n    result.success = true;\n    result.message = 'Filter options retrieved';\n    return result;\n  }\n  \n  // Apply filter\n  if (action === 'apply') {\n    if (!filterValue) {\n      result.message = 'filterValue is required for apply action';\n      return result;\n    }\n    \n    let applied = false;\n    \n    // Try to apply time filter\n    if (timeFilterSelect && (filterType === 'year' || filterType === 'period')) {\n      const options = timeFilterSelect.querySelectorAll('option');\n      (await __h.arr(options, \"forEach\", async opt => {\n        if (opt.textContent.trim() === filterValue || opt.value === filterValue) {\n          (await __h.set(timeFilterSelect, \"value\", opt.value, \"=\"));\n          // Trigger change event\n          const event = new Event('change', { bubbles: true });\n          (await __h.dispatch(timeFilterSelect, 0, event));\n          applied = true;\n        }\n      }));\n    }\n    \n    // Try to apply account filter\n    if (orderFilterSelect && filterType === 'account') {\n      const options = orderFilterSelect.querySelectorAll('option');\n      (await __h.arr(options, \"forEach\", async opt => {\n        if (opt.textContent.trim().includes(filterValue) || opt.value === filterValue) {\n          (await __h.set(orderFilterSelect, \"value\", opt.value, \"=\"));\n          const event = new Event('change', { bubbles: true });\n          (await __h.dispatch(orderFilterSelect, 0, event));\n          applied = true;\n        }\n      }));\n    }\n    \n    if (applied) {\n      result.success = true;\n      result.message = `Filter applied: ${filterValue}`;\n    } else {\n      result.message = `Filter value \"${filterValue}\" not found`;\n    }\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

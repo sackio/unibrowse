@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -70,42 +70,50 @@
    "_line": 30
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!watchlistItem && create_if_missing) {"
-  },
-  {
-   "line": 19,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (addNext) -- read them with sense/eval in the live run",
-   "code": "if (!addBtn) { failed.push(symbol); return addNext(index + 1); }"
-  },
-  {
-   "line": 24,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "input.value = symbol;"
-  },
-  {
-   "line": 28,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (optionBtn) { optionBtn.click(); added.push(symbol); }"
-  },
-  {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!watchlistItem && create_if_missing) {"
+   },
+   {
+    "line": 19,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (addNext) -- read them with sense/eval in the live run",
+    "code": "if (!addBtn) { failed.push(symbol); return addNext(index + 1); }"
+   },
+   {
+    "line": 24,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "input.value = symbol;"
+   },
+   {
+    "line": 28,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (optionBtn) { optionBtn.click(); added.push(symbol); }"
+   },
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, csv_content, create_if_missing = false } = params;\n  return __h.promise(async (resolve) => {\n    const symbols = csv_content.split(/[\\n,]/).map(s => s.trim().toUpperCase()).filter(s => s.length > 0 && s.length <= 10);\n    if (symbols.length === 0) return resolve({ success: false, error: 'No valid symbols found in CSV' });\n    let watchlistItems = Array.from(document.querySelectorAll('[class*=\"watchlist\"], [data-testid*=\"watchlist\"]'));\n    let watchlistItem = watchlistItems.find(el => el.textContent.includes(watchlist_name));\n    if (!watchlistItem && create_if_missing) {\n      const createBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('new') || el.textContent.toLowerCase().includes('create'));\n      if (!createBtn) return resolve({ success: false, error: 'Cannot create watchlist' });\n      (await __h.click(createBtn, 0));\n    }\n    __h.timer(async () => {\n      let added = []; let failed = [];\n      const addNext = async (index) => {\n        if (index >= symbols.length) return resolve({ success: failed.length === 0, watchlist: watchlist_name, imported_count: added.length, failed_count: failed.length, imported_symbols: added, failed_symbols: failed });\n        const symbol = symbols[index];\n        const addBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('add'));\n        if (!addBtn) { failed.push(symbol); return (await addNext(index + 1)); }\n        (await __h.click(addBtn, 0));\n        __h.timer(async () => {\n          const input = document.querySelector('input[type=\"text\"], [class*=\"input\"]');\n          if (input) {\n            (await __h.set(input, \"value\", symbol, \"=\"));\n            (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n            __h.timer(async () => {\n              const optionBtn = Array.from(document.querySelectorAll('[role=\"option\"], [class*=\"option\"]'))[0];\n              if (optionBtn) { (await __h.click(optionBtn, 0)); added.push(symbol); }\n              else { failed.push(symbol); }\n              __h.timer(async () => (await addNext(index + 1)), 200);\n            }, 100);\n          } else { failed.push(symbol); (await addNext(index + 1)); }\n        }, 150);\n      };\n      (await addNext(0));\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

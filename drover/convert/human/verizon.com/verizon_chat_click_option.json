@@ -6,27 +6,35 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 9,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (d) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, clicked: params.text, tail: d.body.innerText.slice(-2000) };"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 9,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (d) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, clicked: params.text, tail: d.body.innerText.slice(-2000) };"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const f = document.querySelector('iframe[src*=\"vz-gpt\"]');\n  if (!f) return { ok: false, error: 'chat iframe not found' };\n  const d = f.contentDocument;\n  const el = [...d.querySelectorAll('button,a')].filter(e => (e.innerText || '').trim() === params.text).pop();\n  if (!el) return { ok: false, error: 'option not found', available: [...d.querySelectorAll('button')].map(b => (b.innerText || '').trim()).filter(Boolean).slice(-15) };\n  (await __h.click(el, 0));\n  await new Promise(r => setTimeout(r, params.waitMs || 15000));\n  return { ok: true, clicked: params.text, tail: d.body.innerText.slice(-2000) };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

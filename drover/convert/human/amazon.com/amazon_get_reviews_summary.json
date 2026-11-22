@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  // Overall rating\n  const ratingText = document.querySelector(\"[data-hook='rating-out-of-text']\")?.innerText || \"\";\n  const overallRating = parseFloat(ratingText.match(/[\\d.]+/)?.[0]) || 0;\n\n  // Total review count\n  const totalText = document.querySelector(\"#acrCustomerReviewText\")?.innerText\n                 || document.querySelector(\"[data-hook='total-review-count']\")?.innerText\n                 || \"\";\n  const totalReviews = parseInt((totalText.match(/[\\d,]+/)?.[0] || \"0\").replace(/,/g, \"\"), 10);\n\n  // Star breakdown \u2014 Amazon's current selector uses aria-label like \"82 percent of reviews have 5 stars\"\n  const ratingBreakdown = { \"5star\": 0, \"4star\": 0, \"3star\": 0, \"2star\": 0, \"1star\": 0 };\n  document.querySelectorAll('#histogramTable a[aria-label*=\"percent of reviews have\"]').forEach(a => {\n    const m = a.getAttribute('aria-label').match(/(\\d+)\\s*percent of reviews have\\s*(\\d+)\\s*star/i);\n    if (m) ratingBreakdown[m[2] + 'star'] = parseInt(m[1], 10);\n  });\n\n  // Amazon's AI-generated review insights / aspects (when present on the page)\n  const insightsEl = document.querySelector('[data-hook=\"cr-product-insights-cards\"]')\n                  || document.querySelector('[data-feature-name=\"customerReviewsAiInsights\"]')\n                  || document.querySelector('#cr-product-insights')\n                  || document.querySelector('[data-hook=\"cr-insights-widget-aspects\"]');\n  const aiSummary = insightsEl ? insightsEl.innerText.trim().slice(0, 1500) : null;\n\n  return {\n    overallRating,\n    totalReviews,\n    ratingBreakdown,\n    aiSummary,\n    message: `Extracted reviews summary: ${overallRating} stars from ${totalReviews} reviews`\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

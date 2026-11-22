@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "email": {
    "text": "{{email}}"
@@ -65,30 +65,38 @@
    "_line": 86
   }
  ],
- "flags": [
-  {
-   "line": 17,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!/app\\.alpaca\\.markets/.test(st.url) || !/login/.test(st.url)) {"
-  },
-  {
-   "line": 89,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (m, t) -- read them with sense/eval in the live run",
-   "code": "return JSON.stringify({ url: location.href, pageError: m ? m[0].slice(0, 200) : null, head: t.slice(0, 200) });"
-  },
-  {
-   "line": 93,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (w, email) -- read them with sense/eval in the live run",
-   "code": "return { ok: false, loggedIn: false, step: 'await-login', error: 'login-not-confirmed', url: w.url, pageError: w.pageError || null, head: w.head || null, email "
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 17,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!/app\\.alpaca\\.markets/.test(st.url) || !/login/.test(st.url)) {"
+   },
+   {
+    "line": 89,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (m, t) -- read them with sense/eval in the live run",
+    "code": "return JSON.stringify({ url: location.href, pageError: m ? m[0].slice(0, 200) : null, head: t.slice(0, 200) });"
+   },
+   {
+    "line": 93,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (w, email) -- read them with sense/eval in the live run",
+    "code": "return { ok: false, loggedIn: false, step: 'await-login', error: 'login-not-confirmed', url: w.url, pageError: w.pageError || null, head: w.head || null, email "
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const p = params || {};\n  const email = p.email, password = p.password;\n  if (!email || !password) return { ok: false, loggedIn: false, step: 'params', error: 'email-and-password-required' };\n\n  const isIn = async () => await ctx.evaluate(() => {\n    const c = !!document.cookie.match(/CognitoIdentityServiceProvider\\.[^.]+\\.[^.]+\\.idToken=/);\n    return JSON.stringify({ cookie: c, url: location.href });\n  });\n\n  // 0 \u2014 already logged in? Then do nothing and say so.\n  let st = JSON.parse(await isIn());\n  if (st.cookie && !/\\/(account\\/)?login/.test(st.url)) {\n    return { ok: true, loggedIn: true, url: st.url, email, step: 'already-logged-in' };\n  }\n\n  if (!/app\\.alpaca\\.markets/.test(st.url) || !/login/.test(st.url)) {\n    await ctx.navigate('https://app.alpaca.markets/account/login');\n    await ctx.wait(4000);\n  }\n\n  // 1 \u2014 fill and click, then RETURN IMMEDIATELY.\n  // \u26d4 DO NOT await the post-login wait inside this evaluate. Pressing Continue\n  // navigates, and a navigation KILLS the in-flight evaluate: the call comes\n  // back \"Command execution interrupted by page navigation\" (or, through the\n  // macro runner, the bare \"Macro execution failed: undefined\" this macro used\n  // to return) even when the login SUCCEEDED. The wait belongs in a separate\n  // evaluate after the navigation has settled. That structure \u2014 not the\n  // selectors \u2014 was the actual defect.\n  const clickRes = await ctx.evaluate(async (email, password) => {\n    const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n    const setNative = (el, val) => {\n      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;\n      setter.call(el, val);\n      el.dispatchEvent(new Event('input', { bubbles: true }));\n      el.dispatchEvent(new Event('change', { bubbles: true }));\n    };\n    // \u26d4 A bare .click() is a silent no-op on this app's controls.\n    const pointerClick = (el) => {\n      const r = el.getBoundingClientRect();\n      const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);\n      const fire = (t, C) => el.dispatchEvent(new C(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, view: window, pointerId: 1, isPrimary: true, button: 0 }));\n      fire('pointerover', PointerEvent); fire('pointermove', PointerEvent); fire('mouseover', MouseEvent);\n      fire('pointerdown', PointerEvent); fire('mousedown', MouseEvent);\n      fire('pointerup', PointerEvent); fire('mouseup', MouseEvent); fire('click', MouseEvent);\n    };\n\n    for (let i = 0; i < 15; i++) {\n      if (document.querySelector('input[name=\"password\"],input[type=\"password\"]')) break;\n      await sleep(1000);\n    }\n    const em = document.querySelector('input[name=\"email\"],input[type=\"email\"]');\n    const pw = document.querySelector('input[name=\"password\"],input[type=\"password\"]');\n    if (!em || !pw) return JSON.stringify({ clicked: false, error: 'login-fields-not-found', url: location.href });\n\n    em.focus(); setNative(em, email); await sleep(150);\n    pw.focus(); setNative(pw, password); await sleep(150);\n\n    const btn = [...document.querySelectorAll('button')]\n      .find(b => /^(continue|log in|login|sign in)$/i.test((b.textContent || '').trim()))\n      || document.querySelector('button[type=\"submit\"],input[type=\"submit\"]');\n    if (!btn) return JSON.stringify({ clicked: false, error: 'submit-control-not-found', url: location.href });\n    if (btn.disabled) return JSON.stringify({ clicked: false, error: 'submit-control-disabled', url: location.href });\n    pointerClick(btn);\n    return JSON.stringify({ clicked: true });\n  }, [email, password]);\n\n  let click;\n  try { click = JSON.parse(clickRes); }\n  catch (e) { click = { clicked: true, note: 'navigation-during-click' }; }\n  if (click && click.clicked === false) {\n    return { ok: false, loggedIn: false, step: 'submit', error: click.error, url: click.url, email };\n  }\n\n  // 2 \u2014 settle, then assert the OUTCOME from the cookie and the URL.\n  for (let i = 0; i < 12; i++) {\n    await ctx.wait(2000);\n    let s;\n    try { s = JSON.parse(await isIn()); } catch (e) { continue; }\n    if (s.cookie && !/\\/(account\\/)?login/.test(s.url)) {\n      return { ok: true, loggedIn: true, url: s.url, email, step: 'done' };\n    }\n  }\n\n  // 3 \u2014 still not in. Report why, from the page.\n  const why = await ctx.evaluate(() => {\n    const t = (document.body.innerText || '').replace(/\\s+/g, ' ');\n    const m = t.match(/(incorrect[^.]{0,120}|invalid[^.]{0,120}|not? match[^.]{0,120}|too many[^.]{0,120}|verify[^.]{0,120})/i);\n    return JSON.stringify({ url: location.href, pageError: m ? m[0].slice(0, 200) : null, head: t.slice(0, 200) });\n  });\n  let w = {};\n  try { w = JSON.parse(why); } catch (e) {}\n  return { ok: false, loggedIn: false, step: 'await-login', error: 'login-not-confirmed', url: w.url, pageError: w.pageError || null, head: w.head || null, email };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

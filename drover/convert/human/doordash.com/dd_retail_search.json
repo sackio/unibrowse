@@ -6,28 +6,37 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 4,
-   "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const r = await fetch('/graphql/retailSearch?operation=retailSearch', {method:'POST', credentials:'include', headers:{'content-type':'application/json','x-chann"
-  },
-  {
-   "line": 19,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (rs, items) -- read them with sense/eval in the live run",
-   "code": "return {ok:true, storeId:String(params.storeId), query:params.query, total:rs.searchSummary.totalCount, hasNextPage:rs.pageInfo.hasNextPage, cursor:rs.pageInfo."
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 4,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const r = await fetch('/graphql/retailSearch?operation=retailSearch', {method:'POST', credentials:'include', headers:{'content-type':'application/json','x-chann"
+   },
+   {
+    "line": 19,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (rs, items) -- read them with sense/eval in the live run",
+    "code": "return {ok:true, storeId:String(params.storeId), query:params.query, total:rs.searchSummary.totalCount, hasNextPage:rs.pageInfo.hasNextPage, cursor:rs.pageInfo."
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const body = {operationName:'retailSearch', variables:{input:{query:params.query, storeId:String(params.storeId), aggregateStoreIds:[], cursor:params.cursor||'', disableSpellCheck:false, filterQuery:'', limit:params.limit||30, origin:'RETAIL_SEARCH'}},\n    query:'query retailSearch($input: RetailSearchInput!) { retailSearch(input: $input) { searchSummary { totalCount } pageInfo { hasNextPage cursor } legoRetailItems { custom } } }'};\n  const r = await __h.fetch('/graphql/retailSearch?operation=retailSearch', {method:'POST', credentials:'include', headers:{'content-type':'application/json','x-channel-id':'marketplace','x-experience-id':'doordash'}, body:JSON.stringify(body)});\n  const j = await r.json();\n  if (j.errors) return {ok:false, status:r.status, errors:j.errors.map(e=>e.message)};\n  const rs = j.data.retailSearch;\n  const NOISE = /in stock|recently sold|^Sponsored$/i;\n  const seen = new Set();\n  const items = rs.legoRetailItems.map(f => { try {\n    const c = JSON.parse(f.custom), d = c.item_data, b = (c.price_name_info||{}).default||{};\n    if (seen.has(d.item_id)) return null; seen.add(d.item_id);\n    const p = (b.base||{}).price||{};\n    const disc = p.discount_price_v2;\n    const badges = ((b.metadata_entries||{}).metadata_entries||[]).map(m=>m.badge&&m.badge.text&&m.badge.text.text).filter(t=>t&&!NOISE.test(t));\n    if ((b.base||{}).callout_display_string) badges.push(b.base.callout_display_string);\n    return {item_id:d.item_id, name:d.item_name, size:(b.base||{}).subtext||'', price:d.price&&d.price.display_string, price_cents:d.price&&d.price.unit_amount, was:disc?disc.nondiscounted_price:null, badges, sponsored:JSON.stringify(b).includes('\"Sponsored\"')};\n  } catch(e) { return null; } }).filter(Boolean);\n  return {ok:true, storeId:String(params.storeId), query:params.query, total:rs.searchSummary.totalCount, hasNextPage:rs.pageInfo.hasNextPage, cursor:rs.pageInfo.cursor, items};\n}",
+  "readPost": true
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

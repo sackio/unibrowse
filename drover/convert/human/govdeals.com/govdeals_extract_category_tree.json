@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const result = {\n        success: false,\n        categoryTree: {},\n        error: null\n      };\n\n      try {\n        const categoryTree = {\n          root: [],\n          electronics: []\n        };\n\n        // Look for category navigation or tree\n        const categoryNavSelectors = [\n          '.category-nav',\n          '.category-tree',\n          '.categories',\n          'nav[aria-label*=\"categories\" i]'\n        ];\n\n        let categoryNav = null;\n        for (const selector of categoryNavSelectors) {\n          categoryNav = document.querySelector(selector);\n          if (categoryNav) break;\n        }\n\n        if (categoryNav) {\n          // Extract top-level categories\n          const topLevelLinks = categoryNav.querySelectorAll('a[href*=\"category\"], li > a');\n\n          topLevelLinks.forEach(link => {\n            const text = link.textContent.trim();\n            const href = link.href;\n\n            const category = {\n              name: text,\n              url: href,\n              subcategories: []\n            };\n\n            // Look for subcategories\n            const parent = link.closest('li');\n            if (parent) {\n              const subList = parent.querySelector('ul');\n              if (subList) {\n                const subLinks = subList.querySelectorAll('a');\n                subLinks.forEach(subLink => {\n                  category.subcategories.push({\n                    name: subLink.textContent.trim(),\n                    url: subLink.href\n                  });\n                });\n              }\n            }\n\n            categoryTree.root.push(category);\n\n            // Collect Electronics subcategories\n            if (/electronics/i.test(text)) {\n              categoryTree.electronics = category.subcategories;\n            }\n          });\n        }\n\n        // Fallback: extract from dropdown\n        if (categoryTree.root.length === 0) {\n          const categoryOptions = document.querySelectorAll('select[name=\"category\"] option, #category option');\n          categoryOptions.forEach(opt => {\n            const text = opt.textContent.trim();\n            if (text && text !== 'Select' && text !== 'All') {\n              categoryTree.root.push({\n                name: text,\n                value: opt.value,\n                subcategories: []\n              });\n            }\n          });\n        }\n\n        result.categoryTree = categoryTree;\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

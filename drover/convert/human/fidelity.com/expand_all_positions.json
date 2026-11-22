@@ -6,8 +6,8 @@
   "version": "1.0.5",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "waitMs": {
    "text": "{{waitMs}}"
@@ -26,23 +26,31 @@
    "_line": 7
   }
  ],
- "flags": [
-  {
-   "line": 62,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (expandedCount, detailPanels, clickedShowAll, lotRows) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 62,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (expandedCount, detailPanels, clickedShowAll, lotRows) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async function({ waitMs = 1200, scrollStep = 600, scrollPauseMs = 350 } = {}) {\n  const wait = ms => new Promise(r => setTimeout(r, ms));\n  const clickedShowAll = new Set();\n\n  // Step 1: Scroll to top\n  (await __h.scrollTo(window, 0, 0, 0));\n  await wait(300);\n\n  // Step 2: Expand all position master rows via ag-Grid API\n  const firstRow = document.querySelector('.ag-row');\n  if (!firstRow) return { success: false, error: 'No grid rows found' };\n\n  const agKey = Object.getOwnPropertyNames(firstRow).find(k => k.startsWith('__AG_'));\n  const beans = firstRow[agKey]?.renderedRow?.beans;\n  const gridApi = beans?.gridApi;\n  if (!gridApi) return { success: false, error: 'ag-Grid API not accessible' };\n\n  // Use setRowNodeExpanded on each position node (more reliable than expandAll)\n  let expandedCount = 0;\n  gridApi.forEachNode(node => {\n    if (node.master && (node.data?.rowType === 'POSITION' || node.data?.rowType === 'POSITION_CORE')) {\n      gridApi.setRowNodeExpanded(node, true);\n      expandedCount++;\n    }\n  });\n  await wait(waitMs);\n\n  // Step 3: Scroll top to bottom, clicking Show All on each visible lot table\n  const totalHeight = document.documentElement.scrollHeight;\n  let scrollPos = 0;\n\n  while (scrollPos <= totalHeight) {\n    (await __h.scrollTo(window, 0, 0, scrollPos));\n    await wait(scrollPauseMs);\n\n    const showAllBtns = document.querySelectorAll('button.posweb-lots-table-pagination-show-all-button');\n    for (const btn of showAllBtns) {\n      const key = btn.closest('[row-id]')?.getAttribute('row-id') || btn.getBoundingClientRect().top.toFixed(0);\n      if (!clickedShowAll.has(key)) {\n        (await __h.click(btn, 0));\n        clickedShowAll.add(key);\n        await wait(200);\n      }\n    }\n\n    scrollPos += scrollStep;\n  }\n\n  await wait(waitMs);\n  (await __h.scrollTo(window, 0, 0, 0));\n  await wait(400);\n\n  // Final pass for any remaining Show All buttons\n  for (const btn of document.querySelectorAll('button.posweb-lots-table-pagination-show-all-button')) {\n    const key = btn.closest('[row-id]')?.getAttribute('row-id') || 'top';\n    if (!clickedShowAll.has(key)) { (await __h.click(btn, 0)); clickedShowAll.add(key); await wait(200); }\n  }\n\n  const detailPanels = document.querySelectorAll('.ag-full-width-row[row-id^=\"detail_\"]').length;\n  const lotRows = document.querySelectorAll('tr.pvd-table__row.posweb-lots-table-row').length;\n\n  return {\n    success: true,\n    expandedCount,\n    detailPanelsOpen: detailPanels,\n    showAllClicked: clickedShowAll.size,\n    totalLotRowsVisible: lotRows\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

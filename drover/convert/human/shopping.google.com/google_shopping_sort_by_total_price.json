@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxResults": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const maxResults = params.maxResults || 20;\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      \n      productElements.forEach((el, idx) => {\n        if (idx >= maxResults) return;\n        \n        const title = el.querySelector(\"h3\")?.innerText || \"\";\n        const priceText = el.querySelector(\"[aria-label*='price']\")?.innerText || \"$0\";\n        const price = parseFloat(priceText.match(/[\\d.]+/)?.[0]) || 0;\n        const shippingText = el.innerText.includes(\"Free shipping\") ? \"Free shipping\" : \"Unknown\";\n        const shippingCost = shippingText === \"Free shipping\" ? 0 : 0;\n        const totalPrice = price + shippingCost;\n        const merchant = el.querySelector(\"[data-merchant]\")?.innerText || \"\";\n        \n        products.push({\n          position: idx + 1,\n          title,\n          price,\n          shippingCost,\n          totalPrice,\n          merchant,\n          priceDisplay: `$${price.toFixed(2)}`,\n          shippingDisplay: shippingText,\n          totalDisplay: `$${totalPrice.toFixed(2)}`\n        });\n      });\n      \n      products.sort((a, b) => a.totalPrice - b.totalPrice);\n      \n      return { success: true, action: \"google_shopping_sort_by_total_price\", count: products.length, totalProductsFound: productElements.length, productsWithKnownTotal: products.length, productsWithUnknownTotal: 0, products, message: `Sorted ${products.length} products by total price` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

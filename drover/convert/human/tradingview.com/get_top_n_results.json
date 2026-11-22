@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "n": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const { n = 10 } = params;\n  return new Promise((resolve) => {\n    const symbolRows = Array.from(document.querySelectorAll('[class*=\"row\"], [data-testid*=\"symbol\"]'));\n    const topSymbols = symbolRows.slice(0, n).map(row => {\n      const symbol = row.textContent.split(/\\\\s+/)[0];\n      return symbol;\n    }).filter(s => s && s.length > 0 && s.length <= 10);\n    resolve({ success: true, count: topSymbols.length, symbols: topSymbols });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

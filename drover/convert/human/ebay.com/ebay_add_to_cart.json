@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "itemId": {
    "text": "{{itemId}}"
@@ -23,23 +23,31 @@
    "_line": 63
   }
  ],
- "flags": [
-  {
-   "line": 76,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (success, newCount, baseline, srt) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 2,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 76,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (success, newCount, baseline, srt) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async ({ itemId, qty = 1 }) => {\n  // ebay_add_to_cart \u2014 programmatic add-to-cart for eBay listings.\n  //\n  // STATUS: known-broken on www.ebay.com / cart.payments.ebay.com.\n  // Blocked by Akamai Bot Manager: every approach (fetch, iframe,\n  // window.open, CDP click, realistic_click with bezier mouse path,\n  // top-level location.href set) ends in either:\n  //   * /sc/add returning a 200 HTML \"We ran into a problem and couldn't\n  //     add this item to your cart\" page, or\n  //   * a redirect to /splashui/challenge (Akamai bot-wall).\n  // Root cause: every /sc/add request is validated against an Akamai-\n  // managed sensor blob keyed off the bm_sv / _abck cookies plus\n  // per-page sensor telemetry. Programmatic requests cannot reproduce\n  // the telemetry, so Akamai silently refuses.\n  //\n  // What this macro DOES:\n  //   1. Verifies the caller is on www.ebay.com/itm/<itemId> with the\n  //      atc anchor rendered (i.e. the srt token is in the DOM).\n  //   2. Extracts the srt token + ssPageName from #atcBtn_btn_1.\n  //   3. Returns { added:false, error:'AKAMAI_BLOCK', srt, url } so the\n  //      shopping agent can decide what to do (e.g. fall back to asking\n  //      ben to click the button manually, or use the Authorize flow).\n  //\n  // INTENDED FOLLOW-UP:\n  //   - The only known-working flow is a real ben-driven click. A future\n  //     version of this macro should call browser_request_user_action\n  //     to ask the human to click the button.\n  //   - Alternatively, reverse-engineer the Akamai sensor payload that\n  //     eBay's bundled abck.js generates after click, and replay it via\n  //     fetch(rotatingUrl, { method:'POST', body:sensorBlob }) before\n  //     calling /sc/add. This is non-trivial.\n  if (!/ebay\\.com\\/itm\\//.test(location.href)) {\n    return { added: false, error: 'NOT_ON_LISTING', currentUrl: location.href };\n  }\n  const atc = document.querySelector('#atcBtn_btn_1');\n  if (!atc) {\n    return { added: false, error: 'NO_ATC_BUTTON', currentUrl: location.href, hint: 'listing may be auction-only or sold' };\n  }\n  const href = atc.getAttribute('href') || atc.href;\n  const m = href.match(/srt=([^&]+)/);\n  const srt = m ? m[1] : null;\n  const itemMatch = href.match(/item=iid:(\\d+)/);\n  const pageItemId = itemMatch ? itemMatch[1] : null;\n  if (itemId && pageItemId && String(itemId) !== String(pageItemId)) {\n    return { added: false, error: 'ITEM_MISMATCH', requested: itemId, onPage: pageItemId };\n  }\n  // Capture baseline cart count for diff\n  let baseline = null;\n  try {\n    const r = await __h.fetch('https://cart.payments.ebay.com/sc/count', { credentials: 'include' });\n    if (r.ok) baseline = (await r.text()).trim();\n  } catch (e) {}\n  // Best-effort attempts (all known to currently fail; we still try in case eBay's Akamai posture changes).\n  const tried = [];\n  // Attempt 1: hidden iframe (lowest-disturbance)\n  try {\n    await new Promise((resolve) => {\n      const iframe = document.createElement('iframe');\n      iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0';\n      let done = false;\n      const finish = () => { if (done) return; done = true; try { document.body.removeChild(iframe); } catch (_) {} resolve(); };\n      iframe.onload = finish;\n      setTimeout(finish, 5000);\n      iframe.src = href;\n      document.body.appendChild(iframe);\n    });\n    tried.push('iframe');\n  } catch (e) { tried.push('iframe:err:' + String(e).slice(0, 80)); }\n  // Verify\n  let newCount = null;\n  try {\n    const r = await __h.fetch('https://cart.payments.ebay.com/sc/count', { credentials: 'include' });\n    if (r.ok) newCount = (await r.text()).trim();\n  } catch (e) {}\n  const success = baseline !== null && newCount !== null && Number(newCount) > Number(baseline);\n  return {\n    added: success,\n    cartCount: newCount ? Number(newCount) : null,\n    baselineCount: baseline ? Number(baseline) : null,\n    error: success ? null : 'AKAMAI_BLOCK',\n    srt,\n    atcHref: href,\n    itemId: pageItemId,\n    qty,\n    tried,\n    note: success ? 'unexpectedly succeeded \u2014 Akamai may have relaxed' :\n      'Blocked by eBay Akamai bot manager. /sc/add returns 200 OK with a \"We ran into a problem\" HTML page or redirects to /splashui/challenge. Programmatic add-to-cart requires reverse-engineering the Akamai sensor payload that abck.js posts after a real click. Fall back to asking the user to click the button manually, or open the atcHref in a focused tab via browser_create_tab({url: result.atcHref, focus: true}) so the human can finish.',\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:33:10-0500"
 }

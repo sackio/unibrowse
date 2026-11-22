@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxThreads": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params = {}) => {\n  const { maxThreads = 20 } = params;\n  \n  const threadElements = document.querySelectorAll('[data-test*=\"thread\"], [class*=\"conversation\"], [class*=\"message-thread\"]');\n  const threads = [];\n  \n  threadElements.forEach((threadEl, index) => {\n    if (index >= maxThreads) return;\n    \n    const nameEl = threadEl.querySelector('[data-test*=\"name\"], [class*=\"name\"]');\n    const previewEl = threadEl.querySelector('[data-test*=\"preview\"], [class*=\"preview\"]');\n    const unreadEl = threadEl.querySelector('[class*=\"unread\"], [data-test*=\"unread\"]');\n    const activeClass = threadEl.className || '';\n    \n    const thread = {\n      index: index,\n      name: nameEl?.textContent?.trim() || `Thread ${index}`,\n      preview: previewEl?.textContent?.trim() || 'No preview',\n      hasUnread: !!unreadEl || activeClass.includes('unread'),\n      isActive: activeClass.includes('active') || threadEl.getAttribute('aria-selected') === 'true'\n    };\n    \n    threads.push(thread);\n  });\n  \n  return {\n    success: threads.length > 0,\n    totalThreads: threads.length,\n    threads: threads\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

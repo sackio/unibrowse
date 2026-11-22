@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -46,24 +46,32 @@
    "_line": 19
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (earningsBtn) earningsBtn.click();"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (daysInput) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (earningsBtn) earningsBtn.click();"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (daysInput) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, days_ahead = 90 } = params;\n  return __h.promise(async (resolve) => {\n    // Find earnings calendar or events section\n    const earningsBtn = Array.from(document.querySelectorAll('button, [role=\"button\"], a'))\n      .find(el => el.textContent.toLowerCase().includes('earnings') || el.textContent.toLowerCase().includes('events'));\n    \n    if (earningsBtn) (await __h.click(earningsBtn, 0));\n    \n    __h.timer(async () => {\n      // Set lookhead period\n      const daysInput = Array.from(document.querySelectorAll('input[type=\"number\"]'))\n        .find(el => el.placeholder?.toLowerCase().includes('days'));\n      if (daysInput) {\n        (await __h.set(daysInput, \"value\", days_ahead, \"=\"));\n        (await __h.dispatch(daysInput, 0, new Event('input', { bubbles: true })));\n      }\n      \n      setTimeout(() => {\n        // Get earnings list\n        const earningsRows = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"earnings\"]'));\n        const earnings = earningsRows.map(el => ({\n          symbol: el.textContent.match(/[A-Z]{1,5}/) ? el.textContent.match(/[A-Z]{1,5}/)[0] : 'Unknown',\n          company: el.querySelector('[class*=\"company\"]')?.textContent || 'Unknown',\n          earnings_date: el.querySelector('[class*=\"date\"]')?.textContent || 'Unknown'\n        }));\n        \n        resolve({ success: true, earnings, count: earnings.length, days_ahead });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

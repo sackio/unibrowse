@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "includeSkills": {
    "text": "{{includeSkills}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 52,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (csv, rows) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 52,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (csv, rows) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params = {}) => {\n  const { includeSkills = true, includeCoverLetter = false } = params;\n  \n  const applicantRows = document.querySelectorAll('[data-test*=\"ProposalRow\"], [class*=\"ProposalRow\"]');\n  const rows = [];\n  \n  // CSV headers\n  const headers = ['Name', 'Location', 'Title', 'Rate ($/hr)', 'Job Success (%)', 'Completed Jobs', 'Total Hours', 'Boosted'];\n  if (includeSkills) headers.push('Skills');\n  if (includeCoverLetter) headers.push('Cover Letter Preview');\n  \n  rows.push(headers.map(h => `\"${h}\"`).join(','));\n  \n  applicantRows.forEach((row) => {\n    const nameEl = row.querySelector('[data-test*=\"name\"], a[href*=\"/freelancers/\"]');\n    const locationEl = row.querySelector('[data-test*=\"location\"], [class*=\"location\"]');\n    const titleEl = row.querySelector('[data-test*=\"title\"], [class*=\"title\"]');\n    const rateEl = row.querySelector('[data-test*=\"rate\"], [class*=\"rate\"]');\n    const successEl = row.querySelector('[data-test*=\"success\"], [class*=\"JobSuccess\"]');\n    const jobsEl = row.querySelector('[class*=\"completed\"], [data-test*=\"completed\"]');\n    const hoursEl = row.querySelector('[class*=\"hours\"], [data-test*=\"hours\"]');\n    \n    const name = nameEl?.textContent?.trim() || 'Unknown';\n    const location = locationEl?.textContent?.trim() || '';\n    const title = titleEl?.textContent?.trim() || '';\n    const rate = rateEl?.textContent?.trim() || '';\n    const success = successEl?.textContent?.trim()?.replace('%', '') || '';\n    const jobs = jobsEl?.textContent?.match(/\\d+/)?.[0] || '0';\n    const hours = hoursEl?.textContent?.match(/\\d+/)?.[0] || '0';\n    const boosted = !!row.querySelector('[class*=\"Boosted\"], [data-test*=\"boost\"]') ? 'Yes' : 'No';\n    \n    const rowData = [name, location, title, rate, success, jobs, hours, boosted];\n    \n    if (includeSkills) {\n      const skillElements = row.querySelectorAll('[data-test*=\"skill\"], [class*=\"skill-tag\"]');\n      const skills = Array.from(skillElements).map(el => el.textContent?.trim()).filter(Boolean).join('; ');\n      rowData.push(skills || '');\n    }\n    \n    if (includeCoverLetter) {\n      const coverLetterEl = row.querySelector('[class*=\"ProposalDescription\"], [data-test*=\"cover\"]');\n      const coverLetter = coverLetterEl?.textContent?.trim()?.substring(0, 100)?.replace(/\"/g, '\"\"') || '';\n      rowData.push(coverLetter);\n    }\n    \n    rows.push(rowData.map(v => `\"${v}\"`).join(','));\n  });\n  \n  const csv = rows.join('\\n');\n  \n  return {\n    csv: csv,\n    rowCount: rows.length - 1,\n    timestamp: new Date().toISOString()\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

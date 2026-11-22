@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -37,24 +37,32 @@
    "_line": 64
   }
  ],
- "flags": [
-  {
-   "line": 22,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (charIndex < params.query.length) {"
-  },
-  {
-   "line": 30,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (charIndex < params.query.length) {"
+   },
+   {
+    "line": 30,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  // Find search input\n  const searchInput = document.querySelector('input[name=\"q\"], input[aria-label*=\"Search\"], input[placeholder*=\"Search\"]');\n  \n  if (!searchInput) {\n    return {\n      success: false,\n      message: \"Search input not found. Make sure you're on Google.com\",\n      action: \"error\"\n    };\n  }\n  \n  // Schedule search asynchronously to return immediately and avoid context loss\n  __h.timer(async () => {\n    // Focus and clear the search input\n    (await __h.focus(searchInput, 0, \"focus\"));\n    (await __h.set(searchInput, \"value\", '', \"=\"));\n    \n    // Type the query with realistic delays (50-150ms per character)\n    let charIndex = 0;\n    const typeChar = async () => {\n      if (charIndex < params.query.length) {\n        (await __h.set(searchInput, \"value\", params.query[charIndex], \"+=\"));\n        (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n        charIndex++;\n        \n        // Random delay between 50-150ms\n        const delay = 50 + Math.random() * 100;\n        __h.timer(typeChar, delay);\n      } else {\n        // After typing completes, wait a bit then press Enter\n        __h.timer(async () => {\n          const enterEvent = new KeyboardEvent('keydown', {\n            key: 'Enter',\n            code: 'Enter',\n            keyCode: 13,\n            which: 13,\n            bubbles: true\n          });\n          (await __h.dispatch(searchInput, 0, enterEvent));\n          \n          const enterUpEvent = new KeyboardEvent('keyup', {\n            key: 'Enter',\n            code: 'Enter',\n            keyCode: 13,\n            which: 13,\n            bubbles: true\n          });\n          (await __h.dispatch(searchInput, 0, enterUpEvent));\n          \n          // Also try clicking the search button if available\n          const searchButton = document.querySelector('button[type=\"submit\"], button[name=\"btnK\"], [aria-label=\"Google Search\"]');\n          if (searchButton) {\n            __h.timer(async () => (await __h.click(searchButton, 0)), 100);\n          }\n        }, 300);\n      }\n    };\n    \n    // Start typing after a short delay (simulating human pause)\n    __h.timer(typeChar, Math.random() * 300 + 200);\n  }, 500);\n  \n  return {\n    success: true,\n    action: \"search_submitted\",\n    query: params.query,\n    method: \"realistic_typing\",\n    message: `Submitted Google search for \"${params.query}\", navigation will occur`,\n    note: \"Returning before navigation completes to avoid context loss\"\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

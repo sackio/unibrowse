@@ -6,31 +6,39 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "sortBy": {
    "text": "{{sortBy}}"
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 67,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 67,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { sortBy } = params;\n\n      const result = {\n        success: false,\n        action: \"sort_applied\",\n        sortBy: sortBy,\n        sortApplied: false,\n        error: null\n      };\n\n      try {\n        // Find sort dropdown\n        const sortSelectors = [\n          'select[name=\"sort\"]',\n          'select[name=\"sortBy\"]',\n          '#sort',\n          '#sortBy',\n          'select[aria-label*=\"sort\" i]'\n        ];\n\n        let sortSelect = null;\n        for (const selector of sortSelectors) {\n          sortSelect = document.querySelector(selector);\n          if (sortSelect) break;\n        }\n\n        if (!sortSelect) {\n          throw new Error('Could not find sort dropdown');\n        }\n\n        // Map sort parameter to option value\n        const sortMap = {\n          'ending_soon': ['ending_soon', 'time_ending', 'end_time', 'ending'],\n          'price_low': ['price_low', 'price_asc', 'lowest_price', 'price_ascending'],\n          'price_high': ['price_high', 'price_desc', 'highest_price', 'price_descending'],\n          'newest': ['newest', 'date_desc', 'recent', 'date_new'],\n          'distance': ['distance', 'distance_asc', 'nearest', 'closest']\n        };\n\n        const searchTerms = sortMap[sortBy] || [sortBy];\n        const options = Array.from(sortSelect.options);\n\n        // Find matching option\n        let matchingOption = null;\n        for (const term of searchTerms) {\n          matchingOption = options.find(opt =>\n            opt.value.toLowerCase().includes(term) ||\n            opt.textContent.toLowerCase().includes(term)\n          );\n          if (matchingOption) break;\n        }\n\n        if (matchingOption) {\n          (await __h.set(sortSelect, \"value\", matchingOption.value, \"=\"));\n          (await __h.dispatch(sortSelect, 0, new Event('change', { bubbles: true })));\n          result.sortApplied = true;\n          result.success = true;\n        } else {\n          throw new Error(`Sort option '${sortBy}' not found`);\n        }\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

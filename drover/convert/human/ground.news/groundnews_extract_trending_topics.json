@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Find trending/popular topics section\n      const trendingSection = Array.from(document.querySelectorAll('section, div, nav')).find(el =>\n        el.textContent.includes('Trending') ||\n        el.textContent.includes('Popular') ||\n        el.textContent.includes('Topics')\n      );\n\n      if (!trendingSection) {\n        // Fallback: extract from visible topic links\n        const topicLinks = Array.from(document.querySelectorAll('a')).filter(el => {\n          const text = el.textContent.trim();\n          return text.length > 3 && text.length < 50 && !el.href.includes('article');\n        });\n\n        if (topicLinks.length === 0) {\n          return { success: false, error: 'No trending topics found' };\n        }\n\n        const topics = topicLinks.slice(0, 20).map(el => el.textContent.trim());\n        const uniqueTopics = [...new Set(topics)];\n\n        return {\n          success: true,\n          trending: uniqueTopics.slice(0, 10)\n        };\n      }\n\n      // Extract topics from trending section\n      const topicElements = trendingSection.querySelectorAll('a, button, [class*=\"topic\"]');\n      const topics = Array.from(topicElements)\n        .map(el => el.textContent.trim())\n        .filter(t => t.length > 0 && t.length < 50);\n\n      const uniqueTopics = [...new Set(topics)];\n\n      return {\n        success: true,\n        trending: uniqueTopics.slice(0, 15)\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

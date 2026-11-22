@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "screener_name": {
    "text": "{{screener_name}}"
@@ -20,17 +20,25 @@
    "_line": 9
   }
  ],
- "flags": [
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { screener_name } = params;\n  return __h.promise(async (resolve) => {\n    // Find screener list or menu\n    const screenerItems = Array.from(document.querySelectorAll('[class*=\"screener\"], [data-testid*=\"screener\"]'));\n    const screenerItem = screenerItems.find(el => el.textContent.includes(screener_name));\n    if (!screenerItem) return resolve({ success: false, error: 'Screener not found' });\n    (await __h.click(screenerItem, 0));\n    setTimeout(() => resolve({ success: true, screener: screener_name, loaded: true }), 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

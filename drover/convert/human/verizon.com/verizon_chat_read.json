@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const f = document.querySelector('iframe[src*=\"vz-gpt\"]');\n  if (!f) return { ok: false, error: 'chat iframe not found \u2014 run verizon_chat_send or click the chat tray first' };\n  const d = f.contentDocument;\n  const t = d.body.innerText;\n  const skip = /^(icon|Voice Input|Send message|Upload files & tools|Yes, this was helpful|No, this was not helpful|Disclaimer|View Details)$/;\n  const buttons = [...d.querySelectorAll('button')].map(b => (b.innerText || b.getAttribute('aria-label') || '').trim()).filter(x => x && !skip.test(x));\n  return { ok: true, humanAgent: /Verizon Agent/.test(t), text: params.full ? t : t.slice(-(params.chars || 2500)), buttons: buttons.slice(-15) };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

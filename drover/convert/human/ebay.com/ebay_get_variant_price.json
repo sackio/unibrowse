@@ -6,8 +6,8 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "capacityKeyword": {
    "env": "P_CAPACITYKEYWORD"
@@ -25,18 +25,26 @@
    "_line": 22
   }
  ],
- "flags": [
-  {
-   "line": 31,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label, newPrice, newUrl, varId) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 31,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label, newPrice, newUrl, varId) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { capacityKeyword } = params;\n  const delay = ms => new Promise(r => setTimeout(r, ms));\n  const getPrice = () => document.querySelector('.x-price-primary')?.innerText?.trim().split('\\n')[0];\n\n  const allOpts = Array.from(document.querySelectorAll('.listbox__option[data-sku-value-name]'))\n    .filter(o => o.getAttribute('aria-disabled') !== 'true');\n\n  if (allOpts.length === 0) {\n    return { success: true, singleVariant: true, price: getPrice(), url: location.href, note: 'No variation options \u2014 fixed price listing.' };\n  }\n\n  const opt = allOpts.find(o => o.getAttribute('data-sku-value-name')?.includes(capacityKeyword));\n  if (!opt) {\n    return { success: false, error: 'No variant found matching: ' + capacityKeyword, availableOptions: allOpts.map(o => o.getAttribute('data-sku-value-name')) };\n  }\n\n  const label = opt.getAttribute('data-sku-value-name');\n  const prevUrl = location.href;\n\n  (await __h.click(document.querySelector('.listbox-button__control'), 1));\n  await delay(150);\n  (await __h.click(opt, 0));\n  await delay(900);\n\n  const newPrice = getPrice();\n  const newUrl = location.href;\n  const navigated = newUrl !== prevUrl;\n  const varId = new URL(newUrl).searchParams.get('var');\n\n  return {\n    success: true,\n    option: label,\n    price: newPrice,\n    url: newUrl,\n    varId: varId || null,\n    navigated,\n    note: navigated ? 'eBay navigated to variation URL (var=' + varId + '). Price confirmed.' : 'Price updated in-page.'\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

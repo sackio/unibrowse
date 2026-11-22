@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "timeoutMs": {
    "text": "{{timeoutMs}}"
@@ -200,294 +200,302 @@
    "_line": 250
   }
  ],
- "flags": [
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 102,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "return report;"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 116,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (box, user, pw) -- read them with sense/eval in the live run",
-   "code": "return { user: box(user), pw: box(pw) };"
-  },
-  {
-   "line": 120,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "return report;"
-  },
-  {
-   "line": 122,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(fields.user.x, fields.user.y);"
-  },
-  {
-   "line": 124,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(fields.pw.x, fields.pw.y);"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 97,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!report.signedIn) {"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 177,
-   "kind": "write-in-read",
-   "note": "the returned expression also writes -- split it before keeping it as a read",
-   "code": "qtyApplied = await ctx.evaluate((q) => {"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 144,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (const raw of items) {"
-  },
-  {
-   "line": 209,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "return report;"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 214,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "if (!proceed.clicked) { report.error = 'proceed-to-checkout-not-found'; return report; }"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 219,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "if (!toShipping.clicked) { report.error = 'continue-to-shipping-not-found'; return report; }"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
-   "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
-   "code": "return last || { found: false };"
-  },
-  {
-   "line": 85,
-   "kind": "coords",
-   "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
-   "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
-  },
-  {
-   "line": 86,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
-  },
-  {
-   "line": 224,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "if (!toPayment.clicked) { report.error = 'continue-to-payment-not-found'; return report; }"
-  },
-  {
-   "line": 236,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (total, t) -- read them with sense/eval in the live run",
-   "code": "return {"
-  },
-  {
-   "line": 260,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
-   "code": "return report;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 14,
   "programmaticReads": 2,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 102,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "return report;"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 116,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (box, user, pw) -- read them with sense/eval in the live run",
+    "code": "return { user: box(user), pw: box(pw) };"
+   },
+   {
+    "line": 120,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "return report;"
+   },
+   {
+    "line": 122,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(fields.user.x, fields.user.y);"
+   },
+   {
+    "line": 124,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(fields.pw.x, fields.pw.y);"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 97,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!report.signedIn) {"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 177,
+    "kind": "write-in-read",
+    "note": "the returned expression also writes -- split it before keeping it as a read",
+    "code": "qtyApplied = await ctx.evaluate((q) => {"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 144,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (const raw of items) {"
+   },
+   {
+    "line": 209,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "return report;"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 214,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "if (!proceed.clicked) { report.error = 'proceed-to-checkout-not-found'; return report; }"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 219,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "if (!toShipping.clicked) { report.error = 'continue-to-shipping-not-found'; return report; }"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (t, cands, el, label) -- read them with sense/eval in the live run",
+    "code": "return await ctx.evaluate((t, prefix, maxLen) => {"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (last) -- read them with sense/eval in the live run",
+    "code": "return last || { found: false };"
+   },
+   {
+    "line": 85,
+    "kind": "coords",
+    "note": "realisticClick(x,y) uses viewport coordinates measured in the old browser -- re-aim at a selector when you can",
+    "code": "await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab"
+   },
+   {
+    "line": 86,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "return { clicked: true, text: hit.label, matches: hit.matches };"
+   },
+   {
+    "line": 224,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "if (!toPayment.clicked) { report.error = 'continue-to-payment-not-found'; return report; }"
+   },
+   {
+    "line": 236,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (total, t) -- read them with sense/eval in the live run",
+    "code": "return {"
+   },
+   {
+    "line": 260,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (report) -- read them with sense/eval in the live run",
+    "code": "return report;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const P = params || {};\n  const items = Array.isArray(P.items) ? P.items : [];\n  const stepTimeout = P.timeoutMs || 20000;\n  const storeUrl = P.storeUrl || 'https://pepperellveterinaryhospital.ourvet.com/pet/';\n  let origin;\n  try { origin = new URL(storeUrl).origin; }\n  catch (e) { return { ok: false, error: 'bad-store-url', detail: String(storeUrl) }; }\n  if (!items.length) {\n    return { ok: false, error: 'no-items', detail: 'params.items must be a non-empty array of {query, variant, qty?}' };\n  }\n\n  // \u26d4 HARD STOP, BY CONSTRUCTION \u2014 NOT BY FLAG.\n  // Ben, Slack #brooke 2026-10-04 09:38: \"build it but do not implement yet,\n  // just notify us when to reorder\". So there is no `placeOrder: true` to\n  // find: clickByText refuses these labels outright. Turning this into a\n  // routine that buys things is a deliberate, reviewable code edit.\n  const FORBIDDEN = /place\\s*order|submit\\s*order|pay\\s*now|complete\\s*purchase/i;\n\n  const report = {\n    ok: false, signedIn: false, added: [], skipped: [], steps: [],\n    cartTotalText: null, savedCardPresent: false, addNewPaymentVisible: false,\n    placeOrderPresent: false, stoppedAt: null, url: null,\n  };\n  const note = (s) => { report.steps.push(s); };\n\n  // \u2500\u2500 Locate a clickable element by VISIBLE TEXT \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  // \u2b50 Text, never a CSS selector. Measured in recording 36e2b7d2: every\n  // control carries a hashed CSS-module class (SelectButton-module__button___\n  // UAMRF) that rotates with each frontend deploy, while the labels held\n  // steady for the whole session. Labels are also what a human keys on, so a\n  // label change is a visible product change rather than a silent break.\n  const locate = async (text, opts) => {\n    const o = opts || {};\n    return await ctx.evaluate((t, prefix, maxLen) => {\n      const want = String(t).toLowerCase().trim();\n      const cands = Array.from(document.querySelectorAll(\n        'button, a, [role=\"button\"], [role=\"link\"], [class*=\"SelectButton\"], [class*=\"Option\"], li'\n      ));\n      const hits = [];\n      for (const el of cands) {\n        const label = (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim();\n        if (!label || label.length > maxLen) continue;\n        const l = label.toLowerCase();\n        if (prefix ? !l.startsWith(want) : l !== want) continue;\n        const r = el.getBoundingClientRect();\n        if (r.width < 2 || r.height < 2) continue;          // hidden / collapsed\n        hits.push({ el: el, label: label, area: r.width * r.height });\n      }\n      if (!hits.length) return { found: false };\n      // Smallest box wins: a text query matches the button AND every ancestor\n      // container that happens to contain it. The button is the smallest.\n      hits.sort(function (a, b) { return a.area - b.area; });\n      const pick = hits[0];\n      pick.el.scrollIntoView({ block: 'center', inline: 'center' });\n      const r = pick.el.getBoundingClientRect();\n      return {\n        found: true, label: pick.label, matches: hits.length,\n        x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2),\n      };\n    }, [String(text), o.prefix !== false, o.maxLen || 140]);\n  };\n\n  // SPA renders are async; poll rather than assuming one evaluate is enough.\n  const waitLocate = async (text, opts) => {\n    const o = opts || {};\n    const deadline = Date.now() + (o.timeoutMs || stepTimeout);\n    let last = { found: false };\n    while (Date.now() < deadline) {\n      last = await locate(text, o);\n      if (last && last.found) return last;\n      await ctx.wait(400);\n    }\n    return last || { found: false };\n  };\n\n  const clickByText = async (text, opts) => {\n    if (FORBIDDEN.test(String(text))) {\n      // Defence in depth: even a future edit that routes the final button\n      // through this helper is refused here rather than silently buying.\n      throw new Error('refused-forbidden-click: \"' + text + '\" \u2014 this routine is review-only');\n    }\n    const hit = await waitLocate(text, opts);\n    if (!hit.found) return { clicked: false, text: String(text) };\n    await ctx.realisticClick(hit.x, hit.y);   // CDP Input \u2014 scoped to this tab\n    return { clicked: true, text: hit.label, matches: hit.matches };\n  };\n\n  try {\n    // \u2500\u2500 1. Land on the store and establish signed-in state \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    await ctx.navigate(storeUrl);\n    await ctx.wait(1500);\n    const signInBtn = await locate('Sign In', { prefix: false });\n    report.signedIn = !signInBtn.found;\n    note('landed; signedIn=' + report.signedIn);\n\n    if (!report.signedIn) {\n      if (!P.username || !P.password) {\n        report.error = 'signed-out-no-credentials';\n        report.detail = 'Store is signed out and no username/password were passed. This macro does not hold a credential and must not.';\n        report.url = await ctx.evaluate(() => location.href);\n        return report;\n      }\n      await clickByText('Sign In', { prefix: false });\n      await ctx.waitForUrl('/pet/account/login', { timeoutMs: stepTimeout });\n\n      // Fill by input ROLE, not by placeholder text: the login form's two\n      // fields are unambiguous (one password, one preceding text/tel/email).\n      const fields = await ctx.evaluate(() => {\n        const vis = (el) => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };\n        const ins = Array.from(document.querySelectorAll('input')).filter(vis);\n        const pw = ins.find((i) => i.type === 'password');\n        const user = ins.find((i) => i !== pw && ['text', 'email', 'tel', ''].indexOf(i.type) !== -1);\n        const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect();\n          return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };\n        return { user: box(user), pw: box(pw) };\n      });\n      if (!fields || !fields.user || !fields.pw) {\n        report.error = 'login-fields-not-found';\n        return report;\n      }\n      await ctx.realisticClick(fields.user.x, fields.user.y);\n      await ctx.realisticType(String(P.username));\n      await ctx.realisticClick(fields.pw.x, fields.pw.y);\n      await ctx.realisticType(String(P.password));\n      await clickByText('Login', { prefix: false });\n\n      // \u26a0\ufe0f Verify, do not assume. In recording 36e2b7d2 the human needed TWO\n      // submits \u2014 a login form that re-renders itself looks identical to one\n      // that succeeded until you check the URL.\n      try {\n        await ctx.waitForUrl(/\\/pet\\/(?!account\\/login)/, { timeoutMs: stepTimeout });\n        report.signedIn = true;\n      } catch (e) {\n        report.error = 'login-failed';\n        report.detail = 'Still on /pet/account/login after submit. Credentials, or a challenge, or a second submit needed.';\n        report.url = await ctx.evaluate(() => location.href);\n        return report;\n      }\n      note('signed in');\n    }\n\n    // \u2500\u2500 2. Add each requested item \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    for (const raw of items) {\n      const it = raw || {};\n      const query = String(it.query || '').trim();\n      const variant = String(it.variant || '').trim();\n      if (!query || !variant) {\n        report.skipped.push({ query: query, variant: variant, reason: 'query-and-variant-both-required' });\n        continue;\n      }\n\n      await ctx.navigate(origin + '/pet/products/?q=' + encodeURIComponent(query));\n      await ctx.wait(1800);\n\n      const variantHit = await clickByText(variant, { prefix: true, timeoutMs: stepTimeout });\n      if (!variantHit.clicked) {\n        report.skipped.push({ query: query, variant: variant, reason: 'variant-not-found-in-results' });\n        continue;\n      }\n      await ctx.waitForUrl('/pet/products/', { timeoutMs: stepTimeout });\n      await ctx.wait(1200);\n\n      // \"Purchase just this once\" vs the autoship option. Always the one-off:\n      // a subscription is a recurring commitment nobody asked this macro to make.\n      const once = await clickByText('Purchase just this once', { prefix: false, timeoutMs: stepTimeout });\n      if (!once.clicked) {\n        report.skipped.push({ query: query, variant: variant, reason: 'purchase-once-option-not-found' });\n        continue;\n      }\n      await ctx.wait(600);\n\n      // Quantity, if the page exposes a control. Reported honestly when not.\n      let qtyApplied = false;\n      const wantQty = Number(it.qty || 1);\n      if (wantQty > 1) {\n        qtyApplied = await ctx.evaluate((q) => {\n          const sels = Array.from(document.querySelectorAll('select'));\n          for (const s of sels) {\n            const opts = Array.from(s.options || []).map((o) => o.value);\n            if (opts.indexOf(String(q)) !== -1) {\n              s.value = String(q);\n              s.dispatchEvent(new Event('change', { bubbles: true }));\n              return true;\n            }\n          }\n          return false;\n        }, [wantQty]);\n      }\n\n      // The add button carries the price: \"Add item \u00b7 $53.98\" \u2014 prefix match.\n      const add = await clickByText('Add item', { prefix: true, timeoutMs: stepTimeout });\n      if (!add.clicked) {\n        report.skipped.push({ query: query, variant: variant, reason: 'add-item-button-not-found' });\n        continue;\n      }\n      const priceText = (String(add.text).match(/\\$[\\d,]+\\.\\d{2}/) || [null])[0];\n      report.added.push({\n        query: query, variant: variant, label: variantHit.text,\n        priceText: priceText, qtyApplied: wantQty > 1 ? qtyApplied : true,\n      });\n      note('added ' + query + ' / ' + variant + (priceText ? ' ' + priceText : ''));\n      await ctx.wait(800);\n    }\n\n    if (!report.added.length) {\n      report.error = 'nothing-added';\n      report.url = await ctx.evaluate(() => location.href);\n      return report;\n    }\n\n    // \u2500\u2500 3. Checkout, as far as the review screen \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    const proceed = await clickByText('Proceed to checkout', { prefix: true, timeoutMs: stepTimeout });\n    if (!proceed.clicked) { report.error = 'proceed-to-checkout-not-found'; return report; }\n    await ctx.waitForUrl('/pet/checkout', { timeoutMs: stepTimeout });\n    await ctx.wait(1200);\n\n    const toShipping = await clickByText('Continue to Shipping', { prefix: false, timeoutMs: stepTimeout });\n    if (!toShipping.clicked) { report.error = 'continue-to-shipping-not-found'; return report; }\n    await ctx.waitForUrl('/pet/checkout/delivery', { timeoutMs: stepTimeout });\n    await ctx.wait(1200);\n\n    const toPayment = await clickByText('Continue to Payment', { prefix: false, timeoutMs: stepTimeout });\n    if (!toPayment.clicked) { report.error = 'continue-to-payment-not-found'; return report; }\n    await ctx.waitForUrl('/pet/checkout/payment', { timeoutMs: stepTimeout });\n    await ctx.wait(2000);\n\n    // \u2500\u2500 4. Describe the review state. Click NOTHING further. \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n    // \u26a0\ufe0f savedCardPresent is a BOOLEAN on purpose \u2014 no card digits are read\n    // back or returned, so a macro result in a log or a DM carries no payment\n    // fragment. addNewPaymentVisible being true is the tell that no saved card\n    // was matched: that path is where the store's hCaptcha lives.\n    const pay = await ctx.evaluate(() => {\n      const t = (document.body.innerText || '').replace(/\\s+/g, ' ');\n      const total = (t.match(/Total\\s*(\\$[\\d,]+\\.\\d{2})/) || t.match(/(\\$[\\d,]+\\.\\d{2})\\s*$/) || [null, null])[1];\n      return {\n        total: total,\n        savedCardPresent: /ending in\\s*\\d{4}|\u2022{2,}\\s*\\d{4}|\\*{4}\\s*\\d{4}/i.test(t),\n        addNewPaymentVisible: /Add new payment method/i.test(t),\n        url: location.href,\n      };\n    });\n    report.cartTotalText = pay ? pay.total : null;\n    report.savedCardPresent = !!(pay && pay.savedCardPresent);\n    report.addNewPaymentVisible = !!(pay && pay.addNewPaymentVisible);\n    report.url = pay ? pay.url : null;\n\n    // Locate \u2014 never click. Its presence is how we know the review screen was\n    // actually reached rather than a step having silently no-oped.\n    const po = await waitLocate('Place order', { prefix: true, timeoutMs: 8000 });\n    report.placeOrderPresent = !!po.found;\n\n    report.stoppedAt = 'review-before-place-order';\n    report.ok = report.placeOrderPresent;\n    if (!report.ok) {\n      report.error = 'review-screen-not-confirmed';\n      report.detail = 'Reached ' + report.url + ' but found no \"Place order\" control, so the review step is unverified.';\n    }\n    note('stopped before Place order');\n    return report;\n  } catch (e) {\n    report.error = 'routine-threw';\n    report.detail = (e && e.code ? e.code + ': ' : '') + (e && e.message ? e.message : String(e));\n    try { report.url = await ctx.evaluate(() => location.href); } catch (e2) { /* tab gone */ }\n    return report;\n  }\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

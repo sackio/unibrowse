@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -17,23 +17,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 18,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (nameInput, saveBtn, watchlistItems, created) -- read them with sense/eval in the live run",
-   "code": "setTimeout(() => {"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 18,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (nameInput, saveBtn, watchlistItems, created) -- read them with sense/eval in the live run",
+    "code": "setTimeout(() => {"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { watchlist_name, symbols = [] } = params;\n  \n  // Find the create watchlist button/menu option\n  // TradingView has a \"+\" or \"Create\" button in the watchlists panel\n  const createBtn = document.querySelector('[data-testid=\"watchlist-create-button\"]') || \n                    document.querySelector('button[aria-label*=\"Create\"]');\n  \n  if (!createBtn) {\n    throw new Error('Create watchlist button not found');\n  }\n  \n  // Click to open create dialog\n  (await __h.click(createBtn, 0));\n  \n  // Wait for dialog and input field\n  return new Promise((resolve, reject) => {\n    __h.timer(async () => {\n      const nameInput = document.querySelector('input[placeholder*=\"watchlist\"]') ||\n                       document.querySelector('input[placeholder*=\"name\"]');\n      \n      if (!nameInput) {\n        reject(new Error('Watchlist name input not found'));\n        return;\n      }\n      \n      // Enter watchlist name\n      (await __h.set(nameInput, \"value\", watchlist_name, \"=\"));\n      (await __h.dispatch(nameInput, 0, new Event('input', { bubbles: true })));\n      \n      // Click create/save button\n      const saveBtn = document.querySelector('button[type=\"submit\"]') ||\n                     Array.from(document.querySelectorAll('button')).find(b => \n                       b.textContent.includes('Create') || b.textContent.includes('Save'));\n      \n      if (!saveBtn) {\n        reject(new Error('Save button not found'));\n        return;\n      }\n      \n      (await __h.click(saveBtn, 0));\n      \n      // Verify creation\n      setTimeout(() => {\n        const watchlistItems = document.querySelectorAll('[class*=\"watchlist\"]');\n        const created = Array.from(watchlistItems).some(item => \n          item.textContent.includes(watchlist_name));\n        \n        if (created) {\n          resolve({ \n            success: true, \n            watchlist_name: watchlist_name,\n            symbols_added: symbols.length \n          });\n        } else {\n          reject(new Error('Watchlist creation failed or not confirmed'));\n        }\n      }, 500);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

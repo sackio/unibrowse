@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "store_id": {
@@ -38,5 +38,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { store_id = '10145', search, prime_only, in_store_only, raw = false } = params;\n  const url = `https://www.wholefoodsmarket.com/sales-flyer?store-id=${encodeURIComponent(store_id)}`;\n  const r = await __h.fetch(url, { credentials: 'include', headers: { Accept: 'text/html' } });\n  if (!r.ok) throw new Error('HTTP ' + r.status);\n  const html = await r.text();\n\n  // Promotions are embedded in the SSR HTML as JSON objects starting with `{\"promotionId\":\"...`.\n  // Walk the HTML and extract each balanced JSON object using brace counting (handles nested\n  // braces inside string values like productName, description, etc).\n  const items = [];\n  const marker = '{\"promotionId\":';\n  let pos = 0;\n  while (true) {\n    const idx = html.indexOf(marker, pos);\n    if (idx === -1) break;\n    let depth = 0, end = idx, inStr = false, esc = false;\n    for (; end < html.length; end++) {\n      const ch = html[end];\n      if (esc) { esc = false; continue; }\n      if (ch === '\\\\') { esc = true; continue; }\n      if (ch === '\"') { inStr = !inStr; continue; }\n      if (inStr) continue;\n      if (ch === '{') depth++;\n      else if (ch === '}') { depth--; if (depth === 0) { end++; break; } }\n    }\n    const slice = html.slice(idx, end);\n    try { items.push(JSON.parse(slice)); }\n    catch { /* skip malformed */ }\n    pos = end;\n  }\n\n  if (raw) return { store_id, count: items.length, items };\n\n  let filtered = items;\n  if (search) {\n    const re = new RegExp(search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i');\n    filtered = filtered.filter(it =>\n      re.test(it.productName || '') ||\n      re.test(it.description || '') ||\n      re.test(it.headline || '') ||\n      re.test(it.romanceCopy || '') ||\n      re.test(it.originBrandName || '')\n    );\n  }\n  if (prime_only === true) filtered = filtered.filter(it => it.primePrice && it.primePrice !== '');\n  if (in_store_only === true) filtered = filtered.filter(it => it.inStoreFlg === true);\n  if (in_store_only === false) filtered = filtered.filter(it => it.inStoreFlg === false);\n\n  const cleaned = filtered.map(it => ({\n    promotionId: it.promotionId,\n    productName: it.productName,\n    brand: it.originBrandName || null,\n    packageSize: it.packageSize || null,\n    regularPrice: it.regularPrice || null,\n    salePrice: it.salePrice || null,\n    primePrice: it.primePrice || null,\n    productImage: it.productImage || null,\n    iconImage: it.iconImage || null,\n    startDate: it.startDate,\n    endDate: it.endDate,\n    description: it.description || null,\n    headline: it.headline || null,\n    romanceCopy: it.romanceCopy || null,\n    inStoreFlg: !!it.inStoreFlg,\n    asin: it.asin || null,\n    asinsList: it.asinsList || [],\n    tier: it.tier || null,\n    itemType: it.itemType || null,\n    rank: it.rank,\n    promotionUrl: `https://www.wholefoodsmarket.com/promotion/${it.promotionId}?store-id=${store_id}`,\n  }));\n\n  return { store_id, total: items.length, count: cleaned.length, items: cleaned };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

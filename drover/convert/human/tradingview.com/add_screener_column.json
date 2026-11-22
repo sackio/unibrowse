@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "column_name": {
@@ -42,5 +42,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { column_name } = params;\n  return __h.promise(async (resolve) => {\n    const addColumnBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('add column') || el.getAttribute('aria-label')?.toLowerCase().includes('column'));\n    if (!addColumnBtn) return resolve({ success: false, error: 'Add column button not found' });\n    (await __h.click(addColumnBtn, 0));\n    __h.timer(async () => {\n      const columnOption = Array.from(document.querySelectorAll('[role=\"option\"], [class*=\"option\"]')).find(el => el.textContent.toLowerCase().includes(column_name));\n      if (!columnOption) return resolve({ success: false, error: 'Column option not found' });\n      (await __h.click(columnOption, 0));\n      setTimeout(() => resolve({ success: true, column: column_name, added: true }), 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

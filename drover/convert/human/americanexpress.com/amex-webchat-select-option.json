@@ -6,33 +6,41 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 1,
-   "kind": "loop",
-   "note": "forEach over \"button[role=option], .singleChoiceOption, [role=option]\": converted for ONE element",
-   "code": "(params) => { const want = (params.optionText||'').toLowerCase().trim(); let hit=null; document.querySelectorAll('button[role=option], .singleChoiceOption, [rol"
-  },
-  {
-   "line": 1,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
-   "code": "(params) => { const want = (params.optionText||'').toLowerCase().trim(); let hit=null; document.querySelectorAll('button[role=option], .singleChoiceOption, [rol"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 1,
+    "kind": "loop",
+    "note": "forEach over \"button[role=option], .singleChoiceOption, [role=option]\": converted for ONE element",
+    "code": "(params) => { const want = (params.optionText||'').toLowerCase().trim(); let hit=null; document.querySelectorAll('button[role=option], .singleChoiceOption, [rol"
+   },
+   {
+    "line": 1,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (hit) -- read them with sense/eval in the live run",
+    "code": "(params) => { const want = (params.optionText||'').toLowerCase().trim(); let hit=null; document.querySelectorAll('button[role=option], .singleChoiceOption, [rol"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => { const want = (params.optionText||'').toLowerCase().trim(); let hit=null; document.querySelectorAll('button[role=option], .singleChoiceOption, [role=option]').forEach(el=>{ const t=(el.innerText||el.textContent||'').toLowerCase().trim(); if(!hit && want && t.includes(want)) hit=el; }); if(!hit) return {ok:false, err:'option not found', want}; (await __h.nop(hit, 0, \"scrollIntoView\", {block:'center'})); (await __h.click(hit, 0)); return {ok:true, clicked:(hit.innerText||'').trim().slice(0,70)}; }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

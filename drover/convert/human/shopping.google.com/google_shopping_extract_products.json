@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxResults": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const maxResults = params.maxResults || 20;\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      \n      productElements.forEach((el, idx) => {\n        if (idx >= maxResults) return;\n        \n        const isSponsored = el.getAttribute('data-is-sponsored') === 'true';\n        if (isSponsored && !params.includeSponsored) return;\n        \n        const title = el.querySelector(\"h3, span[role='heading']\")?.innerText || \"\";\n        const price = el.querySelector(\"[aria-label*='price'], .a-price\")?.innerText || \"\";\n        const merchant = el.querySelector(\"[data-merchant]\")?.innerText || \"\";\n        const ratingText = el.querySelector(\"[aria-label*='star']\")?.getAttribute('aria-label') || \"\";\n        const rating = parseFloat(ratingText.match(/[\\d.]+/)?.[0]) || 0;\n        const reviewCount = parseInt(el.querySelector(\"[role='button'][aria-label*='review']\")?.innerText.match(/\\d+/)?.[0]) || 0;\n        const imageUrl = el.querySelector(\"img\")?.src || \"\";\n        const productUrl = el.querySelector(\"a\")?.href || \"\";\n        const specs = Array.from(el.querySelectorAll(\"span\")).slice(0, 3).map(s => s.innerText);\n        const freeDelivery = el.innerText.includes(\"Free delivery\");\n        const deliveryTime = el.querySelector(\"[aria-label*='delivery']\")?.innerText || \"\";\n        \n        products.push({ position: idx + 1, title, price, merchant, rating, reviewCount, productUrl, imageUrl, specs, shipping: { freeDelivery, deliveryTime, shippingCost: freeDelivery ? null : \"$0\", distance: null, nearby: false } });\n      });\n      \n      return { success: true, action: \"google_shopping_extract_products\", count: products.length, products, message: `Extracted ${products.length} products` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

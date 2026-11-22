@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const result = {\n    success: false,\n    pagination: {\n      currentPage: 1,\n      totalPages: null,\n      resultsPerPage: null,\n      totalResults: null,\n      hasNextPage: false,\n      hasPreviousPage: false,\n      nextPageUrl: null,\n      previousPageUrl: null\n    },\n    error: null\n  };\n  \n  try {\n    // Find current page\n    const currentPageSelectors = [\n      '.next-pagination-item.next-current',\n      '[aria-current=\"page\"]',\n      '.comet-pagination .active'\n    ];\n    \n    for (const selector of currentPageSelectors) {\n      const currentEl = document.querySelector(selector);\n      if (currentEl) {\n        const pageNum = parseInt(currentEl.textContent.trim(), 10);\n        if (!isNaN(pageNum)) {\n          result.pagination.currentPage = pageNum;\n          break;\n        }\n      }\n    }\n    \n    // Find total results\n    const searchInfo = document.querySelector('.search-info, [class*=\"result\"]');\n    if (searchInfo) {\n      const match = searchInfo.textContent.match(/([\\d,]+)\\s*Results/i);\n      if (match) {\n        result.pagination.totalResults = parseInt(match[1].replace(/,/g, ''), 10);\n      }\n    }\n    \n    // Check for next/previous buttons\n    const nextButton = document.querySelector('[class*=\"next\"]:not([disabled]), [aria-label*=\"Next\"]');\n    result.pagination.hasNextPage = nextButton !== null && !nextButton.hasAttribute('disabled');\n    \n    const prevButton = document.querySelector('[class*=\"prev\"]:not([disabled]), [aria-label*=\"Previous\"]');\n    result.pagination.hasPreviousPage = prevButton !== null && !prevButton.hasAttribute('disabled');\n    \n    // Get URLs if available\n    if (nextButton && nextButton.href) {\n      result.pagination.nextPageUrl = nextButton.href;\n    }\n    if (prevButton && prevButton.href) {\n      result.pagination.previousPageUrl = prevButton.href;\n    }\n    \n    result.success = true;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

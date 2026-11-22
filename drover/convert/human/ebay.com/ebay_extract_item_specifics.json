@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      // Check if on product page\n      if (!window.location.href.includes('/itm/')) {\n        return {\n          success: false,\n          error: 'Not on a product page'\n        };\n      }\n\n      const specifics = {};\n\n      // Find all label-value sections\n      const labelValueSections = Array.from(document.querySelectorAll('.ux-labels-values'));\n\n      if (labelValueSections.length === 0) {\n        return {\n          success: false,\n          error: 'Item specifics section not found'\n        };\n      }\n\n      // Extract label-value pairs from each section\n      for (const section of labelValueSections) {\n        // Try to find labels and values within this section\n        const labelsInSection = section.querySelectorAll('.ux-labels-values__labels, .ux-labels-values__labels-content');\n        const valuesInSection = section.querySelectorAll('.ux-labels-values__values, .ux-labels-values__values-content');\n\n        for (let i = 0; i < Math.min(labelsInSection.length, valuesInSection.length); i++) {\n          const label = labelsInSection[i].textContent.trim().replace(/:$/, '');\n          const value = valuesInSection[i].textContent.trim();\n\n          if (label && value && label !== 'Shipping' && label !== 'Delivery') {\n            // Clean up key for JavaScript object\n            const key = label.toLowerCase()\n              .replace(/[^a-z0-9\\s]/g, '')\n              .replace(/\\s+/g, '_');\n\n            specifics[key] = {\n              label: label,\n              value: value\n            };\n          }\n        }\n      }\n\n      return {\n        success: true,\n        specifics: specifics,\n        totalItems: Object.keys(specifics).length\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

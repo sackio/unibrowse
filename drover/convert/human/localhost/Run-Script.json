@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -29,18 +29,26 @@
    "_line": 11
   }
  ],
- "flags": [
-  {
-   "line": 6,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (runButton) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 2,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 6,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (runButton) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async () => {\n  // Find and click the Run Script button\n  const runButton = Array.from(document.querySelectorAll('button'))\n    .find(btn => btn.textContent.includes('Run Script'));\n  \n  if (runButton) {\n    (await __h.click(runButton, 0));\n    return { success: true, message: 'Script started running' };\n  }\n  \n  return { success: false, message: 'Run Script button not found' };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

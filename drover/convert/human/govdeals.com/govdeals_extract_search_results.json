@@ -6,8 +6,8 @@
   "version": "1.0.5",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "limit": {
    "text": "{{limit}}"
@@ -17,35 +17,43 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 22,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 26,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 127,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 22,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 26,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 127,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const { limit = 60, includeImages = true } = params;\n  \n  const result = {\n    success: false,\n    results: [],\n    totalExtracted: 0,\n    hasMore: false,\n    error: null\n  };\n  \n  try {\n    // GovDeals 2026 interface uses div.card-search for each listing\n    const listingCards = Array.from(document.querySelectorAll('div.card-search'));\n    \n    if (listingCards.length === 0) {\n      // Check if we're on a \"no results\" page\n      const bodyText = document.body.textContent.toLowerCase();\n      if (bodyText.includes('0 result') || bodyText.includes('no exact matches')) {\n        result.success = true;\n        result.error = 'No items found in search results';\n        return result;\n      }\n      \n      result.error = 'Could not find any listing cards. Selector used: div.card-search';\n      return result;\n    }\n    \n    // Extract data from each listing card\n    const extractedListings = listingCards.slice(0, limit).map((card, idx) => {\n      const listing = {\n        id: null,\n        title: null,\n        currentBid: null,\n        timeRemaining: null,\n        endDate: null,\n        location: null,\n        currency: null,\n        lotNumber: null,\n        imageUrl: null,\n        itemUrl: null,\n        auctionType: null\n      };\n      \n      // Extract title and URL from main link\n      const titleLink = card.querySelector('a[href*=\"/asset\"]');\n      if (titleLink) {\n        listing.title = titleLink.getAttribute('title') || titleLink.textContent.trim();\n        listing.itemUrl = titleLink.href;\n        \n        // Extract asset ID from href (e.g., /en/asset/6241/8907)\n        const urlMatch = titleLink.href.match(/\\/asset\\/(\\d+)\\/(\\d+)/);\n        if (urlMatch) {\n          listing.id = urlMatch[2]; // Second number is the lot ID\n          listing.lotNumber = urlMatch[1] + '-' + urlMatch[2];\n        }\n      }\n      \n      // Get all text content for parsing\n      const cardText = card.textContent;\n      \n      // Extract location - look for city, state pattern before currency\n      const lines = cardText.split('\\n').map(l => l.trim()).filter(l => l);\n      for (let i = 0; i < lines.length; i++) {\n        // Location typically appears before USD/CAD\n        if (lines[i].match(/^[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)*,\\s*[A-Z]{2,},\\s*[A-Z]{2,3}$/)) {\n          listing.location = lines[i];\n          break;\n        }\n      }\n      \n      // Extract currency and price - look for USD or CAD followed by number\n      const priceMatch = cardText.match(/(USD|CAD)\\s+([\\d,]+\\.?\\d{0,2})(?!\\d)/);\n      if (priceMatch) {\n        listing.currency = priceMatch[1];\n        listing.currentBid = parseFloat(priceMatch[2].replace(/,/g, ''));\n      }\n      \n      // Extract time remaining - pattern: 9D6H or 2D20H or 11H40M\n      const timeMatch = cardText.match(/(\\d+D\\d+[HM]|\\d+H\\d+M)/);\n      if (timeMatch) {\n        listing.timeRemaining = timeMatch[1];\n      }\n      \n      // Extract end date from parentheses\n      const dateMatch = cardText.match(/\\(([A-Z][a-z]+\\s+\\d{1,2},\\s+\\d{4}\\s+\\d{2}:\\d{2}\\s+[AP]M\\s+[A-Z]{3})\\)/);\n      if (dateMatch) {\n        listing.endDate = dateMatch[1];\n      }\n      \n      // Extract LOT# explicitly if available (format: LOT#: 8907-6241 or Lot#: 8907-6241)\n      const lotMatch = cardText.match(/LOT#:\\s*([^\\s]+)/i) || cardText.match(/Lot#:\\s*([^\\s]+)/);\n      if (lotMatch && !listing.lotNumber) {\n        listing.lotNumber = lotMatch[1];\n      }\n      \n      // Determine auction type\n      if (cardText.toUpperCase().includes('ONLINE AUCTION')) {\n        listing.auctionType = 'auction';\n      } else if (cardText.toUpperCase().includes('BUY NOW')) {\n        listing.auctionType = 'buyNow';\n      } else {\n        listing.auctionType = 'unknown';\n      }\n      \n      // Extract image URL if requested\n      if (includeImages) {\n        const img = card.querySelector('img');\n        if (img) {\n          listing.imageUrl = img.src || img.getAttribute('data-src') || img.getAttribute('ng-src');\n        }\n      }\n      \n      return listing;\n    }).filter(listing => listing.title);\n    \n    result.success = true;\n    result.results = extractedListings;\n    result.totalExtracted = extractedListings.length;\n    result.hasMore = listingCards.length > limit;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

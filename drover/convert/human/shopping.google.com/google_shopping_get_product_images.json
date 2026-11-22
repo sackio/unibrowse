@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxProducts": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const maxProducts = params.maxProducts || 20;\n      const products = [];\n      const productElements = document.querySelectorAll(\"div[data-component-type='shopping-result']\");\n      \n      productElements.forEach((el, idx) => {\n        if (idx >= maxProducts) return;\n        \n        let match = true;\n        if (params.position && params.position !== idx + 1) match = false;\n        if (params.titleText && !el.innerText.toLowerCase().includes(params.titleText.toLowerCase())) match = false;\n        \n        if (match) {\n          const title = el.querySelector(\"h3, span[role='heading']\")?.innerText || \"\";\n          const images = [];\n          const imageElements = el.querySelectorAll(\"img\");\n          \n          imageElements.forEach(img => {\n            images.push({ url: img.src, alt: img.getAttribute('alt') || \"\", width: 300, height: 300, dimensions: \"300x300\" });\n          });\n          \n          if (images.length > 0) {\n            products.push({ position: idx + 1, title, imageCount: images.length, images });\n          }\n        }\n      });\n      \n      const totalImages = products.reduce((sum, p) => sum + p.imageCount, 0);\n      \n      return { success: true, action: \"google_shopping_get_product_images\", searchMode: params.position ? \"specific_product\" : \"multiple\", searchValue: params.position || params.titleText || maxProducts, productsScanned: productElements.length, totalImages, products, message: `Extracted ${totalImages} images from ${products.length} products` };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

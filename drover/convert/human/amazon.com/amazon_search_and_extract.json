@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -26,18 +26,26 @@
    "_line": 8
   }
  ],
- "flags": [
-  {
-   "line": 11,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (url, query) -- read them with sense/eval in the live run",
-   "code": "return { navigating: true, url, query };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 11,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (url, query) -- read them with sense/eval in the live run",
+    "code": "return { navigating: true, url, query };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const query = params.query;\n  const limit = params.limit || 15;\n  const primeOnly = params.primeOnly || false;\n\n  // Build search URL sorted by price low\u2192high\n  const url = 'https://www.amazon.com/s?k=' + encodeURIComponent(query) + '&s=price-asc-rank';\n  (await __h.nav(url));\n\n  // Return metadata \u2014 extraction happens after page loads\n  return { navigating: true, url, query };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const timestamp = new Date().toISOString();\n  const assets = [];\n  \n  // Find asset rows in portfolio table\n  const assetRows = document.querySelectorAll('[class*=\"asset\"], tbody tr, [role=\"row\"]');\n  \n  assetRows.forEach((row, idx) => {\n    // Extract asset name and symbol\n    const nameElement = row.querySelector('[class*=\"name\"], [class*=\"symbol\"], td:first-child');\n    if (!nameElement) return;\n    \n    const nameText = nameElement.textContent.trim();\n    const symbolMatch = nameText.match(/\\(([A-Z0-9]+)\\)/) || nameText.match(/([A-Z0-9]+)$/);\n    const symbol = symbolMatch ? symbolMatch[1] : '';\n    const name = nameText.replace(/\\s*\\([A-Z0-9]+\\)\\s*$/, '').trim() || 'Unknown';\n    \n    if (!symbol || symbol.length === 0) return;\n    \n    // Extract price per unit\n    const priceElements = row.querySelectorAll('td, [role=\"cell\"]');\n    let price = '$0';\n    let holdingsValue = '$0';\n    let quantity = '0';\n    let unrealizedAmount = '$0';\n    let unrealizedPercent = '0%';\n    \n    // Parse price (usually in format like $43,456.78)\n    priceElements.forEach(cell => {\n      const text = cell.textContent.trim();\n      if (text.match(/^\\$[\\d,]+\\.\\d{2}$/) && !price.includes(',')) {\n        price = text;\n      }\n    });\n    \n    // Extract holdings value (total value of this asset)\n    priceElements.forEach(cell => {\n      const text = cell.textContent.trim();\n      if (text.match(/\\$[\\d,]+\\.\\d{2}/) && text !== price) {\n        if (holdingsValue === '$0') {\n          holdingsValue = text;\n        }\n      }\n    });\n    \n    // Extract quantity (number of coins)\n    priceElements.forEach((cell, i) => {\n      const text = cell.textContent.trim();\n      if (text.match(/^\\d+\\.?\\d*$/) && parseFloat(text) > 0) {\n        quantity = text;\n      }\n    });\n    \n    // Extract unrealized return (amount and percentage)\n    priceElements.forEach(cell => {\n      const text = cell.textContent.trim();\n      if (text.match(/\\$[\\d,]+\\.\\d{2}\\s*\\([+-]?\\d+\\.?\\d*%\\)/)) {\n        if (unrealizedAmount === '$0') {\n          const amountMatch = text.match(/\\$[\\d,]+\\.\\d{2}/);\n          const percentMatch = text.match(/[+-]?\\d+\\.?\\d*%/);\n          unrealizedAmount = amountMatch ? amountMatch[0] : '$0';\n          unrealizedPercent = percentMatch ? percentMatch[0] : '0%';\n        }\n      }\n    });\n    \n    assets.push({\n      name: name,\n      symbol: symbol,\n      price: price,\n      holdings: {\n        value: holdingsValue,\n        quantity: quantity\n      },\n      unrealizedReturn: {\n        amount: unrealizedAmount,\n        percentage: unrealizedPercent\n      }\n    });\n  });\n  \n  // If no assets found, try alternative selectors\n  if (assets.length === 0) {\n    const altRows = document.querySelectorAll('[data-testid*=\"asset\"], [data-qa*=\"holding\"]');\n    altRows.forEach(row => {\n      const symbolEl = row.querySelector('[class*=\"symbol\"], [class*=\"ticker\"]');\n      const nameEl = row.querySelector('[class*=\"name\"]');\n      \n      if (symbolEl && nameEl) {\n        const symbol = symbolEl.textContent.trim();\n        const name = nameEl.textContent.trim();\n        \n        const values = row.querySelectorAll('[class*=\"value\"], [class*=\"amount\"], td');\n        const price = values[0]?.textContent.trim() || '$0';\n        const holdingsValue = values[1]?.textContent.trim() || '$0';\n        const quantity = values[2]?.textContent.trim() || '0';\n        const unrealizedAmount = values[3]?.textContent.trim() || '$0';\n        const unrealizedPercent = values[4]?.textContent.trim() || '0%';\n        \n        assets.push({\n          name: name,\n          symbol: symbol,\n          price: price,\n          holdings: {\n            value: holdingsValue,\n            quantity: quantity\n          },\n          unrealizedReturn: {\n            amount: unrealizedAmount,\n            percentage: unrealizedPercent\n          }\n        });\n      }\n    });\n  }\n  \n  return {\n    success: true,\n    timestamp: timestamp,\n    assets: assets,\n    totalAssets: assets.length,\n    message: `Extracted ${assets.length} assets`\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

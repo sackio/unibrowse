@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -17,35 +17,43 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 30,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 56,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 79,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 30,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 56,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 79,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { query, sortBy = 'default' } = params;\n  \n  const result = {\n    success: false,\n    action: null,\n    searchParams: { query, sortBy },\n    url: null,\n    error: null\n  };\n  \n  try {\n    // Find search input with multiple fallbacks\n    const searchSelectors = [\n      '#search-words',\n      'input[id*=\"search\"]',\n      'input[name*=\"search\"]',\n      'input[placeholder*=\"Search\"]',\n      'input[type=\"text\"]'\n    ];\n    \n    let searchInput = null;\n    for (const selector of searchSelectors) {\n      searchInput = document.querySelector(selector);\n      if (searchInput && searchInput.offsetParent !== null) break;\n    }\n    \n    if (!searchInput) {\n      result.error = 'Search input not found';\n      return result;\n    }\n    \n    // Fill search input\n    (await __h.set(searchInput, \"value\", query, \"=\"));\n    (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n    (await __h.dispatch(searchInput, 0, new Event('change', { bubbles: true })));\n    \n    // Find and click search button\n    const searchButtonSelectors = [\n      'input[type=\"submit\"]',\n      'button[type=\"submit\"]',\n      '.search--submit--2VTbd-T',\n      'button.search-button'\n    ];\n    \n    let searchButton = null;\n    for (const selector of searchButtonSelectors) {\n      searchButton = document.querySelector(selector);\n      if (searchButton) break;\n    }\n    \n    if (searchButton) {\n      (await __h.click(searchButton, 0));\n      result.action = 'search_submitted';\n      result.success = true;\n    } else {\n      // Try form submit\n      const form = searchInput.closest('form');\n      if (form) {\n        (await __h.submit(form, 0));\n        result.action = 'form_submitted';\n        result.success = true;\n      } else {\n        result.error = 'No submit button or form found';\n        return result;\n      }\n    }\n    \n    // Build expected URL\n    const baseUrl = window.location.origin;\n    const searchPath = '/w/wholesale-' + encodeURIComponent(query.replace(/\\s+/g, '-')) + '.html';\n    result.url = baseUrl + searchPath;\n    \n  } catch (error) {\n    result.success = false;\n    result.error = error.message;\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

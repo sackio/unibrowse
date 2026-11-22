@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "current_name": {
    "text": "{{current_name}}"
@@ -61,24 +61,32 @@
    "_line": 33
   }
  ],
- "flags": [
-  {
-   "line": 27,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) {"
-  },
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (renameOption) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 27,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) {"
+   },
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (renameOption) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { current_name, new_name } = params;\n  return __h.promise(async (resolve) => {\n    // Find alert\n    const alertElement = Array.from(document.querySelectorAll('[role=\"row\"], [class*=\"alert-item\"], li, div'))\n      .find(el => el.textContent.includes(current_name));\n    \n    if (!alertElement) return resolve({ success: false, error: 'Alert not found' });\n    \n    // Right-click for context menu\n    const ctx = new MouseEvent('contextmenu', { bubbles: true });\n    (await __h.dispatch(alertElement, 0, ctx));\n    \n    __h.timer(async () => {\n      // Find rename option\n      const renameOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('rename'));\n      \n      if (renameOption) {\n        (await __h.click(renameOption, 0));\n        \n        __h.timer(async () => {\n          // Find input and change name\n          const input = Array.from(document.querySelectorAll('input'))\n            .find(el => el.value === current_name || el.value.includes(current_name));\n          \n          if (input) {\n            (await __h.set(input, \"value\", new_name, \"=\"));\n            (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n            \n            __h.timer(async () => {\n              (await __h.dispatch(input, 0, new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));\n              setTimeout(() => {\n                resolve({ success: true, current_name, new_name });\n              }, 300);\n            }, 300);\n          }\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

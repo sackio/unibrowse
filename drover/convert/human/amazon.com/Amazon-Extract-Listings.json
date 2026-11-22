@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const hits = [];\n  document.querySelectorAll('[data-component-type=\"s-search-result\"]').forEach(item => {\n    const title = item.querySelector('h2 span, h2 a span')?.innerText?.trim();\n    const priceWhole = item.querySelector('.a-price-whole')?.innerText?.trim();\n    const priceFrac = item.querySelector('.a-price-fraction')?.innerText?.trim();\n    const price = priceWhole ? `$${priceWhole}${priceFrac || ''}` : item.querySelector('.a-price')?.innerText?.trim();\n    const rating = item.querySelector('.a-icon-alt')?.innerText?.trim();\n    const reviews = item.querySelector('[aria-label*=\"stars\"] + span, .s-underline-text')?.innerText?.trim();\n    const prime = !!item.querySelector('.s-prime, [aria-label=\"Amazon Prime\"]');\n    const asin = item.getAttribute('data-asin');\n    const url = asin ? `https://www.amazon.com/dp/${asin}` : null;\n    if (title && price && url) hits.push({title, price, rating, reviews, prime, url});\n  });\n  return hits;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

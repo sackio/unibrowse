@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "condition": {
    "text": "{{condition}}"
@@ -57,66 +57,74 @@
    "_line": 51
   }
  ],
- "flags": [
-  {
-   "line": 19,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
-   "code": "return label.toLowerCase().includes(condition.toLowerCase());"
-  },
-  {
-   "line": 36,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "minInput.value = priceMin.toString();"
-  },
-  {
-   "line": 35,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (priceMin !== undefined && minInput) {"
-  },
-  {
-   "line": 42,
-   "kind": "value-expr",
-   "note": "value is computed at run time -- supply it as {{value}}",
-   "code": "maxInput.value = priceMax.toString();"
-  },
-  {
-   "line": 41,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (priceMax !== undefined && maxInput) {"
-  },
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (priceMin !== undefined || priceMax !== undefined) {"
-  },
-  {
-   "line": 60,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
-   "code": "return label.toLowerCase().includes(buyingFormat.toLowerCase());"
-  },
-  {
-   "line": 74,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
-   "code": "return label.toLowerCase().includes('free') && label.toLowerCase().includes('shipping');"
-  },
-  {
-   "line": 83,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (applied, errors) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 19,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+    "code": "return label.toLowerCase().includes(condition.toLowerCase());"
+   },
+   {
+    "line": 36,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "minInput.value = priceMin.toString();"
+   },
+   {
+    "line": 35,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (priceMin !== undefined && minInput) {"
+   },
+   {
+    "line": 42,
+    "kind": "value-expr",
+    "note": "value is computed at run time -- supply it as {{value}}",
+    "code": "maxInput.value = priceMax.toString();"
+   },
+   {
+    "line": 41,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (priceMax !== undefined && maxInput) {"
+   },
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (priceMin !== undefined || priceMax !== undefined) {"
+   },
+   {
+    "line": 60,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+    "code": "return label.toLowerCase().includes(buyingFormat.toLowerCase());"
+   },
+   {
+    "line": 74,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label) -- read them with sense/eval in the live run",
+    "code": "return label.toLowerCase().includes('free') && label.toLowerCase().includes('shipping');"
+   },
+   {
+    "line": 83,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (applied, errors) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { condition, priceMin, priceMax, buyingFormat, location, freeShipping = false } = params;\n\n      if (!window.location.href.includes('/sch/')) {\n        return {\n          success: false,\n          error: 'Not on a search results page'\n        };\n      }\n\n      const applied = [];\n      const errors = [];\n\n      // Apply condition filter\n      if (condition) {\n        const checkboxes = Array.from(document.querySelectorAll('input[type=\"checkbox\"]'));\n        const conditionCheckbox = checkboxes.find(cb => {\n          const label = cb.closest('li')?.textContent.trim() || '';\n          return label.toLowerCase().includes(condition.toLowerCase());\n        });\n\n        if (conditionCheckbox && !conditionCheckbox.checked) {\n          (await __h.click(conditionCheckbox, 0));\n          applied.push({ filter: 'condition', value: condition });\n        } else if (!conditionCheckbox) {\n          errors.push({ filter: 'condition', error: 'Option not found' });\n        }\n      }\n\n      // Apply price range\n      if (priceMin !== undefined || priceMax !== undefined) {\n        const minInput = document.querySelector('input[placeholder*=\"Min\"]');\n        const maxInput = document.querySelector('input[placeholder*=\"Max\"]');\n\n        if (priceMin !== undefined && minInput) {\n          (await __h.set(minInput, \"value\", priceMin.toString(), \"=\"));\n          (await __h.dispatch(minInput, 0, new Event('input', { bubbles: true })));\n          applied.push({ filter: 'priceMin', value: priceMin });\n        }\n\n        if (priceMax !== undefined && maxInput) {\n          (await __h.set(maxInput, \"value\", priceMax.toString(), \"=\"));\n          (await __h.dispatch(maxInput, 0, new Event('input', { bubbles: true })));\n          applied.push({ filter: 'priceMax', value: priceMax });\n        }\n\n        // Click submit button for price range\n        const priceSubmit = document.querySelector('button[aria-label*=\"Submit price range\"]') ||\n                           minInput?.closest('form')?.querySelector('button[type=\"submit\"]');\n        if (priceSubmit) {\n          __h.timer(async () => (await __h.click(priceSubmit, 0)), 100);\n        }\n      }\n\n      // Apply buying format\n      if (buyingFormat) {\n        const checkboxes = Array.from(document.querySelectorAll('input[type=\"checkbox\"]'));\n        const formatCheckbox = checkboxes.find(cb => {\n          const label = cb.closest('li')?.textContent.trim() || '';\n          return label.toLowerCase().includes(buyingFormat.toLowerCase());\n        });\n\n        if (formatCheckbox && !formatCheckbox.checked) {\n          (await __h.click(formatCheckbox, 0));\n          applied.push({ filter: 'buyingFormat', value: buyingFormat });\n        }\n      }\n\n      // Apply free shipping filter\n      if (freeShipping) {\n        const checkboxes = Array.from(document.querySelectorAll('input[type=\"checkbox\"]'));\n        const shippingCheckbox = checkboxes.find(cb => {\n          const label = cb.closest('li')?.textContent.trim() || '';\n          return label.toLowerCase().includes('free') && label.toLowerCase().includes('shipping');\n        });\n\n        if (shippingCheckbox && !shippingCheckbox.checked) {\n          (await __h.click(shippingCheckbox, 0));\n          applied.push({ filter: 'freeShipping', value: true });\n        }\n      }\n\n      return {\n        success: true,\n        applied: applied,\n        errors: errors,\n        totalApplied: applied.length,\n        message: applied.length > 0 ? 'Filters applied successfully' : 'No filters applied'\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

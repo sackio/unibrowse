@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "scope": {
@@ -40,5 +40,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const scope = params.scope || 'openid smartWrite piiWrite piiRead smartRead deleteGrants';\n  const url = 'https://auth.ecobee.com/authorize?' + new URLSearchParams({\n    response_type: 'token',\n    response_mode: 'form_post',\n    client_id: '183eORFPlXyz9BbDZwqexHPBQoVjgadh',\n    redirect_uri: 'https://www.ecobee.com/home/authCallback',\n    audience: 'https://prod.ecobee.com/api/v1',\n    scope,\n    prompt: 'none',\n  });\n  (await __h.nav(url));\n\n  const timeout = params.timeout_ms ?? 8000;\n  const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n  const t0 = Date.now();\n  let lastUrl = null;\n  while (Date.now() - t0 < timeout) {\n    if (location.href !== lastUrl) lastUrl = location.href;\n    if (location.href.includes('/u/login/')) {\n      return { ok: false, reason: 'SSO cookie missing or expired; fresh login required', at: location.href };\n    }\n    if (location.href.includes('/home/authCallback')) {\n      // The callback page may have already navigated to consumerportal; try to grab the access_token from any visible hidden input first.\n      const at = document.querySelector('input[name=\"access_token\"]')?.value;\n      const exp = document.querySelector('input[name=\"expires_in\"]')?.value;\n      if (at) return { ok: true, access_token: at, expires_in: exp ? Number(exp) : null };\n    }\n    if (location.href.includes('/consumerportal')) {\n      // Already on the SPA \u2014 pull the _TOKEN cookie value (visible to JS on www.ecobee.com).\n      const m = document.cookie.match(/(?:^|;\\s*)_TOKEN=([^;]+)/);\n      if (m) return { ok: true, access_token: decodeURIComponent(m[1]), source: '_TOKEN cookie' };\n    }\n    await sleep(150);\n  }\n  return { ok: false, reason: 'timeout', at: location.href };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.1",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const sels = Array.isArray(params && params.selectors) ? params.selectors : [];\n  const color = (params && params.color) || '#ff0040';\n  const width = (params && params.width) || 3;\n  const label = !(params && params.label === false);\n  const TAG = 'unibrowse-visual-outline';\n\n  if (!sels.length) return { outlined: 0, selectors: [], clearWith: 'visual_outline_clear', note: 'no selectors given' };\n\n  let style = document.getElementById(TAG);\n  if (!style) { style = document.createElement('style'); style.id = TAG; (document.head || document.documentElement).appendChild(style); }\n  (await __h.set(style, \"textContent\", '[data-unibrowse-vo]{outline:' + width + 'px solid ' + color + ' !important;outline-offset:' + width + 'px !important;}' +\n    '[data-unibrowse-vo-badge]{position:absolute;z-index:2147483647;background:' + color + ';color:#fff;' +\n    'font:700 11px/1.4 system-ui,-apple-system,sans-serif;padding:1px 5px;border-radius:3px;pointer-events:none;}', \"=\"));\n\n  // \u26d4 RESOLVE EVERY SELECTOR BEFORE CREATING ANY BADGE, and skip our own badges.\n  // MEASURED 2026-10-11 on the first real run: badges are <div>s appended to the\n  // body, so a later selector in the SAME call (\"div\") matched the badges created\n  // for an earlier one and outlined them \u2014 6 phantom 16x17 boxes reported as page\n  // elements. The filter also stops a SECOND visual_outline call from annotating\n  // the first call's leftovers.\n  const resolved = [];\n  for (const sel of sels) {\n    try {\n      const els = Array.from(document.querySelectorAll(sel));\n      const keep = els.filter(el => !el.hasAttribute('data-unibrowse-vo-badge'));\n      resolved.push({ selector: sel, els: keep, skipped: els.length - keep.length });\n    } catch (e) {\n      resolved.push({ selector: sel, els: null, error: 'invalid selector: ' + e.message });\n    }\n  }\n\n  const out = [];\n  const pending = [];\n  let n = 0;\n  for (const r of resolved) {\n    if (r.els === null) { out.push({ selector: r.selector, count: 0, rects: [], error: r.error }); continue; }\n    const rects = [];\n    for (const el of r.els) {\n      n++;\n      el.setAttribute('data-unibrowse-vo', String(n));\n      const box = el.getBoundingClientRect();\n      rects.push({\n        n: n,\n        x: Math.round(box.left), y: Math.round(box.top),\n        w: Math.round(box.width), h: Math.round(box.height),\n        visible: !!(box.width && box.height),\n        inViewport: box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth\n      });\n      if (label) pending.push({ n: n, left: box.left + scrollX, top: box.top + scrollY });\n    }\n    const row = { selector: r.selector, count: r.els.length, rects: rects };\n    if (r.skipped) row.skippedOwnBadges = r.skipped;\n    out.push(row);\n  }\n\n  for (const p of pending) {\n    const b = document.createElement('div');\n    b.setAttribute('data-unibrowse-vo-badge', '1');\n    (await __h.set(b, \"textContent\", String(p.n), \"=\"));\n    b.style.left = Math.round(p.left) + 'px';\n    b.style.top = Math.round(p.top - 16) + 'px';\n    (document.body || document.documentElement).appendChild(b);\n  }\n\n  const res = { outlined: n, selectors: out, clearWith: 'visual_outline_clear' };\n  if (n === 0) res.note = 'nothing matched: the outline is a no-op and any screenshot will look unannotated rather than failing';\n  return res;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

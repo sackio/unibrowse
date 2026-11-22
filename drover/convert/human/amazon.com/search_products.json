@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "query": {
    "text": "{{query}}"
@@ -31,18 +31,26 @@
    "_line": 21
   }
  ],
- "flags": [
-  {
-   "line": 23,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (query) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 23,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (query) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const query = params.query;\n  \n  // Find the search input\n  const searchInput = document.querySelector('#twotabsearchtextbox');\n  if (!searchInput) {\n    return { success: false, error: 'Search input not found' };\n  }\n  \n  // Set the search query\n  (await __h.set(searchInput, \"value\", query, \"=\"));\n  (await __h.dispatch(searchInput, 0, new Event('input', { bubbles: true })));\n  \n  // Find and click the search button\n  const searchButton = document.querySelector('#nav-search-submit-button');\n  if (!searchButton) {\n    return { success: false, error: 'Search button not found' };\n  }\n  \n  (await __h.click(searchButton, 0));\n  \n  return { \n    success: true, \n    query: query,\n    message: 'Search submitted successfully'\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

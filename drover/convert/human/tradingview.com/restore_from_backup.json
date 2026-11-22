@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "backup_type": {
    "text": "{{backup_type}}"
@@ -61,36 +61,44 @@
    "_line": 36
   }
  ],
- "flags": [
-  {
-   "line": 8,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (menuBtn) menuBtn.click();"
-  },
-  {
-   "line": 21,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (typeSelect) typeSelect.click();"
-  },
-  {
-   "line": 34,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (restoreBtn) restoreBtn.click();"
-  },
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (restoreOption) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 8,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (menuBtn) menuBtn.click();"
+   },
+   {
+    "line": 21,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (typeSelect) typeSelect.click();"
+   },
+   {
+    "line": 34,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (restoreBtn) restoreBtn.click();"
+   },
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (restoreOption) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { backup_type, backup_data } = params;\n  return __h.promise(async (resolve) => {\n    // Find restore option\n    const menuBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.getAttribute('aria-label')?.toLowerCase().includes('menu') || el.textContent.toLowerCase().includes('\u22ee'));\n    \n    if (menuBtn) (await __h.click(menuBtn, 0));\n    \n    __h.timer(async () => {\n      const restoreOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('restore'));\n      \n      if (restoreOption) {\n        (await __h.click(restoreOption, 0));\n        \n        __h.timer(async () => {\n          // Select backup type\n          const typeSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n            .find(el => el.textContent.toLowerCase().includes(backup_type.toLowerCase()));\n          if (typeSelect) (await __h.click(typeSelect, 0));\n          \n          __h.timer(async () => {\n            // Enter backup data\n            const input = document.querySelector('textarea') || Array.from(document.querySelectorAll('input')).find(el => el.placeholder?.includes('backup'));\n            if (input) {\n              (await __h.set(input, \"value\", backup_data, \"=\"));\n              (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n            }\n            \n            __h.timer(async () => {\n              const restoreBtn = Array.from(document.querySelectorAll('button'))\n                .find(el => el.textContent.toLowerCase().includes('restore'));\n              if (restoreBtn) (await __h.click(restoreBtn, 0));\n              \n              setTimeout(() => {\n                resolve({ success: true, backup_type, restored: true });\n              }, 300);\n            }, 300);\n          }, 300);\n        }, 300);\n      }\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

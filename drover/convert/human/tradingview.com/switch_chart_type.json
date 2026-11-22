@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "chart_type": {
@@ -38,5 +38,13 @@
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { chart_type } = params;\n  return __h.promise(async (resolve) => {\n    const typeSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"]')).find(el => el.getAttribute('aria-label')?.toLowerCase().includes('type') || el.textContent.toLowerCase().includes('chart'));\n    if (!typeSelect) return resolve({ success: false, error: 'Chart type selector not found' });\n    (await __h.set(typeSelect, \"value\", chart_type, \"=\"));\n    (await __h.dispatch(typeSelect, 0, new Event('change', { bubbles: true })));\n    setTimeout(() => resolve({ success: true, chart_type: chart_type, switched: true }), 500);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

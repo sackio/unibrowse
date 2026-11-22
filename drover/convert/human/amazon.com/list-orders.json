@@ -6,7 +6,7 @@
   "version": "1.0.3",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "page": {
@@ -28,22 +28,9 @@
  "steps": [],
  "flags": [
   {
-   "line": 35,
+   "line": 1,
    "kind": "write-network",
-   "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const resp = await fetch('/ab/your-orders/orderHistory', {"
-  },
-  {
-   "line": 57,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (ordersById, id) -- read them with sense/eval in the live run",
-   "code": "return ordersById.get(id);"
-  },
-  {
-   "line": 131,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (totalOrders, orders, isSearchMode) -- read them with sense/eval in the live run",
-   "code": "return { totalOrders, page, count: orders.length, mode: isSearchMode ? 'search' : 'card', orders };"
+   "note": "an API write (fetch POST) is refused in human mode"
   }
  ],
  "stats": {
@@ -51,5 +38,32 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 35,
+    "kind": "write-network",
+    "note": "fetch POST -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const resp = await fetch('/ab/your-orders/orderHistory', {"
+   },
+   {
+    "line": 57,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (ordersById, id) -- read them with sense/eval in the live run",
+    "code": "return ordersById.get(id);"
+   },
+   {
+    "line": 131,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (totalOrders, orders, isSearchMode) -- read them with sense/eval in the live run",
+    "code": "return { totalOrders, page, count: orders.length, mode: isSearchMode ? 'search' : 'card', orders };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params = {}) => {\n  const { page = 1, search = '', time_filter = 'yoPast3months', legal_entity = 'A2G7BQAZUELK1V', raw = false } = params;\n\n  let csrf = document.querySelector('meta[name=\"anti-csrftoken-a2z\"]')?.getAttribute('content');\n  if (!csrf) {\n    const r = await __h.fetch('/gp/your-account/order-history?ref_=ya_d_c_yo', { credentials: 'include' });\n    const t = await r.text();\n    csrf = (t.match(/<meta\\s+[^>]*name=\"anti-csrftoken-a2z\"[^>]*content=\"([^\"]+)\"/) || [])[1]\n        || (t.match(/<meta\\s+[^>]*content=\"([^\"]+)\"\\s+name=\"anti-csrftoken-a2z\"/) || [])[1]\n        || null;\n    if (!csrf) throw new Error('Could not extract anti-csrftoken-a2z; the order-history page layout may have changed.');\n  }\n\n  const reqString = JSON.stringify({\n    marketplaceId: 'marketplaceId',\n    sessionId: 'sessionId',\n    businessId: 'businessId',\n    pageNumber: page,\n    searchKeyword: search,\n    legalEntities: [legal_entity],\n    timeFilterOptions: ['yoLast30Days','yoPast3months','2026','2025','2024','2023','2022','2021','2020','2019','2018','2017','2016','2015','2014','2013','2012','2011','2010','2009','2008','2007'],\n    filters: {\n      time: { displayText: time_filter, id: time_filter },\n      sortBy: { displayText: 'Order Date', id: 'yoOrderDate' },\n      orderCondition: { displayText: 'All Orders', id: 'yoAllOrders' },\n      users: { displayText: 'Ordered by all', id: 'yoOrderedByAll' },\n      paymentType: { displayText: 'All payments', id: 'yoAllPayments' },\n      legalEntities: { id: 'yoAllOrders-' + legal_entity, displayText: 'yoAllOrders-' + legal_entity },\n    },\n    isDefaultFilterSelected: false,\n    originalRequestId: 'UNIBROWSE' + Math.random().toString(36).slice(2, 12).toUpperCase(),\n  });\n  const body = 'orderHistoryRequestString=' + encodeURIComponent(reqString) + '&refMarker=ab_ppx_yo_dt_b_unibrowse';\n\n  const resp = await __h.fetch('/ab/your-orders/orderHistory', {\n    method: 'POST',\n    credentials: 'include',\n    headers: {\n      'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',\n      'Accept': 'text/html, */*; q=0.01',\n      'X-Requested-With': 'XMLHttpRequest',\n      'anti-csrftoken-a2z': csrf,\n    },\n    body,\n  });\n  if (!resp.ok) throw new Error('HTTP ' + resp.status);\n  const html = await resp.text();\n  if (raw) return { html };\n\n  const doc = new DOMParser().parseFromString(html, 'text/html');\n  const totalOrders = parseInt(doc.querySelector('[data-totalOrders]')?.getAttribute('data-totalOrders') || '0', 10);\n  const isSearchMode = !!doc.querySelector('div#searchItemBox');\n\n  const ordersById = new Map();\n  const ensureOrder = (id) => {\n    if (!ordersById.has(id)) ordersById.set(id, { id, placed: null, total: null, shipTo: null, isWholeFoods: false, detailsLink: null, invoiceLink: null, trackLink: null, items: [] });\n    return ordersById.get(id);\n  };\n  const absUrl = (h) => h ? (h.startsWith('http') ? h : 'https://www.amazon.com' + h) : null;\n\n  if (isSearchMode) {\n    // Search results: one row per item, with order# / placed date / details link repeated.\n    // The TITLE link sits in the bottom `.a-row.a-spacing-top-medium`, separate from\n    // the \"View order details\" link nested inside the order-id row.\n    for (const box of doc.querySelectorAll('div#searchItemBox')) {\n      const text = box.textContent.replace(/\\s+/g, ' ').trim();\n      const id = (text.match(/Order #\\s*([0-9-]+)/) || [])[1];\n      if (!id) continue;\n      const order = ensureOrder(id);\n      order.placed = order.placed || (text.match(/Order placed\\s+([A-Z][a-z]+\\s+\\d+,\\s+\\d{4})/) || [])[1] || null;\n      const detailsAnchor = box.querySelector('a[href*=\"order-details\"]');\n      if (detailsAnchor && !order.detailsLink) {\n        order.detailsLink = absUrl(detailsAnchor.getAttribute('href'));\n        if (order.detailsLink && /\\/uff\\//.test(order.detailsLink)) order.isWholeFoods = true;\n      }\n\n      // Pick the title link: an <a> with a /dp/ href whose text isn't \"View order details\".\n      let title = null;\n      let asin = null;\n      let productUrl = null;\n      for (const a of box.querySelectorAll('a[href*=\"/dp/\"]')) {\n        const txt = (a.textContent || '').replace(/\\s+/g, ' ').trim();\n        if (!txt || /view order details/i.test(txt)) continue;\n        const hrefAsin = (a.getAttribute('href') || '').match(/\\/dp\\/([A-Z0-9]{10})/)?.[1];\n        if (!hrefAsin) continue;\n        title = txt;\n        asin = hrefAsin;\n        productUrl = 'https://www.amazon.com/dp/' + asin;\n        break;\n      }\n      const imageUrl = box.querySelector('img.itemImageSource')?.getAttribute('src') || null;\n      // Skip blank placeholder items (no asin AND no title AND only the transparent-pixel image).\n      if (!asin && !title && (!imageUrl || /transparent-pixel/.test(imageUrl))) continue;\n      if (asin && order.items.some(it => it.asin === asin)) continue;\n      order.items.push({ asin, title, imageUrl, productUrl });\n    }\n  } else {\n    // Card mode (no search): full order cards with totals.\n    for (const card of doc.querySelectorAll('div#orderCard')) {\n      const text = card.textContent.replace(/\\s+/g, ' ').trim();\n      const id = (text.match(/Order #\\s*([0-9-]+)/) || [])[1];\n      if (!id) continue;\n      const order = ensureOrder(id);\n      order.placed = (text.match(/Order placed\\s+([A-Z][a-z]+\\s+\\d+,\\s+\\d{4})/) || [])[1] || null;\n      const totalMatch = text.match(/Total\\s*\\$([0-9,]+\\.\\d{2})/) || text.match(/Total\\s*\\$([0-9,.]+)/);\n      order.total = totalMatch ? parseFloat(totalMatch[1].replace(/,/g, '')) : null;\n      order.shipTo = (text.match(/Ship to\\s+([^]+?)(?:\\s+(?:Placed by|Order #))/) || [])[1]?.trim()?.slice(0, 80) || null;\n      const detailsAnchor = card.querySelector('a[href*=\"order-details\"]');\n      order.detailsLink = absUrl(detailsAnchor?.getAttribute('href'));\n      order.isWholeFoods = !!card.querySelector('a[href*=\"/uff/\"]') || /Whole Foods/i.test(text);\n      order.invoiceLink = absUrl(card.querySelector('a[href*=\"summary/print.html\"]')?.getAttribute('href'));\n      order.trackLink = absUrl(card.querySelector('a[href*=\"ship-track\"]')?.getAttribute('href'));\n\n      const seen = new Set();\n      for (const itemEl of card.querySelectorAll('div#itemDetail, div.itemDetails')) {\n        const titleA = itemEl.querySelector('a.a-link-normal:not(.itemImage)') || itemEl.querySelector('a[href*=\"/dp/\"]:not(.itemImage)');\n        const imgA = itemEl.querySelector('a.itemImage') || itemEl.querySelector('a[href*=\"/dp/\"]');\n        const href = titleA?.getAttribute('href') || imgA?.getAttribute('href') || '';\n        const asin = (href.match(/\\/dp\\/([A-Z0-9]{10})/) || [])[1] || null;\n        if (asin && seen.has(asin)) continue;\n        if (asin) seen.add(asin);\n        const title = (titleA?.textContent || '').replace(/\\s+/g, ' ').trim();\n        const imageUrl = itemEl.querySelector('img.itemImageSource, img')?.getAttribute('src') || null;\n        if (!asin && !title) continue;\n        order.items.push({ asin, title, imageUrl, productUrl: asin ? 'https://www.amazon.com/dp/' + asin : null });\n      }\n    }\n  }\n\n  const orders = [...ordersById.values()];\n  return { totalOrders, page, count: orders.length, mode: isSearchMode ? 'search' : 'card', orders };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

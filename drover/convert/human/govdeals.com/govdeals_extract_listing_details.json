@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "extractSpecs": {
    "text": "{{extractSpecs}}"
@@ -20,23 +20,31 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 325,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 325,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const { extractSpecs = true, extractImages = true, extractBidHistory = false } = params;\n\n      const result = {\n        success: false,\n        listing: {},\n        error: null\n      };\n\n      try {\n        const listing = {\n          id: null,\n          title: null,\n          description: null,\n          specifications: {},\n          pricing: {},\n          timing: {},\n          seller: {},\n          images: [],\n          bidHistory: []\n        };\n\n        // Extract item ID from URL\n        const urlMatch = window.location.href.match(/\\/(?:listing|auction|item)\\/([\\d]+)/);\n        if (urlMatch) {\n          listing.id = urlMatch[1];\n        }\n\n        // Extract title\n        const titleSelectors = [\n          'h1.item-title',\n          'h1.auction-title',\n          'h1',\n          '.page-title h1',\n          '[class*=\"item-title\"]'\n        ];\n\n        for (const selector of titleSelectors) {\n          const titleEl = document.querySelector(selector);\n          if (titleEl) {\n            listing.title = titleEl.textContent.trim();\n            break;\n          }\n        }\n\n        // Extract description\n        const descSelectors = [\n          '.item-description',\n          '#description',\n          '.asset-details',\n          '.description',\n          '[class*=\"description\"]'\n        ];\n\n        for (const selector of descSelectors) {\n          const descEl = document.querySelector(selector);\n          if (descEl) {\n            listing.description = descEl.innerHTML.trim();\n            break;\n          }\n        }\n\n        // Extract specifications\n        if (extractSpecs) {\n          const specSelectors = [\n            '.specifications',\n            '.item-specs',\n            'table.details',\n            'table.specifications',\n            '.spec-table'\n          ];\n\n          let specTable = null;\n          for (const selector of specSelectors) {\n            specTable = document.querySelector(selector);\n            if (specTable) break;\n          }\n\n          if (specTable) {\n            const rows = specTable.querySelectorAll('tr');\n            for (const row of rows) {\n              const cells = row.querySelectorAll('td, th');\n              if (cells.length >= 2) {\n                const key = cells[0].textContent.trim();\n                const value = cells[1].textContent.trim();\n                if (key && value) {\n                  listing.specifications[key] = value;\n                }\n              }\n            }\n          }\n\n          // Look for spec list items\n          const specListSelectors = [\n            '.specs li',\n            '.specifications li',\n            'ul.specs li'\n          ];\n\n          for (const selector of specListSelectors) {\n            const items = document.querySelectorAll(selector);\n            if (items.length > 0) {\n              items.forEach((item, idx) => {\n                const text = item.textContent.trim();\n                const match = text.match(/^([^:]+):\\s*(.+)$/);\n                if (match) {\n                  listing.specifications[match[1].trim()] = match[2].trim();\n                } else {\n                  listing.specifications[`spec_${idx + 1}`] = text;\n                }\n              });\n              break;\n            }\n          }\n        }\n\n        // Extract pricing information\n        const currentBidSelectors = [\n          '.current-bid',\n          '.bid-amount',\n          '[class*=\"current-bid\"]'\n        ];\n\n        for (const selector of currentBidSelectors) {\n          const bidEl = document.querySelector(selector);\n          if (bidEl) {\n            const bidText = bidEl.textContent.trim();\n            const bidMatch = bidText.match(/\\$?([\\d,]+\\.?\\d*)/);\n            if (bidMatch) {\n              listing.pricing.currentBid = parseFloat(bidMatch[1].replace(/,/g, ''));\n              break;\n            }\n          }\n        }\n\n        // Extract minimum bid\n        const minBidSelectors = [\n          '.minimum-bid',\n          '.min-bid',\n          '[class*=\"minimum-bid\"]'\n        ];\n\n        for (const selector of minBidSelectors) {\n          const minEl = document.querySelector(selector);\n          if (minEl) {\n            const minText = minEl.textContent.trim();\n            const minMatch = minText.match(/\\$?([\\d,]+\\.?\\d*)/);\n            if (minMatch) {\n              listing.pricing.minimumBid = parseFloat(minMatch[1].replace(/,/g, ''));\n              break;\n            }\n          }\n        }\n\n        // Extract next minimum bid\n        const nextBidSelectors = [\n          '.next-bid',\n          '.next-minimum-bid',\n          '[class*=\"next-bid\"]'\n        ];\n\n        for (const selector of nextBidSelectors) {\n          const nextEl = document.querySelector(selector);\n          if (nextEl) {\n            const nextText = nextEl.textContent.trim();\n            const nextMatch = nextText.match(/\\$?([\\d,]+\\.?\\d*)/);\n            if (nextMatch) {\n              listing.pricing.nextMinimumBid = parseFloat(nextMatch[1].replace(/,/g, ''));\n              break;\n            }\n          }\n        }\n\n        // Extract reserve status\n        const pageText = document.body.textContent;\n        if (/reserve\\s+met/i.test(pageText)) {\n          listing.pricing.reserveMet = true;\n        } else if (/reserve\\s+not\\s+met/i.test(pageText)) {\n          listing.pricing.reserveMet = false;\n        }\n\n        // Extract timing information\n        const timeSelectors = [\n          '.time-remaining',\n          '.countdown',\n          '[data-end-date]'\n        ];\n\n        for (const selector of timeSelectors) {\n          const timeEl = document.querySelector(selector);\n          if (timeEl) {\n            listing.timing.timeRemaining = timeEl.textContent.trim();\n\n            const endDate = timeEl.getAttribute('data-end-date') ||\n                           timeEl.getAttribute('data-end-time');\n            if (endDate) {\n              listing.timing.endDate = endDate;\n            }\n            break;\n          }\n        }\n\n        // Extract start date\n        const startDateSelectors = [\n          '.start-date',\n          '[data-start-date]'\n        ];\n\n        for (const selector of startDateSelectors) {\n          const startEl = document.querySelector(selector);\n          if (startEl) {\n            listing.timing.startDate = startEl.textContent.trim();\n            break;\n          }\n        }\n\n        // Determine auction status\n        if (listing.timing.timeRemaining) {\n          if (/ended|closed/i.test(listing.timing.timeRemaining)) {\n            listing.timing.auctionStatus = 'closed';\n          } else {\n            listing.timing.auctionStatus = 'active';\n          }\n        }\n\n        // Extract seller information\n        const sellerSelectors = [\n          '.seller-name',\n          '.seller-info .name',\n          '[class*=\"seller-name\"]'\n        ];\n\n        for (const selector of sellerSelectors) {\n          const sellerEl = document.querySelector(selector);\n          if (sellerEl) {\n            listing.seller.name = sellerEl.textContent.trim();\n            break;\n          }\n        }\n\n        const locationSelectors = [\n          '.seller-location',\n          '.location',\n          '[class*=\"seller-location\"]'\n        ];\n\n        for (const selector of locationSelectors) {\n          const locEl = document.querySelector(selector);\n          if (locEl) {\n            listing.seller.location = locEl.textContent.trim();\n            break;\n          }\n        }\n\n        // Extract images\n        if (extractImages) {\n          const imageSelectors = [\n            '.gallery img',\n            '.image-gallery img',\n            '.item-images img',\n            '[class*=\"gallery\"] img',\n            '[class*=\"images\"] img'\n          ];\n\n          let images = [];\n          for (const selector of imageSelectors) {\n            images = Array.from(document.querySelectorAll(selector));\n            if (images.length > 0) break;\n          }\n\n          for (const img of images) {\n            if (img.src && !img.src.includes('placeholder')) {\n              listing.images.push({\n                url: img.src,\n                thumbnail: img.src,\n                fullSize: img.getAttribute('data-full-src') || img.src\n              });\n            }\n          }\n        }\n\n        // Extract bid history\n        if (extractBidHistory) {\n          const bidHistorySelectors = [\n            '.bid-history',\n            '.bidding-activity',\n            'table.bids',\n            '[class*=\"bid-history\"]'\n          ];\n\n          let bidTable = null;\n          for (const selector of bidHistorySelectors) {\n            bidTable = document.querySelector(selector);\n            if (bidTable) break;\n          }\n\n          if (bidTable) {\n            const rows = bidTable.querySelectorAll('tr');\n            for (let i = 1; i < rows.length; i++) { // Skip header\n              const cells = rows[i].querySelectorAll('td');\n              if (cells.length >= 2) {\n                const bidder = cells[0].textContent.trim();\n                const amountText = cells[1].textContent.trim();\n                const amountMatch = amountText.match(/\\$?([\\d,]+\\.?\\d*)/);\n\n                const bid = {\n                  bidder: bidder,\n                  amount: amountMatch ? parseFloat(amountMatch[1].replace(/,/g, '')) : null,\n                  timestamp: cells.length >= 3 ? cells[2].textContent.trim() : null\n                };\n\n                listing.bidHistory.push(bid);\n              }\n            }\n          }\n        }\n\n        result.listing = listing;\n        result.success = true;\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

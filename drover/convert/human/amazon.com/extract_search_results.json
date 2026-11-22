@@ -6,7 +6,7 @@
   "version": "1.0.4",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {},
  "steps": [
@@ -22,5 +22,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  var limit = (params && params.limit) ? params.limit : 20;\n  var calcUnit = !!(params && params.calculateUnitPrice);\n  var sortUnit = !!(params && params.sortByUnitPrice);\n\n  var items = document.querySelectorAll('[data-component-type=\"s-search-result\"]');\n  var results = [];\n\n  for (var i = 0; i < Math.min(items.length, limit); i++) {\n    var el = items[i];\n    var asin = el.getAttribute('data-asin');\n    if (!asin) continue;\n\n    var titleEl = el.querySelector('h2 span');\n    var title = titleEl ? titleEl.textContent.trim() : '';\n\n    var priceEls = el.querySelectorAll('.a-price .a-offscreen');\n    var priceStr = '';\n    for (var j = 0; j < priceEls.length; j++) {\n      var txt = priceEls[j].textContent.trim();\n      if (/^\\$[\\d,]+\\.?\\d*$/.test(txt)) { priceStr = txt; break; }\n    }\n    var price = priceStr ? parseFloat(priceStr.replace(/[$,]/g, '')) : 0;\n\n    var ratingEl = el.querySelector('.a-icon-alt');\n    var rating = 0;\n    if (ratingEl) {\n      var rMatch = ratingEl.textContent.match(/([\\d.]+)\\s+out of/);\n      if (rMatch) rating = parseFloat(rMatch[1]);\n    }\n\n    var reviewEl = el.querySelector('.a-size-base.s-underline-text');\n    var reviewCount = 0;\n    if (reviewEl) {\n      var rNum = reviewEl.textContent.replace(/[^0-9]/g, '');\n      reviewCount = rNum ? parseInt(rNum) : 0;\n    }\n\n    var isPrime = el.textContent.indexOf('FREE delivery') !== -1;\n\n    var linkEl = el.querySelector('h2 a');\n    var href = linkEl ? linkEl.getAttribute('href') : '/dp/' + asin;\n    var link = 'https://www.amazon.com' + href.split('?')[0];\n\n    var row = {asin: asin, title: title, price: price, priceStr: priceStr, rating: rating, reviewCount: reviewCount, isPrime: isPrime, link: link};\n\n    if (calcUnit) {\n      var packMatch = title.match(/(\\d+)\\s*(?:pack|pcs|pieces?|count|sets?|pairs?|units?)/i) ||\n                      title.match(/(\\d+)\\s*(?:pk|ct)\\b/i);\n      var packSize = packMatch ? parseInt(packMatch[1]) : 1;\n      row.packSize = packSize;\n      row.pricePerUnit = packSize > 0 ? Math.round((price / packSize) * 100) / 100 : price;\n    }\n\n    results.push(row);\n  }\n\n  if (sortUnit && calcUnit) {\n    results.sort(function(a, b) { return (a.pricePerUnit || 0) - (b.pricePerUnit || 0); });\n  }\n\n  return results;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

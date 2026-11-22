@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "watchlist_name": {
    "text": "{{watchlist_name}}"
@@ -77,30 +77,38 @@
    "_line": 20
   }
  ],
- "flags": [
-  {
-   "line": 14,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterTypeSelect) { filterTypeSelect.value = filter_type; filterTypeSelect.dispatchEvent(new Event('change', { bubbles: true })); }"
-  },
-  {
-   "line": 17,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (filterInput) { filterInput.value = filter_value; filterInput.dispatchEvent(new Event('input', { bubbles: true })); }"
-  },
-  {
-   "line": 19,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (applyBtn) applyBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 14,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterTypeSelect) { filterTypeSelect.value = filter_type; filterTypeSelect.dispatchEvent(new Event('change', { bubbles: true })); }"
+   },
+   {
+    "line": 17,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (filterInput) { filterInput.value = filter_value; filterInput.dispatchEvent(new Event('input', { bubbles: true })); }"
+   },
+   {
+    "line": 19,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (applyBtn) applyBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { watchlist_name, filter_type, filter_value } = params;\n  return __h.promise(async (resolve) => {\n    const watchlistItems = Array.from(document.querySelectorAll('[class*=\"watchlist\"], [data-testid*=\"watchlist\"]'));\n    const watchlistItem = watchlistItems.find(el => el.textContent.includes(watchlist_name));\n    if (!watchlistItem) return resolve({ success: false, error: 'Watchlist not found' });\n    (await __h.click(watchlistItem, 0));\n    __h.timer(async () => {\n      const filterBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('filter'));\n      if (!filterBtn) return resolve({ success: false, error: 'Filter button not found' });\n      (await __h.click(filterBtn, 0));\n      __h.timer(async () => {\n        const filterTypeSelect = Array.from(document.querySelectorAll('select, [role=\"combobox\"], [class*=\"select\"]'))[0];\n        if (filterTypeSelect) { (await __h.set(filterTypeSelect, \"value\", filter_type, \"=\")); (await __h.dispatch(filterTypeSelect, 0, new Event('change', { bubbles: true }))); }\n        __h.timer(async () => {\n          const filterInput = document.querySelector('input[type=\"text\"], [class*=\"input\"]');\n          if (filterInput) { (await __h.set(filterInput, \"value\", filter_value, \"=\")); (await __h.dispatch(filterInput, 0, new Event('input', { bubbles: true }))); }\n          const applyBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('apply'));\n          if (applyBtn) (await __h.click(applyBtn, 0));\n          setTimeout(() => resolve({ success: true, watchlist: watchlist_name, filter_type: filter_type, filter_value: filter_value }), 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "settleMs": {
    "text": "{{settleMs}}"
@@ -29,30 +29,38 @@
    "_line": 52
   }
  ],
- "flags": [
-  {
-   "line": 51,
-   "kind": "write-dom",
-   "note": "script sets .scrollTop on an element -- no human equivalent",
-   "code": "sc.scrollTop = Math.min(1500, sc.scrollHeight);   // TRAP 2: jog down first"
-  },
-  {
-   "line": 53,
-   "kind": "write-dom",
-   "note": "script sets .scrollTop on an element -- no human equivalent",
-   "code": "sc.scrollTop = 0;"
-  },
-  {
-   "line": 169,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (converged, stableRounds, maxRounds, turns) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 2
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 51,
+    "kind": "write-dom",
+    "note": "script sets .scrollTop on an element -- no human equivalent",
+    "code": "sc.scrollTop = Math.min(1500, sc.scrollHeight);   // TRAP 2: jog down first"
+   },
+   {
+    "line": 53,
+    "kind": "write-dom",
+    "note": "script sets .scrollTop on an element -- no human equivalent",
+    "code": "sc.scrollTop = 0;"
+   },
+   {
+    "line": 169,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (converged, stableRounds, maxRounds, turns) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const p = params || {};\n  const settleMs = p.settleMs || 700;\n  const stableRounds = p.stableRounds || 4;\n  const maxRounds = p.maxRounds || 40;\n  const download = p.download !== undefined ? p.download : true;\n  const filename = p.filename || 'gemini-full-transcript.html';\n\n  // \u2500\u2500 gate 1: visibility \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  if (document.hidden) {\n    return {ok: false, complete: false, turns: document.querySelectorAll('user-query').length,\n      reason: 'TAB IS HIDDEN \u2014 Chrome has frozen the lazy loader, so any count read now is ' +\n              'truncated, not converged. browser_switch_tab to this tab, then re-run. ' +\n              'Refusing to return a partial transcript.'};\n  }\n\n  const sc = document.querySelector('infinite-scroller.chat-history');\n  if (!sc) return {ok: false, complete: false,\n    reason: 'infinite-scroller.chat-history not found \u2014 not a Gemini conversation, or the DOM changed'};\n\n  const sleep = ms => new Promise(r => setTimeout(r, ms));\n  const count = () => document.querySelectorAll('user-query').length;\n\n  // \u2500\u2500 load the whole history \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  const trace = [];\n  let stable = 0, last = count();\n  for (let i = 1; i <= maxRounds && stable < stableRounds; i++) {\n    (await __h.set(sc, \"scrollTop\", Math.min(1500, sc.scrollHeight), \"=\"));   // TRAP 2: jog down first\n    await sleep(100);\n    (await __h.set(sc, \"scrollTop\", 0, \"=\"));\n    await sleep(settleMs);\n    const n = count();\n    if (i <= 3 || n !== last || stable === stableRounds - 1) trace.push({r: i, n, sh: sc.scrollHeight});\n    if (n === last) stable++; else { stable = 0; last = n; }\n    if (document.hidden) return {ok: false, complete: false, turns: n,\n      reason: 'tab went hidden mid-load \u2014 loader frozen, result would be truncated'};\n  }\n  const converged = stable >= stableRounds;\n\n  // \u2500\u2500 serialise \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const KEEP = new Set(['P','H1','H2','H3','H4','H5','H6','UL','OL','LI','PRE','CODE','BLOCKQUOTE','STRONG','EM','B','I','A','TABLE','THEAD','TBODY','TR','TH','TD','BR','HR','SPAN','DIV']);\n  function clean(node) {\n    if (node.nodeType === 3) return esc(node.nodeValue);\n    if (node.nodeType !== 1) return '';\n    const tag = node.tagName;\n    if (/^(BUTTON|MAT-ICON|MAT-TOOLTIP-COMPONENT|SCRIPT|STYLE|SVG)$/.test(tag)) return '';\n    if (tag === 'CODE-BLOCK' || (node.classList && node.classList.contains('code-block'))) {\n      const codeEl = node.querySelector('code');\n      const langEl = node.querySelector('.code-block-decoration span');\n      return '<pre data-lang=\"' + esc(langEl ? langEl.textContent.trim() : '') + '\"><code>' +\n             esc(codeEl ? codeEl.textContent : node.textContent) + '</code></pre>';\n    }\n    const inner = [...node.childNodes].map(clean).join('');\n    if (!KEEP.has(tag)) return inner;\n    if (tag === 'SPAN' || tag === 'DIV') return inner;\n    if (tag === 'A') {\n      const href = node.getAttribute('href') || '';\n      return /^https?:/.test(href) ? '<a href=\"' + esc(href) + '\" rel=\"noreferrer\">' + inner + '</a>' : inner;\n    }\n    if (tag === 'BR' || tag === 'HR') return '<' + tag.toLowerCase() + '>';\n    return '<' + tag.toLowerCase() + '>' + inner + '</' + tag.toLowerCase() + '>';\n  }\n\n  // walk in DOM order so a missing member on either side cannot shift the pairing\n  const turns = [];\n  let cur = null;\n  for (const n of document.querySelectorAll('user-query, model-response')) {\n    if (n.tagName === 'USER-QUERY') {\n      if (cur) turns.push(cur);\n      const qt = (n.querySelector('.query-text') || n).textContent.replace(/^\\s*You said\\s*/, '').trim();\n      // \u26a0\ufe0f attachment filenames: this selector was wrong three times. .file-name,\n      // [data-test-id=\"file-name\"] and .attachment-name all return empty, which is\n      // indistinguishable from \"no attachment\". Verified selector:\n      const files = [...n.querySelectorAll('user-query-file-carousel .filename-label')]\n        .map(e => e.textContent.trim()).filter(Boolean);\n      cur = {q: qt, files, r: ''};\n    } else {\n      const panel = n.querySelector('.markdown-main-panel');\n      const html = panel ? [...panel.childNodes].map(clean).join('') : '';\n      if (cur) cur.r += html; else turns.push({q: '', files: [], r: html});\n    }\n  }\n  if (cur) turns.push(cur);\n\n  const title = (document.title || 'Gemini conversation')\n    .replace(/\\s*[-\u2013\u2014]\\s*Google Gemini\\s*$/, '').replace(/\\s*[-\u2013\u2014]\\s*Gemini\\s*$/, '').trim();\n  const stamp = new Date().toLocaleString('en-US', {timeZone: 'America/New_York'});\n  const GAP = '<p style=\"margin:.2em 0;padding:10px 12px;border-left:3px solid #d0a215;background:rgba(208,162,21,.09);border-radius:5px;font-size:14px\"><strong>No response recorded.</strong> This turn is empty in Gemini itself \u2014 the response never completed and no content exists in the conversation to capture.</p>';\n\n  const css = ':root{color-scheme:light dark}*{box-sizing:border-box}'\n  + 'body{margin:0;font:16px/1.65 -apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;background:#f6f7f9;color:#14171a}'\n  + 'header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #dfe3e8;padding:14px 20px}'\n  + 'header h1{margin:0 0 3px;font-size:17px;font-weight:650;letter-spacing:-.01em}header .meta{font-size:12.5px;color:#5b6570}'\n  + 'main{max-width:860px;margin:0 auto;padding:20px 16px 80px}'\n  + 'section.turn{margin:0 0 26px;background:#fff;border:1px solid #e3e7ec;border-radius:12px;overflow:hidden}'\n  + '.n{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8a939d;letter-spacing:.09em;text-transform:uppercase}'\n  + '.q{padding:15px 18px;background:#eef4ff;border-bottom:1px solid #dde6f6}.q .body{white-space:pre-wrap;margin-top:7px;font-size:15px}'\n  + '.files{margin-top:9px;font-size:12.5px;color:#4d5a68}.files code{background:#dbe6fb;padding:1.5px 6px;border-radius:4px;font-size:12px}'\n  + '.a{padding:15px 18px}.a h1,.a h2,.a h3,.a h4{line-height:1.3;margin:1.25em 0 .5em;font-weight:640}'\n  + '.a h1{font-size:20px}.a h2{font-size:18px}.a h3{font-size:16px}.a h4{font-size:15px}.a p{margin:.7em 0}'\n  + '.a ul,.a ol{margin:.7em 0;padding-left:1.5em}.a li{margin:.3em 0}'\n  + '.a blockquote{margin:.8em 0;padding:.1em 1em;border-left:3px solid #c9d2dc;color:#4d5a68}'\n  + '.a pre{background:#0f1720;color:#e6edf3;padding:13px 15px;border-radius:8px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;margin:.85em 0}'\n  + '.a pre code{background:none;padding:0;color:inherit}'\n  + '.a code{background:#eef1f4;padding:1.5px 5px;border-radius:4px;font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}'\n  + '.a table{border-collapse:collapse;margin:.9em 0;display:block;overflow-x:auto;max-width:100%}'\n  + '.a th,.a td{border:1px solid #dfe3e8;padding:7px 11px;text-align:left;font-size:14px}.a th{background:#f2f5f8;font-weight:620}'\n  + '.a a{color:#1558d6}'\n  + '@media(prefers-color-scheme:dark){body{background:#0f1216;color:#e4e8ed}header{background:#161a20;border-color:#262c34}'\n  + 'header .meta{color:#98a2ad}section.turn{background:#161a20;border-color:#262c34}.q{background:#1a222f;border-color:#26303f}'\n  + '.files{color:#98a2ad}.files code{background:#26303f}.a code{background:#232830}'\n  + '.a th,.a td{border-color:#2b323b}.a th{background:#1c2128}.a blockquote{border-color:#3a434e;color:#98a2ad}.a a{color:#7aa7ff}}'\n  + '@media(max-width:600px){main{padding:12px 10px 60px}.q,.a{padding:13px 14px}}';\n\n  const body = turns.map((t, i) => {\n    const files = t.files.length\n      ? '<div class=\"files\">\ud83d\udcce ' + t.files.map(f => '<code>' + esc(f) + '</code>').join(' ') + '</div>' : '';\n    return '<section class=\"turn\"><div class=\"q\"><div class=\"n\">Prompt ' + (i + 1) + ' of ' + turns.length +\n      '</div><div class=\"body\">' + esc(t.q) + '</div>' + files + '</div>' +\n      '<div class=\"a\"><div class=\"n\">Gemini</div>' + (t.r.trim() ? t.r : GAP) + '</div></section>';\n  }).join('\\n');\n\n  const doc = '<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">'\n    + '<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">'\n    + '<title>' + esc(title) + ' \u2014 full transcript</title><style>' + css + '</style></head><body>'\n    + '<header><h1>' + esc(title) + '</h1><div class=\"meta\">' + turns.length\n    + ' exchanges \u00b7 complete transcript from the first prompt \u00b7 captured ' + esc(stamp) + ' EDT</div></header>'\n    + '<main>' + body + '</main></body></html>';\n\n  // \u2500\u2500 hand the bytes out WITHOUT routing them through the caller's context \u2500\u2500\n  // A page-initiated blob download lands in ~/Downloads on the browser's HOST.\n  // \u26d4 gemini.google.com CSP blocks fetch() to the LAN (192.168.1.168), so the\n  //    page cannot POST this anywhere itself \u2014 verified 2026-08-27.\n  let downloadedAs = null;\n  if (download && converged) {\n    const a = document.createElement('a');\n    a.href = URL.createObjectURL(new Blob([doc], {type: 'text/html'}));\n    a.download = filename;\n    document.body.appendChild(a);\n    (await __h.click(a, 0));\n    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);\n    downloadedAs = '~/Downloads/' + filename;\n  }\n\n  return {\n    ok: converged,\n    complete: converged,\n    reason: converged ? null\n      : 'turn count never held steady for ' + stableRounds + ' rounds within ' + maxRounds +\n        ' \u2014 history may still be loading; nothing was downloaded',\n    turns: turns.length,\n    docBytes: new Blob([doc]).size,\n    downloadedAs,\n    withAttachments: turns.filter(t => t.files.length).length,\n    emptyResponses: turns.filter(t => !t.r.trim()).length,\n    firstPrompt: turns.length ? turns[0].q.slice(0, 140) : null,\n    lastPrompt: turns.length ? turns[turns.length - 1].q.slice(0, 90) : null,\n    trace\n  };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

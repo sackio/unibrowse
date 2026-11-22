@@ -6,8 +6,8 @@
   "version": "1.0.3",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -31,60 +31,68 @@
    "_line": 16
   }
  ],
- "flags": [
-  {
-   "line": 12,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "const r1=await ctx.executeMacro(SNAP,{},T); const a=r1?.result??r1;"
-  },
-  {
-   "line": 7,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (L, rank, u, b) -- read them with sense/eval in the live run",
-   "code": "return L.filter(u=>rank(u)>0&&!/become|apply|affiliate|signup|login|#/.test(u)).sort((a,b)=>rank(b)-rank(a))[0];};"
-  },
-  {
-   "line": 17,
-   "kind": "nested-macro",
-   "note": "calls macro ? -- convert it separately and splice its steps here",
-   "code": "const r2=await ctx.executeMacro(SNAP,{},T); const b=r2?.result??r2;"
-  },
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if(nxt && nxt!==a?.u){ await ctx.navigate(nxt,T); await ctx.wait(4000+Math.random()*3000);"
-  },
-  {
-   "line": 8,
-   "kind": "loop",
-   "note": "loop body converted ONCE; repeat it per item in a live session",
-   "code": "for (const u of params.urls){"
-  },
-  {
-   "line": 23,
-   "kind": "write-network",
-   "note": "fetch PUT -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const r=await fetch(params.upload,{method:'PUT',body:JSON.stringify(out)});"
-  },
-  {
-   "line": 25,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out, j) -- read them with sense/eval in the live run",
-   "code": "return {n:out.length,errs:out.filter(o=>o.err).length,upload:j.slice(0,300)};"
-  },
-  {
-   "line": 27,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
-   "code": "return out;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 12,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "const r1=await ctx.executeMacro(SNAP,{},T); const a=r1?.result??r1;"
+   },
+   {
+    "line": 7,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (L, rank, u, b) -- read them with sense/eval in the live run",
+    "code": "return L.filter(u=>rank(u)>0&&!/become|apply|affiliate|signup|login|#/.test(u)).sort((a,b)=>rank(b)-rank(a))[0];};"
+   },
+   {
+    "line": 17,
+    "kind": "nested-macro",
+    "note": "calls macro ? -- convert it separately and splice its steps here",
+    "code": "const r2=await ctx.executeMacro(SNAP,{},T); const b=r2?.result??r2;"
+   },
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if(nxt && nxt!==a?.u){ await ctx.navigate(nxt,T); await ctx.wait(4000+Math.random()*3000);"
+   },
+   {
+    "line": 8,
+    "kind": "loop",
+    "note": "loop body converted ONCE; repeat it per item in a live session",
+    "code": "for (const u of params.urls){"
+   },
+   {
+    "line": 23,
+    "kind": "write-network",
+    "note": "fetch PUT -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const r=await fetch(params.upload,{method:'PUT',body:JSON.stringify(out)});"
+   },
+   {
+    "line": 25,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out, j) -- read them with sense/eval in the live run",
+    "code": "return {n:out.length,errs:out.filter(o=>o.err).length,upload:j.slice(0,300)};"
+   },
+   {
+    "line": 27,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (out) -- read them with sense/eval in the live run",
+    "code": "return out;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const SNAP='1e2c4e40-429b-4226-a9b8-7221f0768955';\n  const T={tabTarget:params.tab, extensionId:params.ext, agent:params.agent||'freelance'};\n  const out=[];\n  const pick=(links)=>{const L=(links||[]).map(s=>s.split(' -> ')[1]).filter(Boolean);\n    const rank=u=>/directory|find-?a-?partner|partner-?locator|experts?(\\/|$)|hire|certified-partners|solution-partners|agency-partners|partners\\/(agenc|service|solution)/i.test(u)?2:/partner/i.test(u)?1:0;\n    return L.filter(u=>rank(u)>0&&!/become|apply|affiliate|signup|login|#/.test(u)).sort((a,b)=>rank(b)-rank(a))[0];};\n  for (const u of params.urls){\n    const rec={start:u};\n    try{\n      await ctx.navigate(u,T); await ctx.wait(4000+Math.random()*3000);\n      const r1=await ctx.executeMacro(SNAP,{},T); const a=r1?.result??r1;\n      rec.page={u:a?.u,title:a?.title,blocked:a?.blocked,s:a?.s||[]};\n      rec.links=a?.links||[];\n      const nxt=params.follow?pick(a?.links):null;\n      if(nxt && nxt!==a?.u){ await ctx.navigate(nxt,T); await ctx.wait(4000+Math.random()*3000);\n        const r2=await ctx.executeMacro(SNAP,{},T); const b=r2?.result??r2;\n        rec.followed={u:b?.u,title:b?.title,blocked:b?.blocked,s:b?.s||[],links:b?.links||[]}; }\n    }catch(e){rec.err=String(e?.code)+': '+String(e?.message||e).slice(0,200)}\n    out.push(rec);\n  }\n  if(params.upload){\n    const r=await fetch(params.upload,{method:'PUT',body:JSON.stringify(out)});\n    const j=await r.text();\n    return {n:out.length,errs:out.filter(o=>o.err).length,upload:j.slice(0,300)};\n  }\n  return out;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

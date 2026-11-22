@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "storyUrl": {
    "text": "{{storyUrl}}"
@@ -26,24 +26,32 @@
    "_line": 7
   }
  ],
- "flags": [
-  {
-   "line": 5,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (storyUrl) {"
-  },
-  {
-   "line": 63,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (headline, summary, coverage, sources) -- read them with sense/eval in the live run",
-   "code": "return {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 5,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (storyUrl) {"
+   },
+   {
+    "line": 63,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (headline, summary, coverage, sources) -- read them with sense/eval in the live run",
+    "code": "return {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { storyUrl } = params;\n\n      // Navigate to URL if provided\n      if (storyUrl) {\n        (await __h.nav(storyUrl));\n        return { success: false, error: 'Navigation initiated, retry after page loads' };\n      }\n\n      // Extract headline\n      const headline = (\n        document.querySelector('h1')?.textContent ||\n        document.querySelector('[class*=\"headline\"]')?.textContent ||\n        ''\n      ).trim();\n\n      if (!headline) {\n        return { success: false, error: 'Not on a story page or headline not found' };\n      }\n\n      // Extract summary\n      const summary = (\n        document.querySelector('[class*=\"summary\"], [class*=\"description\"], p')?.textContent ||\n        ''\n      ).trim();\n\n      // Extract coverage percentages\n      const pageText = document.body.textContent;\n      const leftMatch = pageText.match(new RegExp('L(?:eft)?\\\\s*(\\\\d+)%'));\n      const centerMatch = pageText.match(new RegExp('C(?:enter)?\\\\s*(\\\\d+)%'));\n      const rightMatch = pageText.match(new RegExp('R(?:ight)?\\\\s*(\\\\d+)%'));\n\n      const coverage = {\n        left: leftMatch ? parseInt(leftMatch[1]) : 0,\n        center: centerMatch ? parseInt(centerMatch[1]) : 0,\n        right: rightMatch ? parseInt(rightMatch[1]) : 0\n      };\n\n      // Extract source count\n      const sourceMatch = pageText.match(new RegExp('(\\\\d+)\\\\s+sources?'));\n      const sourceCount = sourceMatch ? parseInt(sourceMatch[1]) : 0;\n\n      // Extract sources\n      const sourceElements = Array.from(document.querySelectorAll('a[href*=\"http\"]')).filter(el => {\n        const href = el.href;\n        return !href.includes('ground.news') && el.textContent.trim().length > 0;\n      });\n\n      const sources = sourceElements.slice(0, 20).map(el => ({\n        outlet: el.textContent.trim(),\n        url: el.href,\n        headline: el.getAttribute('title') || el.textContent.trim()\n      }));\n\n      // Extract topics\n      const topicElements = document.querySelectorAll('[class*=\"topic\"], [class*=\"tag\"], [class*=\"category\"]');\n      const topics = Array.from(topicElements).map(el => el.textContent.trim()).filter(t => t.length > 0);\n\n      // Extract dates\n      const timeElement = document.querySelector('time, [class*=\"date\"], [class*=\"published\"]');\n      const publishedDate = timeElement?.getAttribute('datetime') || timeElement?.textContent?.trim() || '';\n\n      return {\n        success: true,\n        story: {\n          headline: headline,\n          summary: summary,\n          coverage: coverage,\n          sources: sources,\n          sourceCount: sourceCount,\n          topics: topics.slice(0, 5),\n          publishedDate: publishedDate,\n          url: window.location.href\n        }\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

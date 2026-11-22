@@ -6,8 +6,8 @@
   "version": "1.0.4",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "zipCode": {
    "env": "P_ZIPCODE"
@@ -17,29 +17,37 @@
   }
  },
  "steps": [],
- "flags": [
-  {
-   "line": 45,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label, placeholder) -- read them with sense/eval in the live run",
-   "code": "return /zip.*code/i.test(label + ' ' + placeholder);"
-  },
-  {
-   "line": 128,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 45,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label, placeholder) -- read them with sense/eval in the live run",
+    "code": "return /zip.*code/i.test(label + ' ' + placeholder);"
+   },
+   {
+    "line": 128,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n      const { zipCode, distance = 50 } = params;\n\n      const result = {\n        success: false,\n        action: \"location_search_executed\",\n        searchParams: { zipCode, distance },\n        url: window.location.href,\n        resultsFound: false,\n        error: null\n      };\n\n      try {\n        // First, open the Location Search form if we're on the homepage\n        const locationSearchLink = document.getElementById('a_MegaMenu_LocationSearch') ||\n                                   document.querySelector('a[href*=\"location-search\"]');\n        if (locationSearchLink && window.location.pathname === '/') {\n          (await __h.click(locationSearchLink, 0));\n        }\n\n        // Multi-layer selector strategy for zip code input\n        const zipInputSelectors = [\n          '#locationZipcode',              // GovDeals location search (PRIMARY)\n          'input[name=\"zipCode\"]',\n          'input[name=\"zip\"]',\n          '#zipCode',\n          '#zip',\n          'input[placeholder*=\"Zip\" i]',\n          'input[placeholder*=\"ZIP\" i]',\n          'input[type=\"text\"][maxlength=\"5\"]'\n        ];\n\n        let zipInput = null;\n        for (const selector of zipInputSelectors) {\n          zipInput = document.querySelector(selector);\n          if (zipInput) break;\n        }\n\n        // Context-based fallback\n        if (!zipInput) {\n          const inputs = Array.from(document.querySelectorAll('input[type=\"text\"]'));\n          zipInput = inputs.find(input => {\n            const label = input.labels?.[0]?.textContent || '';\n            const placeholder = input.placeholder || '';\n            return /zip.*code/i.test(label + ' ' + placeholder);\n          });\n        }\n\n        if (!zipInput) {\n          throw new Error('Could not find zip code input field');\n        }\n\n        // Fill zip code with event dispatch\n        (await __h.set(zipInput, \"value\", zipCode, \"=\"));\n        (await __h.dispatch(zipInput, 0, new Event('input', { bubbles: true })));\n        (await __h.dispatch(zipInput, 0, new Event('change', { bubbles: true })));\n\n        // Multi-layer selector for distance dropdown\n        const distanceSelectors = [\n          '#locationRadius',               // GovDeals location search (PRIMARY)\n          'select[name=\"distance\"]',\n          'select[name=\"radius\"]',\n          '#distance',\n          '#radius',\n          'select[aria-label*=\"distance\" i]',\n          'select[aria-label*=\"radius\" i]'\n        ];\n\n        let distanceSelect = null;\n        for (const selector of distanceSelectors) {\n          distanceSelect = document.querySelector(selector);\n          if (distanceSelect) break;\n        }\n\n        if (distanceSelect) {\n          // Find option with matching value\n          const options = Array.from(distanceSelect.options);\n          const matchingOption = options.find(opt =>\n            parseInt(opt.value) === distance ||\n            parseInt(opt.textContent) === distance\n          );\n\n          if (matchingOption) {\n            (await __h.set(distanceSelect, \"value\", matchingOption.value, \"=\"));\n            (await __h.dispatch(distanceSelect, 0, new Event('change', { bubbles: true })));\n          }\n        }\n\n        // Find and click search/submit button\n        const submitSelectors = [\n          '#btnSearch',                 // GovDeals location search button (PRIMARY)\n          'button[type=\"submit\"]',\n          'input[type=\"submit\"]',\n          'button.search-btn',\n          'button.btn-search',\n          '#searchButton',\n          'input[value=\"Search\"]'\n        ];\n\n        let submitButton = null;\n        for (const selector of submitSelectors) {\n          submitButton = document.querySelector(selector);\n          if (submitButton) break;\n        }\n\n        // Text-based fallback\n        if (!submitButton) {\n          const buttons = Array.from(document.querySelectorAll('button, input[type=\"submit\"]'));\n          submitButton = buttons.find(btn =>\n            /search/i.test(btn.textContent || btn.value)\n          );\n        }\n\n        if (!submitButton) {\n          throw new Error('Could not find search submit button');\n        }\n\n        // Click submit button\n        (await __h.click(submitButton, 0));\n\n        result.success = true;\n        result.resultsFound = true; // Will be verified after page loads\n\n      } catch (error) {\n        result.error = error.message;\n      }\n\n      return result;\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

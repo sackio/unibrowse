@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,18 +16,26 @@
    "_line": 3
   }
  ],
- "flags": [
-  {
-   "line": 4,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (url) -- read them with sense/eval in the live run",
-   "code": "return url;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 4,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (url) -- read them with sense/eval in the live run",
+    "code": "return url;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const url = `https://greatroadfarmandgarden.com/search?q=${encodeURIComponent(params.query)}`;\n  (await __h.nav(url));\n  return url;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

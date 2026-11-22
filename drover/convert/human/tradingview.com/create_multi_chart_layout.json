@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "pane_count": {
    "text": "{{pane_count}}"
@@ -56,30 +56,38 @@
    "_line": 32
   }
  ],
- "flags": [
-  {
-   "line": 27,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (input) input.value = layout_name;"
-  },
-  {
-   "line": 29,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 23,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (saveBtn) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 27,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (input) input.value = layout_name;"
+   },
+   {
+    "line": 29,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 23,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (saveBtn) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { pane_count, layout_name } = params;\n  return new Promise((resolve) => {\n    const paneBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('pane') || el.textContent.toLowerCase().includes('split'));\n    if (!paneBtn) return resolve({ success: false, error: 'Pane button not found' });\n    \n    const addPanes = (count) => {\n      return __h.promise(async (res) => {\n        let added = 0;\n        const addNext = async () => {\n          if (added >= count - 1) return res();\n          (await __h.click(paneBtn, 0));\n          added++;\n          __h.timer(addNext, 300);\n        };\n        (await addNext());\n      });\n    };\n    \n    addPanes(pane_count).then(() => {\n      __h.timer(async () => {\n        const saveBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]')).find(el => el.textContent.toLowerCase().includes('save'));\n        if (saveBtn) {\n          (await __h.click(saveBtn, 0));\n          __h.timer(async () => {\n            const input = document.querySelector('input[type=\"text\"]');\n            if (input) (await __h.set(input, \"value\", layout_name, \"=\"));\n            const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('save') || el.textContent.toLowerCase().includes('ok'));\n            if (confirmBtn) (await __h.click(confirmBtn, 0));\n          }, 300);\n        }\n        setTimeout(() => resolve({ success: true, layout: layout_name, panes: pane_count }), 500);\n      }, 300);\n    });\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

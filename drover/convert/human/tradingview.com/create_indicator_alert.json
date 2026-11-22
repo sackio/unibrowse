@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "symbol": {
    "text": "{{symbol}}"
@@ -131,60 +131,68 @@
    "_line": 63
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (symbolInput) {"
-  },
-  {
-   "line": 25,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (indicatorAlert) indicatorAlert.click();"
-  },
-  {
-   "line": 31,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (indicatorSelect) indicatorSelect.click();"
-  },
-  {
-   "line": 37,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (conditionSelect) conditionSelect.click();"
-  },
-  {
-   "line": 43,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (valueInput) {"
-  },
-  {
-   "line": 52,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (nameInput) {"
-  },
-  {
-   "line": 49,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (name) {"
-  },
-  {
-   "line": 61,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (createBtn) createBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 8,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (symbolInput) {"
+   },
+   {
+    "line": 25,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (indicatorAlert) indicatorAlert.click();"
+   },
+   {
+    "line": 31,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (indicatorSelect) indicatorSelect.click();"
+   },
+   {
+    "line": 37,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (conditionSelect) conditionSelect.click();"
+   },
+   {
+    "line": 43,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (valueInput) {"
+   },
+   {
+    "line": 52,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (nameInput) {"
+   },
+   {
+    "line": 49,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (name) {"
+   },
+   {
+    "line": 61,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (createBtn) createBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { symbol, indicator, condition, value, name } = params;\n  return __h.promise(async (resolve) => {\n    // Find alert creation button\n    const alertBtn = Array.from(document.querySelectorAll('button, [role=\"button\"]'))\n      .find(el => el.textContent.toLowerCase().includes('alert'));\n    \n    if (!alertBtn) return resolve({ success: false, error: 'Alert button not found' });\n    \n    (await __h.click(alertBtn, 0));\n    \n    __h.timer(async () => {\n      // Fill symbol\n      const symbolInput = Array.from(document.querySelectorAll('input'))\n        .find(el => el.placeholder?.toLowerCase().includes('symbol'));\n      if (symbolInput) {\n        (await __h.set(symbolInput, \"value\", symbol, \"=\"));\n        (await __h.dispatch(symbolInput, 0, new Event('input', { bubbles: true })));\n      }\n      \n      __h.timer(async () => {\n        // Select indicator alert type\n        const indicatorAlert = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n          .find(el => el.textContent.toLowerCase().includes('indicator'));\n        if (indicatorAlert) (await __h.click(indicatorAlert, 0));\n        \n        __h.timer(async () => {\n          // Select specific indicator\n          const indicatorSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n            .find(el => el.textContent.toLowerCase().includes(indicator.toLowerCase()));\n          if (indicatorSelect) (await __h.click(indicatorSelect, 0));\n          \n          __h.timer(async () => {\n            // Select condition\n            const conditionSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n              .find(el => el.textContent.toLowerCase().includes(condition.toLowerCase()));\n            if (conditionSelect) (await __h.click(conditionSelect, 0));\n            \n            __h.timer(async () => {\n              // Fill value\n              const valueInput = Array.from(document.querySelectorAll('input[type=\"number\"]'))\n                .find(el => !el.value || el.getAttribute('aria-label')?.includes('value'));\n              if (valueInput) {\n                (await __h.set(valueInput, \"value\", value, \"=\"));\n                (await __h.dispatch(valueInput, 0, new Event('input', { bubbles: true })));\n              }\n              \n              __h.timer(async () => {\n                if (name) {\n                  const nameInput = Array.from(document.querySelectorAll('input'))\n                    .find(el => el.placeholder?.toLowerCase().includes('name'));\n                  if (nameInput) {\n                    (await __h.set(nameInput, \"value\", name, \"=\"));\n                    (await __h.dispatch(nameInput, 0, new Event('input', { bubbles: true })));\n                  }\n                }\n                \n                __h.timer(async () => {\n                  const createBtn = Array.from(document.querySelectorAll('button'))\n                    .find(el => el.textContent.toLowerCase().includes('create'));\n                  if (createBtn) (await __h.click(createBtn, 0));\n                  \n                  setTimeout(() => {\n                    resolve({ success: true, symbol, indicator, condition, value, name: name || indicator + ' Alert' });\n                  }, 300);\n                }, 300);\n              }, 300);\n            }, 300);\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "maxResults": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const maxResults = params.maxResults || 50;\n  const products = [];\n  const productElements = document.querySelectorAll(\"[data-item-id], [data-automation-id*='product'], div[class*='SearchResult']\");\n  \n  productElements.forEach((el, idx) => {\n    if (idx >= maxResults) return;\n    \n    const title = el.querySelector(\"h1, h2, [role='heading']\")?.innerText || el.querySelector(\"span[class*='title']\")?.innerText || \"\";\n    const price = el.querySelector(\"[data-automation-id*='price'], [class*='price']\")?.innerText || \"\";\n    const priceMatch = price.match(/\\$?([\\d.]+)/);\n    const currentPrice = priceMatch ? parseFloat(priceMatch[1]) : null;\n    const rating = parseFloat(el.querySelector(\"[class*='rating'], [aria-label*='rating']\")?.innerText?.match(/[\\d.]+/)?.[0]) || 0;\n    const reviewCountText = el.querySelector(\"[class*='review'], [aria-label*='review']\")?.innerText || \"0\";\n    const reviewCount = parseInt(reviewCountText.match(/\\d+/)?.[0]) || 0;\n    const badges = Array.from(el.querySelectorAll(\"[class*='badge'], span[class*='Badge']\")).map(b => b.innerText).filter(b => b.length > 0);\n    const productUrl = el.querySelector(\"a[href*='/ip/']\")?.href || el.querySelector(\"a[href*='/product']\")?.href || \"\";\n    const imageUrl = el.querySelector(\"img\")?.src || el.querySelector(\"img\")?.getAttribute('data-src') || \"\";\n    const imageAlt = el.querySelector(\"img\")?.alt || \"\";\n    const freeShipping = el.innerText.includes(\"Free shipping\") || el.innerText.includes(\"free shipping\");\n    const shipping = freeShipping ? 0 : (price.includes(\"shipping\") ? parseFloat(price.match(/shipping.*?\\$?([\\d.]+)/i)?.[1]) : null);\n    const total = currentPrice !== null ? (currentPrice + (shipping || 0)) : currentPrice;\n    const itemId = el.getAttribute('data-item-id') || el.getAttribute('data-automation-id') || `item_${idx}`;\n    \n    if (title) {\n      products.push({\n        position: idx + 1,\n        itemId,\n        title,\n        price: {\n          current: currentPrice,\n          was: null,\n          shipping: shipping,\n          total: total,\n          freeShipping: freeShipping,\n          display: price\n        },\n        rating,\n        reviewCount,\n        badges,\n        productUrl,\n        imageUrl,\n        imageAlt\n      });\n    }\n  });\n  \n  const totalFound = document.querySelector(\"[class*='result-count']\")?.innerText?.match(/\\d+/)?.[0] || products.length;\n  \n  return { success: true, action: \"walmart_extract_products\", count: products.length, totalFound: parseInt(totalFound) || products.length, products, message: `Extracted ${products.length} products from Walmart search results` };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

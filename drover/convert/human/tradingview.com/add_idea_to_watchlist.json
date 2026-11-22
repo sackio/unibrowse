@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "idea_title": {
    "text": "{{idea_title}}"
@@ -55,30 +55,38 @@
    "_line": 38
   }
  ],
- "flags": [
-  {
-   "line": 24,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (addOption) addOption.click();"
-  },
-  {
-   "line": 30,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (watchlistSelect) watchlistSelect.click();"
-  },
-  {
-   "line": 36,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 3,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 24,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (addOption) addOption.click();"
+   },
+   {
+    "line": 30,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (watchlistSelect) watchlistSelect.click();"
+   },
+   {
+    "line": 36,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { idea_title, watchlist_name } = params;\n  return __h.promise(async (resolve) => {\n    // Find the idea\n    const ideaItem = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"idea\"]'))\n      .find(el => el.textContent.includes(idea_title));\n    \n    if (!ideaItem) return resolve({ success: false, error: 'Idea not found' });\n    \n    // Extract symbols from idea content\n    const symbols = Array.from(ideaItem.textContent.match(/[A-Z]{1,5}/g) || []);\n    \n    if (symbols.length === 0) return resolve({ success: false, error: 'No symbols found in idea' });\n    \n    // Find add to watchlist option\n    const menuBtn = ideaItem.querySelector('[class*=\"menu\"], button[aria-label*=\"menu\"]') ||\n      Array.from(ideaItem.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('\u22ee'));\n    \n    if (menuBtn) (await __h.click(menuBtn, 0));\n    \n    __h.timer(async () => {\n      const addOption = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n        .find(el => el.textContent.toLowerCase().includes('watchlist'));\n      if (addOption) (await __h.click(addOption, 0));\n      \n      __h.timer(async () => {\n        // Select watchlist\n        const watchlistSelect = Array.from(document.querySelectorAll('[role=\"option\"], [role=\"menuitem\"]'))\n          .find(el => el.textContent.includes(watchlist_name));\n        if (watchlistSelect) (await __h.click(watchlistSelect, 0));\n        \n        __h.timer(async () => {\n          // Confirm\n          const confirmBtn = Array.from(document.querySelectorAll('button'))\n            .find(el => el.textContent.toLowerCase().includes('add') || el.textContent.toLowerCase().includes('ok'));\n          if (confirmBtn) (await __h.click(confirmBtn, 0));\n          \n          setTimeout(() => {\n            resolve({ success: true, idea_title, watchlist_name, symbols_added: symbols.length, symbols });\n          }, 300);\n        }, 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

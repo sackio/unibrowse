@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:13-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n      const { limit = 20 } = params;\n\n      // Find latest stories section\n      const latestSection = Array.from(document.querySelectorAll('section, div')).find(el =>\n        el.textContent.includes('Latest') || el.textContent.includes('Recent')\n      ) || document.body;\n\n      // Extract story cards\n      const storyCards = Array.from(latestSection.querySelectorAll('article, [class*=\"story\"], [class*=\"card\"], a[id*=\"card\"]'))\n        .filter(el => el.textContent.length > 50);\n\n      if (storyCards.length === 0) {\n        return { success: false, error: 'No stories found' };\n      }\n\n      const stories = storyCards.slice(0, limit).map((card, index) => {\n        const headline = (card.querySelector('h1, h2, h3, h4, [class*=\"headline\"]')?.textContent || '').trim();\n        const link = card.querySelector('a') || card;\n        const url = link.href || '';\n\n        const text = card.textContent;\n        const timestampEl = card.querySelector('time, [class*=\"time\"]');\n        const timestamp = timestampEl?.textContent?.trim() || '';\n\n        return {\n          position: index + 1,\n          headline: headline,\n          url: url,\n          timestamp: timestamp\n        };\n      }).filter(story => story.headline.length > 0);\n\n      return {\n        success: true,\n        stories: stories,\n        count: stories.length\n      };\n    }"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

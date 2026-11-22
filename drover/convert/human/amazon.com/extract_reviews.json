@@ -6,7 +6,7 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "clean",
  "params": {
   "limit": {
@@ -26,5 +26,13 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "clean",
+  "flags": []
+ },
+ "bridge": {
+  "kind": "read",
+  "js": "(params) => {\n  const limit = params.limit || 10;\n  const reviews = [];\n  \n  // Try to find reviews on the page\n  const reviewElements = document.querySelectorAll('[data-hook=\"review\"], .review');\n  \n  reviewElements.forEach((review, index) => {\n    if (index >= limit) return;\n    \n    const reviewData = {};\n    \n    // Extract rating\n    const ratingEl = review.querySelector('[data-hook=\"review-star-rating\"], .review-rating');\n    reviewData.rating = ratingEl ? ratingEl.textContent.trim() : '';\n    \n    // Extract title\n    const titleEl = review.querySelector('[data-hook=\"review-title\"], .review-title');\n    reviewData.title = titleEl ? titleEl.textContent.trim() : '';\n    \n    // Extract review text\n    const textEl = review.querySelector('[data-hook=\"review-body\"], .review-text');\n    reviewData.text = textEl ? textEl.textContent.trim() : '';\n    \n    // Extract helpful votes\n    const helpfulEl = review.querySelector('[data-hook=\"helpful-vote-statement\"]');\n    reviewData.helpful = helpfulEl ? helpfulEl.textContent.trim() : '';\n    \n    // Extract verified purchase\n    const verifiedEl = review.querySelector('[data-hook=\"avp-badge\"]');\n    reviewData.verified = verifiedEl ? true : false;\n    \n    if (reviewData.text || reviewData.title) {\n      reviews.push(reviewData);\n    }\n  });\n  \n  return reviews;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

@@ -6,27 +6,35 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "partial",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [],
- "flags": [
-  {
-   "line": 71,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (pick, csai, available) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, clicked: pick.label, index: pick.index, csai, available };"
-  },
-  {
-   "line": 0,
-   "kind": "write-unrecognized",
-   "note": "the code writes in a way the converter does not map -- review by hand"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 0,
   "programmaticReads": 0,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 71,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (pick, csai, available) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, clicked: pick.label, index: pick.index, csai, available };"
+   },
+   {
+    "line": 0,
+    "kind": "write-unrecognized",
+    "note": "the code writes in a way the converter does not map -- review by hand"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const p = params || {};\n\n  // Whitespace-only normalisation, preserving Amazon's exact characters. Used\n  // for anything reported back to the caller.\n  const norm = s => (s || '').replace(/\\s+/g, ' ').trim();\n\n  // \u2b50 Match key: additionally folds typography to ASCII. Amazon renders\n  // \"Yes, that's it\" with a CURLY apostrophe (U+2019); a straight ' matched\n  // nothing and stalled a live support funnel. Applied to BOTH the button label\n  // and the search text, so either form works from either side.\n  const key = s => norm(s)\n    .replace(/[\u2018\u2019\u201a\u201b\u2032\u2035]/g, \"'\")\n    .replace(/[\u201c\u201d\u201e\u201f\u2033\u2036]/g, '\"')\n    .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-')\n    .replace(/[\u00a0\u2007\u202f]/g, ' ')\n    .replace(/\u2026/g, '...')\n    .toLowerCase();\n\n  const csai = !!document.querySelector('#csai-app');\n\n  const btns = [...document.querySelectorAll('.fs-chat-quick-replies-component button, button.fs-button')]\n    .filter(b => b.offsetParent !== null && !b.disabled);\n  const available = btns.map(b => norm(b.innerText)).filter(Boolean);\n\n  // Readiness sentinel first: an unrendered chat and a chat with no quick\n  // replies are indistinguishable without it, and clicking on the strength of\n  // the wrong one acts in front of a live person.\n  if (!csai && !p.force) {\n    return { ok: false, reason: 'not-ready', csai, available };\n  }\n\n  const want = key(p.text);\n  if (!want) return { ok: false, reason: 'empty-text', csai, available };\n\n  const matches = [];\n  btns.forEach(b => {\n    const label = norm(b.innerText);\n    const hay = key(label);\n    const hit = p.exact ? hay === want : hay.includes(want);\n    if (hit) matches.push({ index: matches.length, label, el: b });\n  });\n\n  if (!matches.length) return { ok: false, reason: 'no-match', csai, available };\n\n  let pick;\n  if (matches.length > 1) {\n    if (typeof p.index !== 'number') {\n      return {\n        ok: false,\n        reason: 'ambiguous',\n        csai,\n        available,\n        candidates: matches.map(m => ({ index: m.index, label: m.label }))\n      };\n    }\n    pick = matches[p.index];\n    if (!pick) {\n      return { ok: false, reason: 'no-match', csai, available, candidates: matches.map(m => ({ index: m.index, label: m.label })) };\n    }\n  } else {\n    pick = matches[0];\n  }\n\n  if (p.dryRun) {\n    return { ok: true, dryRun: true, clicked: pick.label, index: pick.index, csai, available };\n  }\n\n  (await __h.nop(pick.el, 0, \"scrollIntoView\", { block: 'center' }));\n  (await __h.click(pick.el, 0));\n  return { ok: true, clicked: pick.label, index: pick.index, csai, available };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "action": {
    "text": "{{action}}"
@@ -23,42 +23,50 @@
    "_line": 47
   }
  ],
- "flags": [
-  {
-   "line": 41,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  },
-  {
-   "line": 46,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (nextBtn) {"
-  },
-  {
-   "line": 44,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (action === 'next') {"
-  },
-  {
-   "line": 53,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else if (action === 'previous') {"
-  },
-  {
-   "line": 81,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
-   "code": "return result;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:12-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 41,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   },
+   {
+    "line": 46,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (nextBtn) {"
+   },
+   {
+    "line": 44,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (action === 'next') {"
+   },
+   {
+    "line": 53,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else if (action === 'previous') {"
+   },
+   {
+    "line": 81,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (result) -- read them with sense/eval in the live run",
+    "code": "return result;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const action = params.action;\n  const pageNumber = params.pageNumber;\n  \n  const result = {\n    action: action,\n    success: false,\n    message: '',\n    paginationInfo: {}\n  };\n  \n  // Get pagination info\n  const paginationContainer = document.querySelector('.a-pagination, .pagination');\n  \n  if (paginationContainer) {\n    const currentPageEl = paginationContainer.querySelector('.a-selected, .current');\n    const nextLink = paginationContainer.querySelector('.a-last a, a[aria-label*=\"Next\"]');\n    const prevLink = paginationContainer.querySelector('a[aria-label*=\"Previous\"]');\n    \n    result.paginationInfo.currentPage = currentPageEl ? currentPageEl.textContent.trim() : '1';\n    result.paginationInfo.hasNext = !!nextLink;\n    result.paginationInfo.hasPrevious = !!prevLink;\n    \n    // Get all page numbers\n    const pageLinks = paginationContainer.querySelectorAll('a:not([aria-label])');\n    const pages = [];\n    pageLinks.forEach(link => {\n      const pageNum = link.textContent.trim();\n      if (/^\\d+$/.test(pageNum)) {\n        pages.push(parseInt(pageNum));\n      }\n    });\n    result.paginationInfo.availablePages = pages;\n  }\n  \n  // Perform action\n  if (action === 'info') {\n    result.success = true;\n    result.message = 'Pagination info retrieved';\n    return result;\n  }\n  \n  if (action === 'next') {\n    const nextBtn = document.querySelector('.a-pagination .a-last a, a[aria-label*=\"Next\"]');\n    if (nextBtn) {\n      (await __h.click(nextBtn, 0));\n      result.success = true;\n      result.message = 'Navigated to next page';\n    } else {\n      result.message = 'No next page available';\n    }\n  } else if (action === 'previous') {\n    const prevBtn = document.querySelector('a[aria-label*=\"Previous\"]');\n    if (prevBtn) {\n      (await __h.click(prevBtn, 0));\n      result.success = true;\n      result.message = 'Navigated to previous page';\n    } else {\n      result.message = 'No previous page available';\n    }\n  } else if (pageNumber) {\n    // Navigate to specific page\n    const pageLinks = document.querySelectorAll('.a-pagination a');\n    let targetLink = null;\n    pageLinks.forEach(link => {\n      if (link.textContent.trim() === pageNumber.toString()) {\n        targetLink = link;\n      }\n    });\n    \n    if (targetLink) {\n      (await __h.click(targetLink, 0));\n      result.success = true;\n      result.message = `Navigated to page ${pageNumber}`;\n    } else {\n      result.message = `Page ${pageNumber} not found`;\n    }\n  }\n  \n  return result;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:30-0500"
 }

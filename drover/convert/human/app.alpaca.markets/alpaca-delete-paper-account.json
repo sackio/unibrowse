@@ -6,7 +6,7 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
+ "converter": "macro2drover 1 + bridge 1",
  "status": "partial",
  "params": {
   "id": {
@@ -19,22 +19,9 @@
  "steps": [],
  "flags": [
   {
-   "line": 10,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (headers) -- read them with sense/eval in the live run",
-   "code": "return headers;"
-  },
-  {
-   "line": 28,
+   "line": 1,
    "kind": "write-network",
-   "note": "fetch DELETE -- an API write has no human equivalent; drive the page's own form instead",
-   "code": "const resp = await fetch(`https://app.alpaca.markets/internal/paper_accounts/${accountId}`, {"
-  },
-  {
-   "line": 35,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (accountId, text) -- read them with sense/eval in the live run",
-   "code": "return { success: true, id: accountId, response: text ? JSON.parse(text) : null };"
+   "note": "an API write (fetch POST) is refused in human mode"
   }
  ],
  "stats": {
@@ -42,5 +29,32 @@
   "programmaticReads": 1,
   "unconvertibleWrites": 1
  },
- "converted_at": "2026-11-07T03:15:15-0500"
+ "linear": {
+  "status": "partial",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (headers) -- read them with sense/eval in the live run",
+    "code": "return headers;"
+   },
+   {
+    "line": 28,
+    "kind": "write-network",
+    "note": "fetch DELETE -- an API write has no human equivalent; drive the page's own form instead",
+    "code": "const resp = await fetch(`https://app.alpaca.markets/internal/paper_accounts/${accountId}`, {"
+   },
+   {
+    "line": 35,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (accountId, text) -- read them with sense/eval in the live run",
+    "code": "return { success: true, id: accountId, response: text ? JSON.parse(text) : null };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const { id, name } = params;\n  if (!id && !name) throw new Error('Either id or name is required');\n\n  function getAuthHeaders() {\n    const idEntry = document.cookie.split('; ').find(c => c.split('=')[0].endsWith('.idToken'));\n    const idToken = idEntry?.split('=').slice(1).join('=');\n    const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };\n    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;\n    return headers;\n  }\n\n  const authHeaders = getAuthHeaders();\n\n  let accountId = id;\n  if (!accountId) {\n    const listResp = await __h.fetch('https://app.alpaca.markets/internal/paper_accounts', {\n      credentials: 'include',\n      headers: authHeaders,\n    });\n    if (!listResp.ok) throw new Error(`Failed to list accounts: HTTP ${listResp.status}`);\n    const accounts = await listResp.json();\n    const match = accounts.find(a => a.name === name || a.paper_account_id === name);\n    if (!match) throw new Error(`Paper account \"${name}\" not found`);\n    accountId = match.paper_account_id;\n  }\n\n  const resp = await __h.fetch(`https://app.alpaca.markets/internal/paper_accounts/${accountId}`, {\n    method: 'DELETE',\n    credentials: 'include',\n    headers: authHeaders,\n  });\n  if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);\n  const text = await resp.text();\n  return { success: true, id: accountId, response: text ? JSON.parse(text) : null };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

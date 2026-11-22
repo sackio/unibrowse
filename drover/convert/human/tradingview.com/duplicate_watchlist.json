@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "source_watchlist": {
    "text": "{{source_watchlist}}"
@@ -56,24 +56,32 @@
    "_line": 23
   }
  ],
- "flags": [
-  {
-   "line": 21,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  },
-  {
-   "line": 22,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 4,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 21,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   },
+   {
+    "line": 22,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { source_watchlist, new_watchlist_name } = params;\n  return __h.promise(async (resolve) => {\n    const watchlistItems = Array.from(document.querySelectorAll('[class*=\"watchlist\"], [data-testid*=\"watchlist\"]'));\n    const sourceItem = watchlistItems.find(el => el.textContent.includes(source_watchlist));\n    if (!sourceItem) return resolve({ success: false, error: 'Source watchlist not found' });\n    const ctx = new MouseEvent('contextmenu', { bubbles: true });\n    (await __h.dispatch(sourceItem, 0, ctx));\n    __h.timer(async () => {\n      const dupBtn = Array.from(document.querySelectorAll('[class*=\"menu\"], [role=\"menuitem\"]')).find(el => el.textContent.toLowerCase().includes('duplicate') || el.textContent.toLowerCase().includes('copy'));\n      if (!dupBtn) return resolve({ success: false, error: 'Duplicate option not found' });\n      (await __h.click(dupBtn, 0));\n      __h.timer(async () => {\n        const input = document.querySelector('[class*=\"input\"], input[type=\"text\"]');\n        if (!input) return resolve({ success: false, error: 'Input field not found' });\n        (await __h.set(input, \"value\", '', \"=\"));\n        (await __h.dispatch(input, 0, new Event('input', { bubbles: true })));\n        (await __h.set(input, \"value\", new_watchlist_name, \"=\"));\n        (await __h.dispatch(input, 0, new Event('change', { bubbles: true })));\n        const confirmBtn = Array.from(document.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('save') || el.textContent.toLowerCase().includes('ok') || el.textContent.toLowerCase().includes('create'));\n        if (confirmBtn) (await __h.click(confirmBtn, 0));\n        else (await __h.dispatch(input, 0, new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true })));\n        setTimeout(() => resolve({ success: true, source_watchlist: source_watchlist, new_watchlist: new_watchlist_name }), 300);\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

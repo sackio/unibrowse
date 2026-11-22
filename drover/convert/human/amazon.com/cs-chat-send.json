@@ -6,8 +6,8 @@
   "version": "1.0.2",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {},
  "steps": [
   {
@@ -16,24 +16,32 @@
    "_line": 31
   }
  ],
- "flags": [
-  {
-   "line": 54,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (label, resolvedBy, box, csai) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, method: 'button', submitLabel: label, resolvedBy, boxAfter: box.value || '', csai };"
-  },
-  {
-   "line": 61,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (resolvedBy, box, csai) -- read them with sense/eval in the live run",
-   "code": "return { ok: true, method: 'enter', resolvedBy, boxAfter: box.value || '', csai };"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 54,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (label, resolvedBy, box, csai) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, method: 'button', submitLabel: label, resolvedBy, boxAfter: box.value || '', csai };"
+   },
+   {
+    "line": 61,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (resolvedBy, box, csai) -- read them with sense/eval in the live run",
+    "code": "return { ok: true, method: 'enter', resolvedBy, boxAfter: box.value || '', csai };"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const p = params || {};\n  const csai = !!document.querySelector('#csai-app');\n  const text = (p.text == null ? '' : String(p.text));\n\n  if (!csai && !p.force) {\n    return { ok: false, reason: 'not-ready', csai, boxAfter: '' };\n  }\n  if (!text.trim()) return { ok: false, reason: 'empty-text', csai, boxAfter: '' };\n\n  const root = document.querySelector('#csai-app');\n  let box = document.querySelector('#landing-page-chat-box');\n  let resolvedBy = '#landing-page-chat-box';\n  if (!box && root) { box = root.querySelector('textarea'); resolvedBy = '#csai-app textarea'; }\n  if (!box) {\n    return {\n      ok: false,\n      reason: 'no-input',\n      csai,\n      boxAfter: '',\n      textareasSeen: document.querySelectorAll('textarea').length\n    };\n  }\n\n  const proto = box instanceof HTMLTextAreaElement\n    ? window.HTMLTextAreaElement.prototype\n    : window.HTMLInputElement.prototype;\n  const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;\n\n  const next = p.append ? ((box.value || '') + text) : text;\n  (await __h.focus(box, 0, \"focus\"));\n  (await __h.call(setter, box, next));\n  (await __h.dispatch(box, 0, new Event('input', { bubbles: true })));\n  (await __h.dispatch(box, 0, new Event('change', { bubbles: true })));\n\n  if ((box.value || '').trim() !== next.trim()) {\n    return { ok: false, reason: 'value-rejected', csai, resolvedBy, boxAfter: box.value || '' };\n  }\n\n  if (p.dryRun) {\n    return { ok: true, dryRun: true, staged: next, resolvedBy, boxAfter: box.value || '', csai };\n  }\n\n  const norm = s => (s || '').replace(/\\s+/g, ' ').trim();\n  const scope = box.closest('form') || box.parentElement || root || document;\n  let btn = scope.querySelector('button[type=\"submit\"]')\n    || (root && root.querySelector('button[aria-label*=\"end\" i]'))\n    || [...(scope.querySelectorAll ? scope.querySelectorAll('button') : [])]\n         .find(b => /send|submit/i.test(norm(b.innerText) + ' ' + (b.getAttribute('aria-label') || '')));\n\n  if (btn && !btn.disabled && btn.offsetParent !== null) {\n    const label = norm(btn.innerText) || btn.getAttribute('aria-label') || 'submit';\n    (await __h.click(btn, 0));\n    return { ok: true, method: 'button', submitLabel: label, resolvedBy, boxAfter: box.value || '', csai };\n  }\n\n  const kev = o => new KeyboardEvent(o, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true });\n  (await __h.dispatch(box, 0, kev('keydown')));\n  (await __h.dispatch(box, 0, kev('keypress')));\n  (await __h.dispatch(box, 0, kev('keyup')));\n  return { ok: true, method: 'enter', resolvedBy, boxAfter: box.value || '', csai };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

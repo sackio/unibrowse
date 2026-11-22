@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "routine"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "gmailId": {
    "text": "{{gmailId}}"
@@ -34,36 +34,44 @@
    "_line": 12
   }
  ],
- "flags": [
-  {
-   "line": 10,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (!/mail\\.google\\.com/.test(here)) {"
-  },
-  {
-   "line": 13,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 60,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (href, email, code) -- read them with sense/eval in the live run",
-   "code": "return JSON.stringify({ ok: true, step: 'done', href, email, code });"
-  },
-  {
-   "line": 66,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
-   "code": "return r;"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:16-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 10,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (!/mail\\.google\\.com/.test(here)) {"
+   },
+   {
+    "line": 13,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 60,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (href, email, code) -- read them with sense/eval in the live run",
+    "code": "return JSON.stringify({ ok: true, step: 'done', href, email, code });"
+   },
+   {
+    "line": 66,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (r) -- read them with sense/eval in the live run",
+    "code": "return r;"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "routine",
+  "code": "async (params, ctx) => {\n  const p = params || {};\n  const gmailId = p.gmailId;\n  const expectEmail = p.expectEmail;\n  const timeoutMs = Number(p.timeoutMs) > 0 ? Number(p.timeoutMs) : 20000;\n  if (!gmailId) return { ok: false, step: 'params', error: 'gmail-id-required' };\n\n  const target = 'https://mail.google.com/mail/u/0/#all/' + gmailId;\n  let here = await ctx.evaluate(() => location.href);\n  if (!/mail\\.google\\.com/.test(here)) {\n    await ctx.navigate(target);\n    await ctx.wait(5000);\n  } else {\n    // Already on Gmail: set the hash, then force the SPA to actually route to it.\n    await ctx.evaluate((t) => { location.href = t; return 1; }, [target]);\n    await ctx.wait(4000);\n  }\n\n  const res = await ctx.evaluate(async (timeoutMs, expectEmail) => {\n    const sleep = (ms) => new Promise(r => setTimeout(r, ms));\n    const out = { ok: false, step: 'scan' };\n\n    if (!/mail\\.google\\.com/.test(location.href)) {\n      return JSON.stringify({ ok: false, step: 'tab', error: 'not-gmail', url: location.href });\n    }\n    // A signed-out Gmail shows an accounts page; do not report that as \"no link\".\n    if (/accounts\\.google\\.com|ServiceLogin/.test(location.href)) {\n      return JSON.stringify({ ok: false, step: 'tab', error: 'not-signed-in', url: location.href });\n    }\n\n    const deadline = Date.now() + timeoutMs;\n    let hit = null;\n    while (Date.now() < deadline && !hit) {\n      const anchors = [...document.querySelectorAll('a[href]')];\n      hit = anchors.find(a => /app\\.alpaca\\.markets\\/verify/i.test(a.href))\n         || anchors.find(a => /alpaca/i.test(a.href) && /confirm/i.test((a.textContent || '')));\n      if (hit) break;\n      await sleep(1000);\n    }\n    if (!hit) {\n      return JSON.stringify({ ok: false, step: 'scan', error: 'link-not-found', url: location.href });\n    }\n\n    const href = hit.href;\n    let email = null, code = null;\n    try {\n      const u = new URL(href);\n      email = u.searchParams.get('email');\n      code = u.searchParams.get('code');\n    } catch (e) {}\n\n    // \u26d4 FAIL CLOSED. Gmail rewrites the URL to an internal thread id, so the\n    // address bar cannot prove the right message opened. If the caller told us\n    // which account this must be for, the LINK ITSELF has to agree \u2014 otherwise\n    // a stale thread would hand back a link that confirms the wrong account.\n    if (expectEmail && String(email || '').toLowerCase() !== String(expectEmail).toLowerCase()) {\n      return JSON.stringify({ ok: false, step: 'verify-target', error: 'email-mismatch', expectEmail, email, url: location.href });\n    }\n\n    return JSON.stringify({ ok: true, step: 'done', href, email, code });\n  }, [timeoutMs, expectEmail || null]);\n\n  let r;\n  try { r = JSON.parse(res); } catch (e) { return { ok: false, step: 'parse', error: 'unreadable-result', raw: String(res).slice(0, 200) }; }\n  r.gmailId = gmailId;\n  return r;\n}"
+ },
+ "converted_at": "2026-11-22T15:28:32-0500"
 }

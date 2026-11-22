@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "idea_title": {
    "text": "{{idea_title}}"
@@ -31,24 +31,32 @@
    "_line": 34
   }
  ],
- "flags": [
-  {
-   "line": 16,
-   "kind": "branch-else",
-   "note": "else branch acts too and is NOT converted -- drive it live if it matters",
-   "code": "} else {"
-  },
-  {
-   "line": 32,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (confirmBtn) confirmBtn.click();"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 1,
   "programmaticReads": 0,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 16,
+    "kind": "branch-else",
+    "note": "else branch acts too and is NOT converted -- drive it live if it matters",
+    "code": "} else {"
+   },
+   {
+    "line": 32,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (confirmBtn) confirmBtn.click();"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "(params) => {\n  const { idea_title } = params;\n  return __h.promise(async (resolve) => {\n    // Find the idea\n    const ideaItem = Array.from(document.querySelectorAll('[role=\"row\"], li, div[class*=\"idea\"]'))\n      .find(el => el.textContent.includes(idea_title));\n    \n    if (!ideaItem) return resolve({ success: false, error: 'Idea not found' });\n    \n    // Find delete button\n    const deleteBtn = ideaItem.querySelector('[class*=\"delete\"], [aria-label*=\"delete\"]') ||\n      Array.from(ideaItem.querySelectorAll('button')).find(el => el.textContent.toLowerCase().includes('delete') || el.textContent === '\u00d7');\n    \n    if (deleteBtn) {\n      (await __h.click(deleteBtn, 0));\n    } else {\n      // Try right-click menu\n      const ctx = new MouseEvent('contextmenu', { bubbles: true });\n      (await __h.dispatch(ideaItem, 0, ctx));\n      \n      __h.timer(async () => {\n        const contextDelete = Array.from(document.querySelectorAll('[role=\"menuitem\"]'))\n          .find(el => el.textContent.toLowerCase().includes('delete'));\n        if (contextDelete) (await __h.click(contextDelete, 0));\n      }, 300);\n    }\n    \n    __h.timer(async () => {\n      // Confirm deletion\n      const confirmBtn = Array.from(document.querySelectorAll('button'))\n        .find(el => el.textContent.toLowerCase().includes('delete') || el.textContent.toLowerCase().includes('yes'));\n      if (confirmBtn) (await __h.click(confirmBtn, 0));\n      \n      setTimeout(() => {\n        resolve({ success: true, idea_title, deleted: true });\n      }, 300);\n    }, 300);\n  });\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }

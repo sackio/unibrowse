@@ -6,8 +6,8 @@
   "version": "1.0.0",
   "kind": "page"
  },
- "converter": "macro2drover 1",
- "status": "review",
+ "converter": "macro2drover 1 + bridge 1",
+ "status": "clean",
  "params": {
   "waitDelay": {
    "text": "{{waitDelay}}"
@@ -36,24 +36,32 @@
    "_line": 32
   }
  ],
- "flags": [
-  {
-   "line": 27,
-   "kind": "read-tail-locals",
-   "note": "return value uses values computed earlier (activities) -- read them with sense/eval in the live run",
-   "code": "return { success: true, activities, totalActivities: activities.length, timestamp: new Date().toISOString(), filterApplied: \"2025 YTD\" };"
-  },
-  {
-   "line": 7,
-   "kind": "branch",
-   "note": "if: these steps run only when the condition holds -- check it with sense before acting",
-   "code": "if (dateFilterButton && ytdOption) {"
-  }
- ],
+ "flags": [],
  "stats": {
   "humanWrites": 2,
   "programmaticReads": 1,
   "unconvertibleWrites": 0
  },
- "converted_at": "2026-11-07T03:15:14-0500"
+ "linear": {
+  "status": "review",
+  "flags": [
+   {
+    "line": 27,
+    "kind": "read-tail-locals",
+    "note": "return value uses values computed earlier (activities) -- read them with sense/eval in the live run",
+    "code": "return { success: true, activities, totalActivities: activities.length, timestamp: new Date().toISOString(), filterApplied: \"2025 YTD\" };"
+   },
+   {
+    "line": 7,
+    "kind": "branch",
+    "note": "if: these steps run only when the condition holds -- check it with sense before acting",
+    "code": "if (dateFilterButton && ytdOption) {"
+   }
+  ]
+ },
+ "bridge": {
+  "kind": "page",
+  "js": "async (params) => {\n  const waitDelay = params.waitDelay || 2000;\n  \n  const dateFilterButton = document.querySelector(\"button[aria-label*='date'], button:contains('Date'), [class*='date-picker']\");\n  const ytdOption = document.querySelector(\"button:contains('YTD'), option:contains('2025'), span:contains('2025 YTD')\");\n  \n  if (dateFilterButton && ytdOption) {\n    (await __h.click(dateFilterButton, 0));\n    __h.timer(async () => {\n      (await __h.click(ytdOption, 0));\n      setTimeout(() => {\n        const activities = [];\n        const activityRows = document.querySelectorAll(\"tbody tr, [class*='activity-row']\");\n        \n        activityRows.forEach((el) => {\n          const date = el.querySelector(\"[class*='date']\")?.innerText || \"\";\n          const accountType = el.querySelector(\"[class*='account']\")?.innerText?.match(/(TAXABLE|ROTH)/)?.[1] || \"\";\n          const accountNumber = el.innerText.match(/\\*(\\d{8})/)?.[1] || \"\";\n          const description = el.querySelector(\"[class*='description']\")?.innerText || \"\";\n          const amount = el.querySelector(\"[class*='amount']\")?.innerText || \"\";\n          \n          if (date && description) {\n            activities.push({ date, accountType, accountNumber, description, amount });\n          }\n        });\n        \n        return { success: true, activities, totalActivities: activities.length, timestamp: new Date().toISOString(), filterApplied: \"2025 YTD\" };\n      }, waitDelay);\n    }, 500);\n  }\n  \n  return { success: true, message: \"YTD 2025 filter applied\", filterApplied: \"2025 YTD\" };\n}"
+ },
+ "converted_at": "2026-11-22T15:28:31-0500"
 }
