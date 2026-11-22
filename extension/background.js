@@ -4078,8 +4078,7 @@ class BackgroundController {
     // ⛔ STEALTH BY DEFAULT — WE NO LONGER DRAW THE ON-PAGE INDICATOR. Ben,
     // #unibrowse 2026-10-21 11:25 EDT. A fixed-position element with a known id
     // sitting in the page is findable by one getElementById from any script on
-    // it, and MEASURED the same morning: Amazon [removed per Ben's directive] carrying this
-    // extension's footprint. ⭐ We still REMOVE an indicator left behind by an
+    // it. ⭐ We still REMOVE an indicator left behind by an
     // older worker, which is why this function survives rather than being
     // deleted at every call site — deleting the calls would leave those stale
     // elements on screen forever.
