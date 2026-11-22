@@ -107,10 +107,19 @@ SECRET_SEL = re.compile(r"password|passwd|otp|one-time|2fa|totp|cvv|cvc|card-?nu
 
 
 def find(name):
+    """A macro's name, "site/name" when two sites share one (list-orders), or its id."""
+    site, _, base = name.rpartition("/")
+    hits = []
     for root, _, files in os.walk(HUMAN):
         for f in files:
-            if f == slug(name) + ".json":
-                return json.load(open(os.path.join(root, f)))
+            if f == slug(base) + ".json" and (not site or os.path.basename(root) == slug(site)):
+                hits.append(os.path.join(root, f))
+    if len(hits) > 1:
+        raise SystemExit(f"{name!r} is on more than one site: " + ", ".join(os.path.basename(os.path.dirname(p)) + "/" + base for p in hits))
+    if hits:
+        return json.load(open(hits[0]))
+    if re.fullmatch(r"[0-9a-f-]{36}", name):
+        return find_id(name)
     raise SystemExit(f"no human version of {name!r} -- run: humanize.py convert {name}")
 
 

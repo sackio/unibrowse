@@ -227,5 +227,5 @@ def _ctx(s, m, lookup, stop, log):
 def run_twin(s, h, params, lookup, stop=None, log=print):
     br = h["bridge"]
     if br["kind"] == "routine":
-        return run_routine(s, h["macro"]["name"], br["code"], params, lookup, stop, log=log)
+        return run_routine(s, h["macro"]["name"], br["code"], params, lookup, stop, timeout=br.get("timeout", 900), log=log)
     return run_page(s, br["js"], [params], read_post=bool(br.get("readPost")), stop=stop, log=log)
