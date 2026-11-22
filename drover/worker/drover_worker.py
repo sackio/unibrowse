@@ -1226,6 +1226,9 @@ class Hands:
             # step away first, which is also what a hand that missed does.
             tx, ty = (left + w * random.uniform(0.3, 0.7),      # off-centre, well inside
                       top + h * random.uniform(0.3, 0.7))
+            if self.popup_over(self.dx + tx * dpr, self.dy + ty * dpr):
+                self.press("Escape")
+                time.sleep(0.4)
             if attempt:
                 self.move_screen(round(self.dx + tx * dpr) - random.randint(40, 70),
                                  round(self.dy + ty * dpr) - random.randint(25, 50))
@@ -1234,11 +1237,21 @@ class Hands:
             # mousemove late: 50 ms read null on every try in a new pod, and
             # platform.claude.com blocks its renderer for longer than that
             # while it hydrates. Wait for the sighting before judging the aim.
+            # ⛔ A SIGHTING CAN BE STALE: on slack.com/signin (2026-11-22) the page
+            # reported the retry's step-away point, 44,49 px short, and the offset
+            # was re-learned from it, so every later aim missed. Wait for a
+            # sighting where the aim should be; a real miss costs the full wait.
             for _ in range(20):
                 time.sleep(0.08)
                 got = self.seen()
-                if got:
+                if got and abs(got[0] - tx) < 4 and abs(got[1] - ty) < 4:
                     break
+            else:
+                # Still elsewhere after the wait, yet the window geometry backs the
+                # offset we aimed with: the last move never reached the page.
+                g = got and self.geometry()
+                if g and abs(g[0] - self.dx) < 4 and abs(g[1] - self.dy) < 4:
+                    got = None
             # ⛔ A HIT IS "THE CONTROL THAT OWNS THE TARGET", NOT THE TARGET NODE.
             # Amazon's a-button is <span.a-button><input.a-button-input> (a
             # transparent submit stretched over the whole button) + <span
@@ -1392,6 +1405,34 @@ class Hands:
             return bool(self.b.eval("document.hasFocus()"))
         except RuntimeError:
             return False
+
+    def popup_over(self, x, y):
+        """Is one of Chrome's own small popup windows (autofill or passkey
+        suggestions, a select list) on top of this screen point? It is browser UI:
+        the page cannot see it, elementFromPoint says the control is clear, and the
+        press is swallowed. slack.com/signin 2026-11-22: focusing the email field
+        opened a 286x58 one over "Sign In With Email"; Escape closes it."""
+        try:
+            wins = xdo("search", "--onlyvisible", "--name", "").split()
+        except RuntimeError:
+            return None
+        ours = None
+        for w in wins:
+            try:
+                d = dict(l.split("=", 1) for l in xdo("getwindowgeometry", "--shell", w).splitlines() if "=" in l)
+                wx, wy, ww, wh = (int(d[k]) for k in ("X", "Y", "WIDTH", "HEIGHT"))
+                if wh < 40 or ww < 60 or ww * wh > 500000 or not (wx <= x < wx + ww and wy <= y < wy + wh):
+                    continue                                    # a tooltip, the browser itself, or elsewhere
+            except (RuntimeError, ValueError, KeyError):
+                continue
+            try:
+                pid = int(xdo("getwindowpid", w))
+            except (RuntimeError, ValueError):
+                pid = None                                      # an override-redirect popup need not name one
+            ours = ours or self.b._pids()
+            if pid is None or pid in ours:
+                return w
+        return None
 
     def _chrome_windows(self):
         """Our Chrome's X windows as (id, area), smallest first -- the content
