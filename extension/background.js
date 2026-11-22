@@ -781,11 +781,8 @@ class TabManager {
       // ⛔ STEALTH BY DEFAULT — WE NO LONGER BRAND THE TAB TITLE. Ben,
       // #unibrowse 2026-10-21 11:25 EDT: "get rid of all the stuff like mCP
       // renaming and all that crap and make our extension stealth by default".
-      // MEASURED that morning: Amazon serves its "[removed per Ben's directive]" page to
-      // any browser carrying this extension's footprint — on the warm rig the
-      // extension never even connected and the wall still appeared, so it is the
-      // injected evidence, not the remote control. A renamed document.title is
-      // the cheapest possible tell: one string compare from any page script.
+      // A renamed document.title is the cheapest possible tell: one string
+      // compare from any page script.
       // ⭐ We STRIP instead of skipping, so a tab that already carries the
       // prefix from an older worker gets cleaned the first time we touch it.
       try {
