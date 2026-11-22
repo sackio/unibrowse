@@ -6,7 +6,7 @@
 #
 #   drover/outreach/run-signups.sh [N=320] [shards=16]     # one chunk; DRY=1 fills without sending
 #
-# Queue:   business/outreach/data/drover-signups.tsv  (brand domain address persona last_status)
+# Queue:   business/outreach/data/drover-signups.tsv  (brand domain address persona last_status [url])
 # Lane:    business/outreach/data/drover-signups-lane.tsv  (lane.py's results; dedupes re-runs)
 # Report:  business/outreach/data/drover-signups-done.tsv  (date brand domain address result)
 # Trip at Hand (jf) rows go first. Exits 3 when the queue is empty.
@@ -76,6 +76,8 @@ for r in rows:
     url, brand = f"https://{r['domain']}/", r["brand"]
     if brand == "ots" and r["domain"] in NL: url = NL[r["domain"]]
     if brand == "ots" and r["domain"] in NOFORM: brand = "ots-nl"
+    # Optional 6th column `url` (business-2 11-22): the form's own page when it is not on the homepage.
+    if (r.get("url") or "").startswith("http"): url = r["url"]
     key = f"{brand}|{r['domain']}|{r['address']}"
     if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
