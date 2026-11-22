@@ -399,6 +399,13 @@ class Browser:
         args = [CHROME, f"--user-data-dir={self.profile}", "--remote-debugging-pipe",
                 "--no-first-run", "--no-default-browser-check", "--password-store=basic",
                 "--disable-features=Translate",
+                # A kept profile whose last container was killed has exit_type
+                # Crashed, and Chrome then draws "Restore pages?" over the page's
+                # top right (screen 1593-1910, 87-334). It is browser UI: the page
+                # cannot see it, elementFromPoint says the link is clear, and every
+                # press there is swallowed while `act` reads carousel mutations as
+                # success (Amazon Returns & Orders, measured 2026-11-22).
+                "--hide-crash-restore-bubble",
                 # Put Chrome's shared memory on disk-backed /tmp, not the
                 # memory-backed /dev/shm emptyDir (which counts against this pod's
                 # memory cgroup). Lets the request drop to ~2Gi so more shards fit
