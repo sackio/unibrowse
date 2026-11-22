@@ -2265,6 +2265,8 @@ def job_session(b, url, steps, out, shot):
                     _ss = {"lax": "Lax", "strict": "Strict", "none": "None",
                            "no_restriction": "None"}
                     params = []
+                    persist = float(st.get("persistSession", 43200) or 0)
+                    persisted = 0
                     for c in cks:
                         p = {"name": c["name"], "value": c["value"],
                              "domain": c.get("domain"), "path": c.get("path") or "/"}
@@ -2278,9 +2280,19 @@ def job_session(b, url, steps, out, shot):
                         exp = c.get("expires") or c.get("expirationDate")
                         if exp and exp > 0:
                             p["expires"] = exp
+                        elif persist:
+                            # ⛔ A SESSION cookie (no expiry) dies when this Chrome
+                            # exits, so a transplanted login (PayPal's auth cookies
+                            # are all session-only) was gone by the next run --
+                            # thread-business-1 2026-11-22 found paypal-pushbuild
+                            # signed out right after a verified transplant. Persist
+                            # it for `persistSession` seconds (default 12h), as
+                            # Chrome's "continue where you left off" does.
+                            p["expires"] = time.time() + persist
+                            persisted += 1
                         params.append(p)
                     b.send("Storage.setCookies", {"cookies": params})
-                    note(i, st, "ok", {"set": len(params),
+                    note(i, st, "ok", {"set": len(params), "sessionPersisted": persisted,
                                        "names": sorted({c["name"] for c in cks})})
                 elif do == "setstorage":
                     # ⛔ VALUES NEVER THROUGH THE LOG, same rule as setcookies. The
