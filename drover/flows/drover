@@ -69,7 +69,8 @@ def known_profiles():
 def require(name):
     path = _lock.profile_path(name)
     if not os.path.isdir(path):
-        raise SystemExit("⛔ no profile %r at %s. `drover profiles` lists them." % (name, path))
+        raise SystemExit("⛔ no profile %r at %s. `drover profiles` lists them; "
+                         "`drover new %s --seat <you>` makes an empty, logged-out one." % (name, path, name))
     return path
 
 
@@ -237,6 +238,21 @@ def cmd_open(args):
     print("SHOT:", os.path.join(out, "%s_open.png" % _lock.profile_name(args.name)))
 
 
+def cmd_new(args):
+    """An empty, LOGGED-OUT profile for anonymous reads (a bot-walled page, a
+    manual PDF). Nothing is copied in; it never holds anyone's login unless a
+    later transplant or sign-in puts one there. (appliances 2026-11-22: drover
+    open refused an unknown name and there was no way to make one.)"""
+    import re
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{1,62}", args.name):
+        raise SystemExit("⛔ profile names are lowercase [a-z0-9._-], 2-63 chars.")
+    path = _lock.profile_path(args.name)
+    if os.path.exists(path):
+        raise SystemExit("⛔ %s already exists at %s -- use it, or pick a new name." % (args.name, path))
+    os.makedirs(path, mode=0o700)
+    print("created %s (logged out) for %s: %s" % (args.name, args.seat, path))
+
+
 def cmd_warm(args):
     meta = registry().get(args.name)
     if not meta or not meta.get("url"):
@@ -281,6 +297,10 @@ def main():
         p.add_argument("--egress", choices=["house", "us-vpn"], default="house")
         p.add_argument("--timeout", type=int, default=420)
         p.set_defaults(fn=fn)
+
+    p = sub.add_parser("new", help="create an empty, logged-out profile")
+    p.add_argument("name"); p.add_argument("--seat", required=True)
+    p.set_defaults(fn=cmd_new)
 
     p = sub.add_parser("warm", help="run the keepwarm check for a standing profile")
     p.add_argument("name"); p.add_argument("--alert", action="store_true")
