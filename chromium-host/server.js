@@ -1016,6 +1016,19 @@ const destroyInstance = (pid, { reason = "requested" } = {}) => {
   const freed = { pid, profileName: entry.profileName, display: entry.display, xvfbPid: null };
   try { entry.proc.kill("SIGTERM"); }
   catch (e) { return { ok: false, error: e.message }; }
+  // ⛔ ESCALATE. A chromium whose browser process is hung IGNORES SIGTERM — it is
+  // handled on the very thread that is stuck. MEASURED 2026-11-22: civic-fetch and
+  // shopify-landed-test (both with wedged extension workers) were "destroyed" here,
+  // returned ok, lost their Xvfb, and kept running — their network service went on
+  // answering the server's WS pings, so mcp-server listed them connected and the
+  // recording reaper timed out on them every tick. The relaunch path (above) already
+  // escalated; this one did not.
+  setTimeout(() => {
+    if (entry.proc.exitCode !== null || entry.proc.signalCode !== null) return;
+    console.warn(`[chromium-host] pid=${pid} profile=${entry.profileName} did not exit 5s after SIGTERM; SIGKILL`);
+    try { entry.proc.kill("SIGKILL"); }
+    catch (e) { console.warn(`[chromium-host] SIGKILL pid=${pid} failed: ${e.message}`); }
+  }, 5000).unref?.();
   // Reap the Xvfb bound to this instance's display.
   if (entry.display) {
     for (const [xpid, v] of launchedXvfbs) {
