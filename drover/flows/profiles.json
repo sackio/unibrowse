@@ -113,5 +113,15 @@
   "kind": "service",
   "site": "PlanetBids vendor portal, Pushbuild LLC bids@pushbuild.com (thread-freelance-4 WVWD bid 11-19, Ben #freelance-bids 08:42)",
   "egress": "house"
+ },
+ "nyscr-pb": {
+  "kind": "service",
+  "site": "NYS Contract Reporter (nyscr.ny.gov) vendor, Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
+  "egress": "house"
+ },
+ "eku-jaggaer-pb": {
+  "kind": "service",
+  "site": "EKU JAGGAER supplier (bids.sciquest.com CustomerOrg=EKU), Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
+  "egress": "house"
  }
 }
