@@ -1,0 +1,19 @@
+<!doctype html><html><head><title>Rec test</title><style>body{font:16px Arial;margin:20px}.hid{display:none}#box{width:80px;height:40px;background:#17c3a2;position:absolute;left:600px;top:300px}</style></head><body>
+<h1>Recorder <b>test</b> page</h1>
+<button id=b1 onclick="L('b1')">Save project to Drive</button> <button aria-label="Run the selected function" onclick="L('run')">▶</button>
+<button class=hid>Hidden Save</button> <button disabled id=dis>Disabled</button> <a href="#x" role=button onclick="L('rolebtn')">Continue</a> <button onclick="L('cwr')">Continue with selected record</button>
+<div role=menuitem onclick="L('mi')">Apps Script</div><div role=menuitem class=hid>Apps Script</div>
+<ul><li class=docs-sheet-tab>Leads<span> tab</span></li><li class=docs-sheet-tab>Weekly sales</li></ul>
+<label for=em>Email address</label><input id=em placeholder="info@example.com"> <label>Agree <input type=checkbox id=ck onchange="L('ck'+this.checked)"></label>
+<select id=sel onchange="L('sel'+this.value)"><option value=a>Alpha<option value=b>Beta<option value=c>Gamma</select>
+<textarea id=ta rows=3></textarea><div id=ce contenteditable=true aria-label="Body, required" style="border:1px solid #ccc;min-height:24px"></div>
+<div role=dialog aria-label=D><button>OK</button><span>Drive API</span></div>
+<div id=sh></div><iframe id=f src="frame.html?same"></iframe><iframe id=x src="FRAMEX"></iframe>
+<div id=box onmousedown="dn=1" ></div><button id=pop onclick="window.open('frame.html?pop','p','width=500,height=400')">Popup</button><a id=tab target=_blank href="frame.html?tab">Open tab</a>
+<button id=al onclick="L('confirm:'+confirm('sure?'))">Ask</button>
+<div style="height:1500px"></div><button id=far onclick="L('far')">Far button</button><p id=log></p>
+<script>window.LOG=[];function L(s){LOG.push(s)}
+const r=sh.attachShadow({mode:'open'});r.innerHTML='<button>Shadow go</button><span>Shadow text</span>';r.querySelector('button').onclick=()=>L('shadow');
+document.addEventListener('keydown',e=>L('k:'+e.key+(e.ctrlKey?'^':'')+(e.shiftKey?'+':'')+':'+e.code+(e.isTrusted?'':'!')));
+document.addEventListener('dblclick',e=>L('dbl:'+e.target.id));let d0=0;box.addEventListener('mousedown',e=>{d0=1;L('down')});document.addEventListener('mousemove',e=>{if(d0){box.style.left=(e.clientX-40)+'px';box.style.top=(e.clientY-20)+'px'}});document.addEventListener('mouseup',e=>{if(d0)L('up');d0=0});
+document.addEventListener('wheel',e=>L('w:'+e.deltaY));b1.addEventListener('mouseenter',()=>L('hover'));</script></body></html>
