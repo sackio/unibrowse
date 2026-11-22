@@ -59,9 +59,7 @@ direct URL at about one every 7 seconds and fetched product prices with curl pos
   `unibrowse`.
 - ⛔ **No curl, requests or fetch with a browser User-Agent** against a site we hold a login on.
 - Bulk reads belong on an official API or export. Ask `scout` for one first.
-- **A site that tells [removed per Ben's directive]:** tell Ben; it is Ben's call. **Amazon is decided**: its notice
-  (2026-10-15, 2026-11-22) is not a stop; drive it in human mode on drover, always, reading included
-  (Ben, #unibrowse 2026-11-22 13:16 and 13:19).
+- **Amazon:** human mode on drover, always, reading included (Ben, #unibrowse 2026-11-22 13:16).
 
 ## When a lane fails
 
