@@ -274,7 +274,9 @@ DISCOVER_SIGNUP = r"""(() => {
   const mark = (e, k) => { e.setAttribute('data-ub-f', k); return e; };
   document.querySelectorAll('[data-ub-f]').forEach(e => e.removeAttribute('data-ub-f'));
   const NEWS = /subscribe|newsletter|list-manage|klaviyo|ctct|convertkit|mailerlite|sendinblue|brevo|mailchimp|omnisend|sign ?up|join|updates|email list|mailing list|stay in (touch|the loop)|inbox/i;
-  const BAD = /log ?in|sign ?in|password|register|create (an )?account|checkout|search|comment|contact us|get a quote|request a quote|message/i;
+  // "message" alone matched SMS consent copy ("message and data rates may apply") and dropped
+  // obama.org's list form (ots-signups 11-22); a contact form says it as a field or a verb.
+  const BAD = /log ?in|sign ?in|password|register|create (an )?account|checkout|search|comment|contact us|get a quote|request a quote|your message|leave (us )?a message|send (us )?a message/i;
   const SUB = "button[type=submit],input[type=submit],input[type=image],button:not([type]),button[type=button],[role=button],a[class*=button i],a[class*=btn i]";
   const scopeOf = em => em.closest('form') || em.closest('*:has(button),*:has(input[type=submit]),*:has([role=button])') || null;
   const cands = [];
@@ -283,7 +285,10 @@ DISCOVER_SIGNUP = r"""(() => {
         || /^(radio|checkbox|hidden|button|submit)$/i.test(em.type)) continue;  // "contact by: Email" radio (lindenhurstlibrary.org 11-04)
     const sc = scopeOf(em);
     if (!sc || sc === document.body || sc === document.documentElement) continue;
-    if (sc.querySelector('textarea, input[type=password], input[type=search], select[name*=country i][required]')) continue;
+    // VISIBLE ones only: reCAPTCHA's hidden g-recaptcha-response textarea and a select2 search box
+    // disqualified real newsletter forms (ots-signups 11-22: townofdelmar.us, cookcountyassessoril.gov).
+    if ([...sc.querySelectorAll('textarea, input[type=password], input[type=search], select[name*=country i][required]')]
+        .some(e => vis(e) && !/recaptcha|captcha-response|select2|searchbox/i.test(e.name + ' ' + e.className + ' ' + (e.getAttribute('role') || '')))) continue;
     const others = [...sc.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([type=image])")]
       .filter(e => vis(e) && e !== em && !/first|last|name/i.test(e.name + e.id + (e.placeholder || '')));
     // A required extra (phone, zip, company...) no longer disqualifies: FILL_REQUIRED fills it with the
@@ -301,7 +306,11 @@ DISCOVER_SIGNUP = r"""(() => {
     let pop = false;
     for (let p = em; p && p !== document.body; p = p.parentElement)
       if (getComputedStyle(p).position === 'fixed') { pop = r.top >= 0 && r.bottom <= innerHeight; break; }
-    cands.push({em, sc, btn, news: NEWS.test(blob), extra: others.length, pop});
+    // The list wording often sits in the heading ABOVE the form, not inside it (obama.org, a Salesforce
+    // form under "Get updates from the Obama Foundation"; ots-signups 11-22). Read the enclosing block too.
+    const wrap = sc.parentElement && (sc.parentElement.closest('section,footer,aside,[class*=newsletter i],[class*=signup i],[class*=subscribe i]') || sc.parentElement.parentElement);
+    const near = wrap && wrap !== document.body ? (wrap.innerText || '').slice(0, 400) : '';
+    cands.push({em, sc, btn, news: NEWS.test(blob) || NEWS.test(near), extra: others.filter(e => e.required || e.getAttribute('aria-required') === 'true').length, pop});
   }
   const pick = cands.find(c => c.pop && (c.news || c.extra === 0)) || cands.find(c => c.news) || cands.find(c => c.extra === 0);
   if (!pick) return JSON.stringify({ok: false, why: cands.length ? 'only non-newsletter email forms' : 'no-signup-form'});
