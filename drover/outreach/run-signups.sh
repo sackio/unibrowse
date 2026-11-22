@@ -92,20 +92,35 @@ except OSError: HELD = set()
 # Same for rows other running jobs have claimed (the awk filter below runs after the interleave too).
 try: HELD |= {l.strip() for l in open(f"{O}/data/drover-signups-inflight.keys") if l.strip()}
 except OSError: pass
+# Platform cap (business-2 11-21 20:11, option c): lane.py mix_cap holds Squarespace/Duda to 10% of each batch
+# and dropped them wholesale, so brands whose next rows were Squarespace (ots, pb) got ~0 picks. Each brand
+# now takes a capped-platform row only while those stay under 9% of the order so far; otherwise its next
+# row on another platform fills the slot, so the brand keeps its share.
+import collections, re, urllib.parse
+CAPPED = set()
+try:
+    for f in csv.DictReader(open(f"{O}/data/drover-formcheck.tsv"), delimiter="\t"):
+        if (f.get("platform") or "").lower() in ("squarespace", "duda"): CAPPED.add(f["domain"].lower())
+except OSError: pass
+dom = lambda u: re.sub(r"^www\.", "", urllib.parse.urlsplit(u).netloc.lower())
 by = {}
 for x in out:
-    if x[1][4] not in HELD: by.setdefault(x[0], []).append(x)
-head = by.pop("ifta", [])
-cur = {b: 0.0 for b in by if b in MIX}
-pos = {b: 0 for b in cur}
-mixed = []
+    if x[1][4] not in HELD: by.setdefault(x[0], ([], []))[dom(x[1][0]) in CAPPED].append(x)
+head = [x for l in by.pop("ifta", ([], [])) for x in l]
+q = {b: (collections.deque(by[b][0]), collections.deque(by[b][1])) for b in by if b in MIX}
+cur = {b: 0.0 for b in q}
+mixed, ncap = [], 0
 while cur:
     tot = sum(MIX[b] for b in cur)
     for b in cur: cur[b] += MIX[b]
     b = max(cur, key=cur.get); cur[b] -= tot
-    mixed.append(by[b][pos[b]]); pos[b] += 1
-    if pos[b] >= len(by[b]): del cur[b]
-out = head + mixed + [x for b, l in by.items() if b not in MIX for x in l]
+    plain, cap = q[b]
+    if cap and (not plain or ncap + 1 <= 0.09 * (len(mixed) + 1)):
+        mixed.append(cap.popleft()); ncap += 1
+    else:
+        mixed.append(plain.popleft())
+    if not plain and not cap: del cur[b]
+out = head + mixed + [x for b, l in by.items() if b not in MIX for x in l[0] + l[1]]
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
 EOF
