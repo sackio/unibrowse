@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Read live Amazon search results — titles, prices, $/oz — via Drover.
 
-⭐ WHY DROVER, NOT THE UNIBROWSE EXTENSION. Amazon serves the unibrowse
-extension (CDP + chrome.debugger) a 2,654-byte page with no results. Drover drives a real branded Chrome under Xvfb with input through
+⭐ WHY DROVER. Drover drives a real branded Chrome under Xvfb with input through
 XTEST (isTrusted hardware events) and reads over the CDP debugging PIPE, so
 there is no --remote-debugging-port and no navigator.webdriver. Measured
 2026-10-25 by `unibrowse`: a logged-out "unsweetened almond milk" search
