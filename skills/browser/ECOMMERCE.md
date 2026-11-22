@@ -1,5 +1,7 @@
 # E-Commerce Automation Module
 
+> ⛔ **Amazon: drover in human mode, always, reading included** (Ben, #unibrowse 2026-11-22 15:10). Run a macro's human-mode twin (`humanize.py run`), not the macro. How: top of the `amazon-shop` skill.
+
 ## Purpose
 
 This module provides specialized guidance for e-commerce operations on Amazon, Google Shopping, Walmart, and multi-site price comparison. It leverages 34 site-specific e-commerce macros (17 Amazon + 12 Google Shopping + 5 Walmart) plus universal macros for other e-commerce sites.

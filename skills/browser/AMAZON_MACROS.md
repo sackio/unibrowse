@@ -1,5 +1,7 @@
 # 🤨 Amazon Macros Reference
 
+> ⛔ **Amazon: drover in human mode, always, reading included** (Ben, #unibrowse 2026-11-22 15:10). Run a macro's human-mode twin (`humanize.py run`), not the macro. How: top of the `amazon-shop` skill.
+
 Complete reference for all 17 Amazon-specific macros used by the e-commerce sub-agent.
 
 ## Table of Contents
