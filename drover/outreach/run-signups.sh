@@ -77,7 +77,9 @@ for r in rows:
     if brand == "ots" and r["domain"] in NL: url = NL[r["domain"]]
     if brand == "ots" and r["domain"] in NOFORM: brand = "ots-nl"
     # Optional 6th column `url` (business-2 11-22): the form's own page when it is not on the homepage.
-    if (r.get("url") or "").startswith("http"): url = r["url"]
+    # A 6th field under a 5-column header lands in DictReader's restkey (None), so read it from there too.
+    u6 = r.get("url") or (r.get(None) or [""])[0]
+    if u6.startswith("http"): url = u6
     key = f"{brand}|{r['domain']}|{r['address']}"
     if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
