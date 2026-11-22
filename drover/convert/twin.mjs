@@ -10,7 +10,7 @@ const READ_POST = new Set([
 ]);
 // State the page itself holds in JS: not visible from the isolated world.
 const PAGE_STATE = /window\.(__APOLLO_STATE__|__NEXT_DATA__|__INITIAL_STATE__|__PRELOADED_STATE__|ytInitialData)\b/;
-const BLOCK = /^(write-|needs-page-world|async-escape|parse-error|not-a-function|unknown-ctx)/;
+const BLOCK = /^(write-|amazon-fetch|needs-page-world|async-escape|parse-error|not-a-function|unknown-ctx)/;
 
 export function twin(m, r) {
   const line = { status: r.status, flags: r.flags };
@@ -35,6 +35,7 @@ export function twin(m, r) {
       const readPost = READ_POST.has(key);
       const b = bridge(code);
       flags = b.flags.filter(f => !(readPost && f.kind === "write-network"));
+      if (/(^|\.)amazon\./.test(m.site || "") && /\bfetch\s*\(/.test(code)) flags.push({ line: 0, kind: "amazon-fetch", note: "fetches Amazon data in code instead of opening the page (amazon-shop rule); refused at run time" });
       const pure = !b.writes && !flags.length && !/\bfetch\s*\(|setTimeout\([^)]*\.click|XMLHttpRequest/.test(code);
       if (pure) { const p = parseMacro(code); br = { kind: "read", js: p.text.slice(p.fn.start, p.fn.end), ...(PAGE_STATE.test(code) ? { world: "main" } : {}) }; }
       else {
