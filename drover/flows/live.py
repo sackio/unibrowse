@@ -171,7 +171,10 @@ class Live:
         return os.path.join(self.path + "-shots", "shot.png")
 
     def act(self, do, sel=None, text=None, **kw):
-        return self.op("act", do=do, sel=sel, text=text, **kw)
+        # A human-cadence type runs ~1 char/s; a flat 120s op timeout cut off
+        # anything over ~100 chars mid-word (p92). Scale it with the text.
+        t = 120 + (1.2 * len(kw.get("value") or "") if do == "type" else 0)
+        return self.op("act", timeout=t, do=do, sel=sel, text=text, **kw)
 
     def wait_for(self, sel, seconds=20, text=None):
         """Poll SENSE until the element exists and is visible (or `seconds` pass)."""

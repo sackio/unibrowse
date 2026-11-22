@@ -1220,7 +1220,14 @@ class Hands:
                 sx, sy = self.where()
                 self.dx, self.dy = sx - got[0] * dpr, sy - got[1] * dpr
         else:
-            raise RuntimeError(f"pointer would not land (pointer {self.where()}, page saw {got}) on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
+            # Name what the page has at the point it saw, so the next miss says
+            # WHY (p92: aim == sighting, hit-test false -> something covers it).
+            try:
+                under = got and self.b.eval(
+                    f"(e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 3).join('.') : '') + (getComputedStyle(e).pointerEvents === 'none' ? '[pe:none]' : '') : null)(document.elementFromPoint({got[0]}, {got[1]}))")
+            except RuntimeError:
+                under = None
+            raise RuntimeError(f"pointer would not land (pointer {self.where()}, page saw {got}, under it: {under}) on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
                                f" page saw {got} pointer {self.where()})")
         pre, dwell = hm.press_timing(CFG)
         xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
@@ -2658,7 +2665,13 @@ def job_serve(b, port, outdir):
     def dismiss():
         """Clear what covers the page: Escape first (modals, popovers, native
         select popups), then a visible close/decline control on the coverer."""
-        xdo("key", "--clearmodifiers", "Escape"); time.sleep(0.4)
+        # ⛔ NO ESCAPE ON A PAGE HOLDING A CAPTCHA. Escape dismisses the
+        # reCAPTCHA/hCaptcha challenge popup and can drop a solved token: a
+        # retry's dismiss() killed a solved reCAPTCHA on brickset (p92,
+        # 2026-11-21). Close buttons on the coverer are still tried below.
+        held = b.eval("""(() => document.querySelectorAll('textarea[name="g-recaptcha-response"], textarea[name="h-captcha-response"], input[name="cf-turnstile-response"], iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]').length)()""")
+        if not held:
+            xdo("key", "--clearmodifiers", "Escape"); time.sleep(0.4)
         s0 = b.eval("(%s)(null)" % SENSE_JS) or {}
         for bl in s0.get("blockers") or []:
             if bl.get("close"):
@@ -2667,7 +2680,7 @@ def job_serve(b, port, outdir):
                     return {"closed": bl.get("what")}
                 except RuntimeError:
                     pass
-        return {"escape": True, "remaining": [x.get("what") for x in (s0.get("blockers") or [])]}
+        return {"escape": not held, **({"escapeSkipped": "captcha on page"} if held else {}), "remaining": [x.get("what") for x in (s0.get("blockers") or [])]}
 
     def run(c):
         op = c.get("op")
