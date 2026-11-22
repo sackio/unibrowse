@@ -608,6 +608,41 @@ class Browser:
         except Exception:
             return False
 
+    def _pace(self, url):
+        """Human pacing for page loads by URL on a kept profile (Ben, #unibrowse
+        2026-11-22, ask a0ai): a seat opened 305 signed-in Amazon order pages one
+        every ~7s. DROVER_PACE="lo,hi,cap" is set by the launcher per profile
+        (_drover.pace_env): wait lo..hi seconds since the last load of the SAME
+        site, and refuse past `cap` loads of one site per rolling hour (0 = no
+        cap). The history lives in the profile, so a new run does not reset it.
+        Clicked links are not counted: following links is the point."""
+        spec = os.environ.get("DROVER_PACE")
+        if not spec or not self.keep or not url.startswith("http"):
+            return
+        from urllib.parse import urlparse
+        lo, hi, cap = [float(x) for x in spec.split(",")]
+        site = ".".join((urlparse(url).hostname or "").split(".")[-2:])
+        path, now = os.path.join(self.keep, ".drover_pace.json"), time.time()
+        try:
+            with open(path) as fh:
+                hist = json.load(fh)
+        except (OSError, ValueError):
+            hist = {}
+        hist = {s: [x for x in v if now - x < 3600] for s, v in hist.items()}
+        mine = hist.setdefault(site, [])
+        if cap and len(mine) >= cap:
+            raise RuntimeError("PACE: %d loads of %s by URL in the last hour on this profile (cap %d). "
+                               "Stop, follow links instead, or wait %d min. Skill browser-lanes."
+                               % (len(mine), site, cap, (3600 - (now - mine[0])) / 60 + 1))
+        if mine:
+            time.sleep(max(0.0, random.uniform(lo, hi) - (now - mine[-1])))
+        mine.append(time.time())
+        try:
+            with open(path, "w") as fh:
+                json.dump({s: v for s, v in hist.items() if v}, fh)
+        except OSError:
+            pass
+
     def navigate(self, url, settle=2.0, timeout=45, referrer=None, transition=None):
         # ⭐ HUMAN-MODE NAVIGATION (Ben, #unibrowse 2026-10-31: "navigating to
         # Links properly", enforced "on pretty much every site automatically").
@@ -629,6 +664,7 @@ class Browser:
                 referrer, transition = last, "link"
         if referrer and not transition:
             transition = "link"
+        self._pace(url)
         params = {"url": url}
         if referrer:
             params["referrer"] = referrer

@@ -248,6 +248,24 @@ def rundir(profile):
     return str(d)
 
 
+def pace_env(profile):
+    """docker args for human pacing (worker Browser._pace). Catalog kind decides:
+    standing (a real person's login) = 8-20s between loads of one site and 40 an
+    hour; service (a data lane with its own pacing) = none; anything else (a
+    working profile) = 3-9s, no cap. `page_cap` / `pace` in profiles.json override."""
+    name = pathlib.Path(profile).name
+    try:
+        ent = json.loads((pathlib.Path(__file__).resolve().parent / "profiles.json").read_text()).get(name) or {}
+    except (OSError, ValueError):
+        ent = {}
+    kind = ent.get("kind") if isinstance(ent, dict) else None
+    if kind == "service" or name.startswith("apis-"):  # apis-*: data lanes, some uncataloged
+        return []
+    pace = ent.get("pace") or ("8,20" if kind == "standing" else "3,9")
+    cap = ent.get("page_cap", 40 if kind == "standing" else 0)
+    return ["-e", "DROVER_PACE=%s,%s" % (pace, cap)]
+
+
 def run_session(profile, steps, timeout=420, share=None, out=None, background=False):
     """Run one `session` container. `share` is mounted rw at /share -- the
     orchestrator drops the emailed code there mid-run -- and `out` rw at /out
@@ -255,6 +273,11 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     the caller to clean up, because an orchestrated login has to do host work
     (read mail, open the link elsewhere) WHILE the browser holds its tab.
     """
+    # Pacing adds waits the caller's timeout never budgeted for: give each nav its
+    # longest possible wait back, so a run that fit before still fits.
+    pace = pace_env(profile)
+    if pace:
+        timeout += sum(st.get("do") == "nav" for st in steps) * float(pace[1].split("=")[1].split(",")[1])
     td = tempfile.mkdtemp(prefix="drover-steps-", dir=rundir(profile))
     try:
         pathlib.Path(td, "steps.json").write_text(json.dumps(steps))
@@ -267,7 +290,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
             "--security-opt", "seccomp=unconfined",
             "-e", "DROVER_PROFILE=/prof",
             "-v", f"{profile}:/prof", "-v", f"{td}:/steps:ro",
-        ] + bounds()
+        ] + bounds() + pace
         if share:
             cmd += ["-v", f"{share}:/share"]
         if out:

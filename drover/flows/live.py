@@ -69,7 +69,7 @@ class Live:
                "--security-opt", "seccomp=unconfined",
                "-e", "DROVER_PROFILE=/prof", "-e", "DROVER_SERVE_HOST=0.0.0.0",
                "-v", f"{self.path}:/prof", "-v", f"{out}:/out",
-               "-p", f"127.0.0.1:{self.port}:8790"] + _drover.bounds()
+               "-p", f"127.0.0.1:{self.port}:8790"] + _drover.bounds() + _drover.pace_env(self.path)
         for v in ["DROVER_PROXY", "DROVER_PROXY_BYPASS", "DROVER_CHROME_ARGS", "DROVER_WM", "DROVER_SCREEN"] + self.env:
             if os.environ.get(v):
                 cmd += ["-e", v]               # by NAME: the value never reaches argv
