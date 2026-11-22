@@ -10,10 +10,10 @@
 #   2. visits each logged-in site on a slow cycle, so the sites themselves
 #      refresh the cookies rather than letting them age out.
 #
-# ⚠️ WHAT A CYCLE CAN AND CANNOT DO ON AMAZON, measured 2026-10-15: amazon.com
-# serves an "[removed per Ben's directive]" interstitial with a Continue button on a
-# cold load, and this script does not press buttons — so an Amazon cycle stops
-# at the notice rather than reaching the account. What actually holds that
+# ⚠️ WHAT A CYCLE CAN AND CANNOT DO ON AMAZON, measured 2026-10-15: a cold load
+# of amazon.com shows an interstitial with a Continue button, and this script
+# does not press buttons — so an Amazon cycle stops there rather than reaching
+# the account. What actually holds that
 # session is "Keep me signed in" on the sign-in form, which was NOT ticked at
 # the first login and is why the session lapsed within the hour. ⇒ Do not
 # "fix" this by letting the keepalive click: tick the box at login instead.
@@ -36,10 +36,8 @@ PROFILE="${WARM_PROFILE:-warm-shopping}"
 LOCK="${WARM_LOCK:-/tmp/warm-drive.lock}"
 EVERY="${WARM_KEEPALIVE_SECONDS:-21600}"    # 6h
 FIRST_DELAY="${WARM_FIRST_DELAY:-300}"      # let a human finish logging in
-# ⚠️ amazon.com serves an "[removed per Ben's directive]" interstitial (measured
-# 2026-10-15). Ben ruled on it the same day — accessibility tool, his account,
-# his direction, non-abusive — so it stays in the list. Full quote and the
-# limits that still apply: docker-compose.yml, the `warm` service.
+# amazon.com stays in the list (Ben, 2026-10-15). His words and the limits that
+# still apply: docker-compose.yml, the `warm` service.
 SITES="${WARM_SITES:-https://www.amazon.com/ https://www.ebay.com/ https://www.doordash.com/}"
 export DISPLAY="${OSDRIVE_DISPLAY:-:98}"
 

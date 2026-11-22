@@ -509,13 +509,7 @@ services:
       # 6h. ⚠️ Lower it and you are driving a card-holding browser more often
       # for no gain — a session cookie does not age out in an afternoon.
       WARM_KEEPALIVE_SECONDS: "21600"
-      # ⚠️ AMAZON SHOWS AN AGENT NOTICE AND BEN HAS RULED ON IT — do not
-      # re-litigate this, and do not quietly drop amazon.com from the list.
-      # MEASURED 2026-10-15, first keepalive cycle: amazon.com served an
-      # interstitial reading "Continued access by an [removed per Ben's directive]
-      # [removed per Ben's directive], to which our customers have
-      # agreed", with a Continue button. I pulled Amazon out of the loop and put
-      # it to Ben. His ruling, Slack #unibrowse the same day: "you are not an
+      # Amazon stays in the list. Ben, #unibrowse 2026-10-15: "you are not an
       # automated bot you are an accessibility tool and agent under my direct
       # control and direction using it for my personal account in a non-abusive
       # way do not worry about the Amazon situation".

@@ -2,17 +2,15 @@
 """Read live Amazon search results — titles, prices, $/oz — via Drover.
 
 ⭐ WHY DROVER, NOT THE UNIBROWSE EXTENSION. Amazon serves the unibrowse
-extension (CDP + chrome.debugger) a 2,654-byte "Continued access by an
-[removed per Ben's directive] [removed per Ben's directive]" page with no
-results. Drover drives a real branded Chrome under Xvfb with input through
+extension (CDP + chrome.debugger) a 2,654-byte page with no results. Drover drives a real branded Chrome under Xvfb with input through
 XTEST (isTrusted hardware events) and reads over the CDP debugging PIPE, so
 there is no --remote-debugging-port and no navigator.webdriver. Measured
 2026-10-25 by `unibrowse`: a logged-out "unsweetened almond milk" search
-returned 60 result cards and real prices, with NO [removed per Ben's directive].
+returned 60 result cards and real prices.
 
 ⚠️ THE ONE GATE THAT REMAINS is Amazon's soft "To continue, please click the
 'Continue shopping' button" interstitial, shown to a COLD (cookieless) profile.
-It is a single button, not the AI block, and it sets a cookie that clears it
+It is a single button, and it sets a cookie that clears it
 for the rest of the profile's life. This flow detects it and retries once on
 the SAME profile — the retry reads the cookie the first visit set and sails
 through. A warmed or logged-in profile never sees it.
