@@ -47,6 +47,22 @@ are done.
   sweeps in a Playwright container) are tolerated until drover has an equivalent. Do not add new
   ones without telling `unibrowse`.
 
+## Human mode is the default, for READING too
+
+Ben, #unibrowse 2026-11-22 (ask a0ai), after a seat opened 305 signed-in Amazon order pages by
+direct URL at about one every 7 seconds and fetched product prices with curl posing as Chrome:
+
+- **Follow links** the way a person would (search, list, item). Don't loop over URLs.
+- **drover paces page loads by URL** (`_drover.pace_env`): on a `standing` profile, 8-20 s between
+  loads of one site and at most 40 an hour; on other profiles, 3-9 s; `service` and `apis-*` data
+  lanes keep their own pacing. A `PACE:` error means stop, not work around it. Need more? Ask
+  `unibrowse`.
+- ⛔ **No curl, requests or fetch with a browser User-Agent** against a site we hold a login on.
+- Bulk reads belong on an official API or export. Ask `scout` for one first.
+- ⛔ **A site that tells [removed per Ben's directive] gets no more driving**, in any lane, human mode included.
+  Stop, tell Ben, and offer the official API, an export, or Ben doing the step. Amazon shows this
+  notice as of 2026-11-22 (also seen 2026-10-15).
+
 ## When a lane fails
 
 DM `unibrowse` and nobody else. Ben does not want to be asked how to log in or drive a site.
