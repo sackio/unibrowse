@@ -85,8 +85,16 @@ for b, _ in out: n[b] = n.get(b, 0) + 1
 # so every first-N pick is ~toy 50%, ink/pb/ots/jf/re 10% each. ifta (8 rows) still goes first. A brand
 # that runs dry drops out and the rest share its slots.
 MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 1, "jf": 1, "re": 1}
+# Captcha-held keys leave BEFORE the interleave: capskip.py drop runs after this and removed 5,346 toy keys
+# sitting at the head of toy's rows, which emptied toy (and ink) out of the first picks (11-21 18:05-20:05).
+try: HELD = {l.split("\t", 1)[0] for l in open(f"{O}/data/captcha-skipped.keys") if l.strip()}
+except OSError: HELD = set()
+# Same for rows other running jobs have claimed (the awk filter below runs after the interleave too).
+try: HELD |= {l.strip() for l in open(f"{O}/data/drover-signups-inflight.keys") if l.strip()}
+except OSError: pass
 by = {}
-for x in out: by.setdefault(x[0], []).append(x)
+for x in out:
+    if x[1][4] not in HELD: by.setdefault(x[0], []).append(x)
 head = by.pop("ifta", [])
 cur = {b: 0.0 for b in by if b in MIX}
 pos = {b: 0 for b in cur}
