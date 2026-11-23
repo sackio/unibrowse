@@ -11,7 +11,7 @@ for l in "$@"; do
   o=$S/rv-cron/$l-$(date +%m%d-%H%M).out
   ( cd $S && flock -n 9 || { echo "lane busy"; exit 0; }; LANE_K=barn bash -c "$(cat $S/$l/run.sh)" $S/$l/run.sh ) 9>$S/rv-cron/$l.lock > $o 2>&1; rc=$?
   # unibrowse 11-20: barn unschedulable -> rerun the same lane on office docker (1 shard, 3g) rather than lose the day (r82f too: business-2 11-22 13:44)
-  if [ $l != r75f ] && [ $l != ifta ] && grep -q BARN-UNSCHEDULABLE $o && [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 4 ]; then post unibrowse.v2 "lanecron $l: barn full, fell back to office docker: $(grep -m1 BARN-UNSCHEDULABLE $o | cut -c1-200)"
+  if [ $l != r75f ] && [ $l != ifta ] && grep -q BARN-UNSCHEDULABLE $o && [ "$(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo)" -ge 4 ]; then echo "FALLBACK-OFFICE (no DM; failure path still alerts, unibrowse 11-23 pace)" >> $o
     ( cd $S && flock -n 9 || { echo "lane busy"; exit 0; }; LANE_K=office KL_MAX_SHARDS=1 bash -c "$(cat $S/$l/run.sh)" $S/$l/run.sh ) 9>$S/rv-cron/$l.lock >> $o 2>&1; rc=$?; fi
   [ -f $S/$l/pods.log ] && cp $S/$l/pods.log $o.pods
   rows=$(grep -m1 -oE '^rows [0-9]+' $o | cut -d' ' -f2)
