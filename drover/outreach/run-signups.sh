@@ -23,7 +23,7 @@ INF=$O/drover-signups-inflight.keys; LK=/tmp/drover-signups-pick.lock
 unclaim() { [ -s "$W/claimed" ] && ( flock 9; grep -vxF -f "$W/claimed" "$INF" > "$INF.new"; mv "$INF.new" "$INF" ) 9>"$LK"; rm -rf "$W"; }
 trap unclaim EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
-[ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\n' > "$DONE"
+[ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\tnote\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
 python3 - "$O/drover-signups.tsv" "$L" "$O/drover-signups-retry.keys" > "$W/queue.tsv" <<'EOF'
 import csv, sys
@@ -237,7 +237,8 @@ for l in open(sys.argv[1]):
     r = json.loads(l)
     brand, domain, addr = r["key"].split("|")
     res = r["status"] if r["status"] in ("submitted", "noform") else "blocked"
-    print("\t".join([time.strftime("%Y-%m-%d %H:%M"), brand, domain, addr, res]))
+    note = (r["status"] + ": " + (r.get("note") or ""))[:160].replace("\t", " ").replace("\n", " ")  # business 11-23: diagnose blocked signups
+    print("\t".join([time.strftime("%Y-%m-%d %H:%M"), brand, domain, addr, res, note]))
 EOF
 fi
 python3 -c '
