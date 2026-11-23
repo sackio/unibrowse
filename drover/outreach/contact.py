@@ -504,6 +504,46 @@ QUOTE_FORM = r"""(() => {
 })()"""
 
 
+# ⛔ A blog COMMENT form is not a contact form: submitting it posts the message
+# publicly on someone's site (gedwage.com 2026-11-23: "Post Comment" was pressed,
+# thread-business-2). WordPress marks it unambiguously (#commentform, .comment-form,
+# wp-comments-post.php, comment_post_ID/comment_parent); other engines show it in
+# the submit label. Every lane. Returns the reason, or "".
+COMMENT_FORM = r"""(() => {
+  const e = document.querySelector("[data-ub-f='email']") || document.querySelector("[data-ub-f='message']");
+  const f = e && e.closest('form');
+  if (!f) return '';
+  if (f.id === 'commentform' || f.classList.contains('comment-form') || /wp-comments-post/i.test(f.getAttribute('action') || ''))
+    return 'comment form: ' + (f.id || f.getAttribute('action') || 'comment-form').slice(0, 60);
+  if (f.querySelector('[name=comment_post_ID],[name=comment_parent],[name=replytocom]')) return 'comment form: wp comment fields';
+  const sub = [...f.querySelectorAll('button,input[type=submit]')].map(x => (x.innerText || x.value || '').trim()).join(' | ');
+  const m = sub.match(/\b(post|add|submit|leave|publish) (a |your )?(comment|reply)\b|^\s*(comment|reply)\s*$/im);
+  return m ? 'comment submit: ' + m[0] : '';
+})()"""
+
+
+# A split name (First + Last boxes) that discovery marked as one 'full' field types
+# "Riley Hart" into First and "Hart" into Last ("Riley Hart Hart", messiah48111.com
+# 2026-11-23, thread-business-2). If a Last box sits in the same form as the 'full'
+# one, the 'full' box is really First: re-mark both. Returns "split" or "".
+SPLIT_NAME = r"""(() => {
+  const f = document.querySelector("[data-ub-f='full']");
+  if (!f) return '';
+  const form = f.closest('form') || f.parentElement.closest('fieldset,div,section') || document;
+  const hint = e => ((e.name || '') + ' ' + (e.id || '') + ' ' + (e.placeholder || '') + ' ' + (e.className || '') + ' '
+    + (e.getAttribute('aria-label') || '') + ' ' + ((e.labels && e.labels[0] && e.labels[0].textContent) || '')).toLowerCase();
+  let last = document.querySelector("[data-ub-f='last']");
+  if (!last) last = [...form.querySelectorAll("input[type=text],input:not([type])")]
+    .find(e => e !== f && !e.getAttribute('data-ub-f') && /last|surname|family|lname/.test(hint(e))
+      && e.getBoundingClientRect().width > 0);
+  if (!last) return '';
+  if (/last|surname|family|lname/.test(hint(f))) return '';   // the 'full' box is itself the Last one: leave it
+  last.setAttribute('data-ub-f', 'last');
+  f.setAttribute('data-ub-f', 'first');
+  return 'split';
+})()"""
+
+
 # ⛔ The v1 source's SUBMIT_RECT (cfg["SUBMIT_RECT"]) searches the WHOLE document
 # for a send/submit/contact button, with a bare `cands[0]` fallback. On a town
 # page that grabs a header "Contact" nav button or a "Submit Search" box -- a
@@ -521,7 +561,8 @@ SUBMIT_CONTACT = r"""(() => {
   const form = em && em.closest('form');
   let pick = null;
   if (form) {
-    const inForm = [...form.querySelectorAll(SUB)].filter(vis);
+    const inForm = [...form.querySelectorAll(SUB)].filter(vis)
+      .filter(e => !/\b(comment|reply)\b/i.test(e.innerText || e.value || ''));   // never a public comment button (COMMENT_FORM)
     pick = inForm.find(e => re.test((e.innerText || e.value || '') + ' ' + (e.name || '') + ' ' + (e.id || ''))) || inForm[0];
   }
   if (!pick) {   // no <form> wrapper (or an empty one): text-matched doc search, never a bare first button
@@ -806,6 +847,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         why = ""
     if why:
         return done("skip-quoteform", why)
+    try:
+        why = b.eval(COMMENT_FORM)
+    except Exception:
+        why = ""
+    if why:
+        return done("skip-commentform", why)
+    try:
+        if b.eval(SPLIT_NAME) == "split":
+            flds = found.setdefault("fields", {})
+            flds["first"], flds["last"], flds["full"] = True, True, False
+    except Exception:
+        pass
     town = row.get("town") or row["address"].split("@")[0]
     # A row may carry its own subject and message (per-recipient text, e.g. the
     # ca-up lane); "\n" in the TSV cell is a newline.

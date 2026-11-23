@@ -117,7 +117,19 @@ def window_open(tz):
 def run(a):
     rows = read_tsv(a.rows)
     i, n = int(os.environ.get("JOB_COMPLETION_INDEX", "0")), int(os.environ.get("DROVER_SHARDS", "1"))
+    pruned_f = os.environ.get("DROVER_PRUNED", "/ledger/pruned-keys.txt")
     for r in rows[i::n]:
+        # A row its lane's queue dropped AFTER this batch was cut is not sent: run.sh writes
+        # those keys to the shared ledger every poll (keys carry the lane prefix, so one file
+        # serves every lane). Read per row, so a prune lands within one row. (thread-business-2
+        # 2026-11-23: pruned orgs were still worked from the snapshot.) No ROW => stays undone.
+        try:
+            with open(pruned_f) as pf:
+                if r["key"] in {l.strip() for l in pf}:
+                    print(f"PRUNED {r['key']}", file=sys.stderr, flush=True)
+                    continue
+        except OSError:
+            pass
         # A row with a `tz` column is sent only inside its window; a closed one prints no ROW, so it stays
         # undone for a later run. Rows without `tz` are not gated (lanes that predate it).
         if r.get("tz") and not window_open(r["tz"]):

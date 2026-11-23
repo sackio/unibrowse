@@ -38,7 +38,7 @@ $K create configmap drover-inkf --from-file=rows.tsv="$D/rows.tsv" --from-file=c
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)  # per-exit block-rate ledger (business 11-08 10:32)
 $K create secret generic drover-proxy-inkf --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-inkf#g; s#name: drover-proxy}#name: drover-proxy-inkf}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-23cb4#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-23cb5#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 2#; s#parallelism: 4#parallelism: 2#; s#maxFailedIndexes: 4#maxFailedIndexes: 2#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"2\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
@@ -53,7 +53,7 @@ trap 'for j in $HELD; do $K patch job "$j" --type=merge -p "{\"spec\":{\"suspend
 cap() { { if [ "${LANE_K:-}" = barn ]; then python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py drover-inkf; else $K logs -l job-name=drover-inkf; fi; } 2>/dev/null | grep '^ROW ' | cut -c5- | python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py filter >> "$D/rows.all"; }
 : > "$D/rows.all"; rm -f "$D/written"
 # done rows are written every poll (business-3 10-30 13:27), so a killed shard loses nothing already submitted
-post() { cap; python3 "$D/post.py" "$D/rows.all" "$LOG" "$D/written"; }
+post() { cap; python3 "$D/post.py" "$D/rows.all" "$LOG" "$D/written"; python3 /mnt/nas/data/code/drover/drover/outreach/lanes/prunekeys.py "$D/rows.tsv" "$O/ink-contact-forms.tsv" >/dev/null 2>&1 || true; }  # orgs pruned mid-run are skipped by lane.py (business-2 11-23)
 n=0
 until $K get job drover-inkf -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do $K get pods -l job-name=drover-inkf --field-selector=status.phase=Failed -o name 2>/dev/null | while read p; do [ -s "$D/failed-${p##*/}.log" ] || $K logs ${p#pod/} --tail=80 > "$D/failed-${p##*/}.log" 2>&1; done; post; sleep 30; n=$((n+1)); if [ "${LANE_K:-}" = barn ] && [ $n -eq 30 ] && ! $K get pods -l job-name=drover-inkf --no-headers 2>/dev/null | grep -qE 'Running|Completed|Error'; then { date; $K describe pods -l job-name=drover-inkf | grep -E 'FailedScheduling' | tail -2; } > "$D/pods.log" 2>&1; $K delete job drover-inkf >/dev/null; $K delete secret drover-proxy-inkf >/dev/null; vpn-proxy release "$LID" >/dev/null 2>&1 || true; echo "BARN-UNSCHEDULABLE: no pod scheduled in 15 min: $(tail -1 "$D/pods.log" | cut -c1-200)"; exit 3; fi; done
 post; rm -f "$D/written"
