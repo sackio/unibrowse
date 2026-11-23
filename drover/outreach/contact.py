@@ -965,6 +965,16 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # business-2 11-23 (Ben #business 09:39, solver $60/month): a retry of a row that failed for a
             # non-captcha reason never buys a solve; the lane marks those rows nobuy=1.
             return done("blocked", f"{kind}: retry row, solve not bought")
+        if not token and kind.startswith("hcaptcha"):
+            # business 11-23: on Shopify the hCaptcha is invisible and Shopify's own submit handler
+            # re-runs it, so a bought token is never used (12/12 Shopify rows 11-23 graded
+            # net:no-request after the press). Don't buy until a native-submit path is proven.
+            try:
+                shop = bool(b.eval("!!(window.Shopify && window.Shopify.shop)", timeout=8))
+            except (RuntimeError, TimeoutError):
+                shop = False
+            if shop:
+                return done("blocked", f"{kind}: shopify-hcaptcha, solve not bought")
         if not token and not dry and os.environ.get("DROVER_SOLVER_URL") and kind in (("recaptcha", "hcaptcha") if signup else ("recaptcha", "hcaptcha", "turnstile", "captcha")):   # +hcaptcha on signups (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s)
             token, why = paid_solve(b, row["url"], kind, cfg)
             if token is None:
