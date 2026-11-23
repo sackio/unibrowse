@@ -18,6 +18,8 @@
 #     unibrowse-chfwd-chrome-net socat containers. Those must point at
 #     192.168.1.43:9020 and :9021.
 #
+# ⛔ cpuset 18-41: cores 0-17 are pinned to quantum-engine's market-data ingest
+# (quantum-engine ask, 2026-11-23 10:14). Keep every unibrowse container off them.
 # ⛔ Profiles are on the NAS (./chrome-profiles). Never run these on office and
 # server1 at the same time: two Chromes on one profile directory corrupt it.
 # ⛔ chromium-host cannot be built (its pinned chromium is gone from alpine);
@@ -28,8 +30,9 @@ services:
     image: 192.168.1.207:5050/unibrowse/chromium-host:2026-10-15
     ports:
       - "192.168.1.43:9020:9020"
-    mem_limit: 10g
+    mem_limit: 8g          # 5.1 GiB in use on office 11-23 10:15 with 6 browsers
     cpus: 3.0
+    cpuset: "18-41"
 
   chromium-host-chrome:
     image: 192.168.1.207:5050/unibrowse/chromium-host-chrome:2026-10-15b
@@ -37,6 +40,7 @@ services:
       - "192.168.1.43:9021:9020"
     mem_limit: 3g
     cpus: 2.0
+    cpuset: "18-41"
 
   mcp-fwd:
     image: alpine/socat:latest
@@ -45,6 +49,7 @@ services:
     restart: unless-stopped
     mem_limit: 64m
     cpus: 0.25
+    cpuset: "18-41"
     networks:
       unibrowse-network:
         aliases:
