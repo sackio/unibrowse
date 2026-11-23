@@ -767,7 +767,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             except Exception:
                 origin = None
             for path in ("/contact", "/contact-us", "/pages/contact"):
-                if not origin or found.get("ok"):
+                if not origin or not str(origin).startswith("http") or found.get("ok"):   # "null" on an error page (11-23)
                     break
                 if href and href.rstrip("/").endswith(path):
                     continue

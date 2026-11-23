@@ -36,8 +36,10 @@ case "$1 $2" in
   $KC get secret drover-solver -o go-template='{{range $k,$v := .data}}{{$k}}={{$v|base64decode}}{{"\n"}}{{end}}' >> "$j/env" 2>/dev/null
   # office ufw drops container->host, so 192.168.1.199:18791 times out from a lane container (11-06: 53 rows
   # "solve broker unreachable"); reach the broker container directly on the default bridge instead
-  bip=$(docker inspect drover-solve-broker -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' 2>/dev/null)
-  [ -n "$bip" ] && sed -i "s#^DROVER_SOLVER_URL=.*#DROVER_SOLVER_URL=http://$bip:18791#" "$j/env"
+  # 11-23: the broker lives on server1 now; office's old container is exited and inspect printed "invalid IP",
+  # giving a URL with a space (every office-fallback solve "unreachable"). Rewrite only for a RUNNING local broker.
+  bip=$(docker inspect drover-solve-broker -f '{{if .State.Running}}{{.NetworkSettings.Networks.bridge.IPAddress}}{{end}}' 2>/dev/null)
+  [[ "$bip" =~ ^[0-9]+(\.[0-9]+){3}$ ]] && sed -i "s#^DROVER_SOLVER_URL=.*#DROVER_SOLVER_URL=http://$bip:18791/solve#" "$j/env"
   for i in $(seq 0 $((n-1))); do
     docker run -d --init --name "$name-l$i" --memory=3g --cpus=2 --shm-size=512m --security-opt seccomp=unconfined \
       -v "$ST/cm-$cm:/lane:ro" --env-file "$j/env" -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$n \
