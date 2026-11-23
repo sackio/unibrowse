@@ -1145,7 +1145,8 @@ export const FetchToServerTool = z.object({
 export const RequestCaptchaSolveTool = z.object({
   name: z.literal("browser_request_captcha_solve"),
   description: z.literal(
-    "Hand a captcha to a human's phone and get a session id back immediately. " +
+    "⛔ RETIRED AS A LINK (Ben 2026-11-11): this now routes to Slipway — it calls browser_solve_on_phone with your extensionId, tabTarget, prompt and agent, and returns that tool's result; wait for the [slipway-solved] DM, then call browser_finish_phone_solve. Pass extensionId (required). The old tap-relay link below is minted only with legacyLink:true, for an explicit request. " +
+    "LEGACY: Hand a captcha to a human's phone and get a session id back immediately. " +
     "Serves a phone-sized page showing a live screenshot of the tab; the human taps it, and taps replay as REAL clicks (CDP Input) in that tab. " +
     "Publishes the page as an ATC artifact so it is reachable off-LAN with no VPN, and sends the link to the solver. " +
     "⭐ PASS `agent`: the notice is then sent AS you, so it appears in YOUR channel or thread rather than in a bare DM, and you are DMed the moment the human solves it — without `agent` nobody is told about the solve. " +
@@ -1172,6 +1173,7 @@ export const RequestCaptchaSolveTool = z.object({
       })
       .optional()
       .describe("Optional viewport-CSS-pixel box outside which taps are REFUSED, narrowing what a leaked link can touch. ⚠️ Usually leave unset: reCAPTCHA's tile challenge opens OUTSIDE the checkbox's box, so clamping to the widget you can see makes the puzzle unreachable."),
+    legacyLink: z.boolean().optional().describe("Mint the RETIRED tap-relay link instead of routing to Slipway. Only when someone explicitly asks for the link."),
   }).merge(TabTargetSchema).merge(MaxTokensSchema),
 });
 

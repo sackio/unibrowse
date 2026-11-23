@@ -1,4 +1,5 @@
 import { zodToJsonSchema } from "zod-to-json-schema";
+import { solveOnPhone } from "@/tools/phone-solve";
 
 import {
   RequestCaptchaSolveTool,
@@ -288,6 +289,29 @@ export const requestCaptchaSolve: Tool = {
           undefined,
           max_tokens,
         );
+      }
+      // ⛔ THE PHONE-LINK RELAY IS RETIRED. Ben, #business-platform-ops
+      // 2026-11-11 09:42 (memo 41a86c3b): "we now use slipway for solving
+      // captures not this old method". Every call now goes to Slipway through
+      // browser_solve_on_phone, which moves the tab's session into a sealed
+      // phone container; the old link is minted only with legacyLink:true.
+      if (!(p as any).legacyLink) {
+        const ext = (p as any).extensionId;
+        if (!ext) {
+          return errorResponse(
+            "browser_request_captcha_solve now hands captchas to Ben's phone through Slipway (Ben 2026-11-11), " +
+              "and that needs extensionId — the source browser stuck on the captcha. Pass it, or call " +
+              "browser_solve_on_phone directly. The old phone link needs legacyLink:true and is for an explicit request only.",
+            false, undefined, max_tokens,
+          );
+        }
+        return solveOnPhone.handle(_context, {
+          extensionId: ext,
+          tabTarget: p.tabTarget,
+          request: p.prompt || "Solve the captcha on this page, then tap Done",
+          agent: (p as any).agent ? String((p as any).agent) : "unibrowse",
+          max_tokens,
+        } as any);
       }
       // ⭐ `agent` IS THE REQUESTER, AND IT IS THE SAME FIELD THE TAB
       // RESERVATION USES — one identity, not a second one to keep in step. It
