@@ -146,7 +146,8 @@ def run_ink(email):
     for sel, v in (("#o-name", "Drover Test"), ("#o-street1", "1 Main St"), ("#o-city", "Springfield"),
                    ("#o-state", "IL"), ("#o-zip", "62701"), ("#o-phone", "2015550123")):
         op(op="type", sel=sel, text=v)
-    op(op="click", sel="#o-country"); op(op="key", key="ctrl+a"); typ("US")
+    ev("(s=>{s.value='US';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.querySelector('#o-country'))")  # storybook 11-23: typing "US" into the <select> picks Zimbabwe
+    op(op="click", sel="#o-proof-ok")                                    # storybook 11-23: Pay needs the proof checkbox (Ben 11-18)
     op(op="act", do="click", sel="#order-pay-card"); time.sleep(8)
     sid = guard_sandbox()
     fx, fy, _ = stripe_frame(); fx -= 1028; fy -= 44
