@@ -30,7 +30,7 @@ $K create configmap drover-jfp --from-file=rows.tsv="$D/rows.tsv" --from-file=co
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)
 $K create secret generic drover-proxy-jfp --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-jfp#g; s#name: drover-proxy}#name: drover-proxy-jfp}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-23cb2#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-23cb3#" \
     -e "s#priorityClassName: idle-batch#priorityClassName: drover-batch#; s#memory: 2Gi}#memory: 1536Mi}#g" \
     -e "s#completions: 4#completions: 3#; s#parallelism: 4#parallelism: 3#; s#maxFailedIndexes: 4#maxFailedIndexes: 3#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"3\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
