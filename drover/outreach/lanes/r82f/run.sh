@@ -20,6 +20,7 @@ for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r82-forms.tsv'), delim
 PY
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
 python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
+[ -n "${RETRY_KEYS:-}" ] && python3 /mnt/nas/data/code/drover/drover/outreach/lanes/nobuy.py "$D/rows.tsv" "$RETRY_KEYS"  # business-2 11-23: retries never buy a solve
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/tzcol.py "$D/rows.tsv" || { echo "no send window open (recipient-local Mon-Fri 08:30-11:30/13:00-15:30)"; exit 0; }
 if [ "${LANE_K:-}" = office ]; then python3 /mnt/nas/data/code/drover/drover/outreach/lanes/officefit.py "$D/rows.tsv" || { echo "no send window open"; exit 0; }; fi  # unibrowse 11-22: docker has no activeDeadline or per-row tz gate
 echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
@@ -30,7 +31,7 @@ $K create configmap drover-r82 --from-file=rows.tsv="$D/rows.tsv" --from-file=co
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)
 $K create secret generic drover-proxy-r82 --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-r82#g; s#name: drover-proxy}#name: drover-proxy-r82}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-21qf#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-23cb2#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: drover-batch#; s#memory: 2Gi}#memory: 1536Mi}#g" \
     -e "s#completions: 4#completions: 3#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 3#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"3\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \

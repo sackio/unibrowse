@@ -9,5 +9,5 @@ for l in open(sys.argv[1]):
          if 'no confirmation' in n else 'failed:required-field-not-sent' if 'required' in n
          else 'failed:no-confirmation-may-have-sent' if st == 'unsure' or 'may have submitted' in n else 'blocked' if 'captcha' in n else 'failed:' + st)
     log.write(f"{d}\tifta Pushbuild IFTA beta form\t{(u.split('/')[2] if '//' in u else u.split('@')[-1])}\thello@pushbuild.com\t{x}\t{u}\n")
-    done.write(f"{d}\t{org}\t{x}\n")
+    done.write(f"{d}\t{org}\t{x}\t{n[:160].replace(chr(9), " ").replace(chr(10), " ")}\n")
     print(org, '|', x, '|', n[:160])

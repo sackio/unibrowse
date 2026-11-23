@@ -961,6 +961,10 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # Score-only reCAPTCHA (v3): no widget, nothing to press or buy;
             # the page mints its own token on submit. Signups never buy one.
             kind += "+v3"
+        if not token and row.get("nobuy") and kind != "none" and not kind.endswith("+v3"):
+            # business-2 11-23 (Ben #business 09:39, solver $60/month): a retry of a row that failed for a
+            # non-captcha reason never buys a solve; the lane marks those rows nobuy=1.
+            return done("blocked", f"{kind}: retry row, solve not bought")
         if not token and not dry and os.environ.get("DROVER_SOLVER_URL") and kind in (("recaptcha", "hcaptcha") if signup else ("recaptcha", "hcaptcha", "turnstile", "captcha")):   # +hcaptcha on signups (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s)
             token, why = paid_solve(b, row["url"], kind, cfg)
             if token is None:

@@ -12,4 +12,4 @@ for l in open(src):
          else 'failed:required-field-not-sent' if 'required' in n
          else 'failed:no-confirmation-may-have-sent' if st == 'unsure' or 'may have submitted' in n else 'blocked' if 'captcha' in n else 'failed:' + st)
     log.write(f"{d}\tots town contact form\t{(u.split('/')[2] if '//' in u else u.split('@')[-1])}\t{r['address']}\t{x}\t{u}\n")
-    done.write(f"{d}\t{k}\t{u}\t{x}\t{n[:160]}\n")
+    done.write(f"{d}\t{k}\t{u}\t{x}\t{n[:160].replace(chr(9), " ").replace(chr(10), " ")}\n")
