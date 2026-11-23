@@ -1,0 +1,48 @@
+#!/bin/bash
+# r82 Trip at Hand contact forms (business-3 10-30 12:02; Ben business/a9o + a9p, exact text): VPN, solver on, <=150/day, dedupe on org.
+set -u; D=$(cd "$(dirname "$0")" && pwd); umask 077
+exec 9>"$D/.lock"; flock -n 9 || { echo "lane busy: a run is already in progress"; exit 0; }  # day and off-hours runs must not overlap (duplicate sends)
+O=/mnt/nas/data/code/business/outreach/data; LOG=$O/browser-log.tsv
+K="/mnt/nas/data/code/drover/drover/outreach/lanes/kl.sh"  # office docker, cluster seat 11-06 09:37 (was barn kubectl)
+[ "${LANE_K:-}" = barn ] && K="kubectl --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml -n drover"  # LANE_K=barn: barn drover-batch (evenings/weekends, Ben a0lp 11-08)
+python3 - "$O" <<'PY' > "$D/rows.tsv"
+import csv, sys
+import time
+dl=list(open(f'{sys.argv[1]}/r82-forms-done.tsv'))[1:]
+skip={l.split('\t')[1] for l in dl}; left=150-sum(l.startswith(time.strftime('%Y-%m-%d')) for l in dl); seen=set()
+print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
+for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r82-forms.tsv'), delimiter='\t')):
+    if r['org'] in skip or r['org'] in seen or left<=0: continue  # dedupe on org; 150/day
+    seen.add(r['org']); left-=1
+    u = r['form_url'].strip()
+    pass
+    print('\t'.join([u, 'pilot@tripathand.app', 'The Trip at Hand', 'team', f"r82|{r['org']}|{u}", r['org'], r['subject'], r['message']]))
+PY
+python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
+python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
+python3 /mnt/nas/data/code/drover/drover/outreach/lanes/tzcol.py "$D/rows.tsv" || { echo "no send window open (recipient-local Mon-Fri 08:30-11:30/13:00-15:30)"; exit 0; }
+if [ "${LANE_K:-}" = office ]; then python3 /mnt/nas/data/code/drover/drover/outreach/lanes/officefit.py "$D/rows.tsv" || { echo "no send window open"; exit 0; }; fi  # unibrowse 11-22: docker has no activeDeadline or per-row tz gate
+echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
+LEASE_HOLDER=thread-unibrowse-2 vpn-proxy lease us 90 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
+LID=$(grep -oE 'lease [0-9a-f]{8}' "$D/err" | grep -oE '[0-9a-f]{8}$' | tail -1)
+$K delete job drover-r82 --ignore-not-found --wait=true >/dev/null; $K delete configmap drover-r82 --ignore-not-found >/dev/null; $K delete secret drover-proxy-r82 --ignore-not-found >/dev/null
+$K create configmap drover-r82 --from-file=rows.tsv="$D/rows.tsv" --from-file=contact-config.json="$D/config.json" >/dev/null
+EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)
+$K create secret generic drover-proxy-r82 --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
+sed -e "s#name: drover-outreach#name: drover-r82#g; s#name: drover-proxy}#name: drover-proxy-r82}#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-21qf#" \
+    -e "s#priorityClassName: drover-batch#priorityClassName: drover-batch#; s#memory: 2Gi}#memory: 1536Mi}#g" \
+    -e "s#completions: 4#completions: 3#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 3#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"3\"#" \
+    -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
+    -e "s#^  completions:#  activeDeadlineSeconds: $(python3 /mnt/nas/data/code/drover/drover/outreach/lanes/winend.py America/New_York America/Los_Angeles)\n  completions:#" \
+    /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml | $K apply -f - >/dev/null || exit 1
+cap() { { if [ "${LANE_K:-}" = barn ]; then python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py drover-r82; else $K logs -l job-name=drover-r82; fi; } 2>/dev/null | grep '^ROW ' | cut -c5- | python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py filter >> "$D/rows.all"; }
+: > "$D/rows.all"; rm -f "$D/written"
+# done rows are written every poll (business-3 10-30 13:27), so a killed shard loses nothing already submitted
+post() { cap; python3 "$D/post.py" "$D/rows.all" "$LOG" "$D/written"; }
+n=0
+until $K get job drover-r82 -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do $K get pods -l job-name=drover-r82 --field-selector=status.phase=Failed -o name 2>/dev/null | while read p; do [ -s "$D/failed-${p##*/}.log" ] || $K logs ${p#pod/} --tail=80 > "$D/failed-${p##*/}.log" 2>&1; done; post; sleep 30; n=$((n+1)); [ $((n % 100)) -eq 0 ] && vpn-proxy renew "$LID" 90 >/dev/null 2>&1; if [ "${LANE_K:-}" = barn ] && [ $n -eq 30 ] && ! $K get pods -l job-name=drover-r82 --no-headers 2>/dev/null | grep -qE 'Running|Completed|Error'; then { date; $K describe pods -l job-name=drover-r82 | grep -E 'FailedScheduling' | tail -2; } > "$D/pods.log" 2>&1; $K delete job drover-r82 >/dev/null; $K delete secret drover-proxy-r82 >/dev/null; vpn-proxy release "$LID" >/dev/null 2>&1 || true; echo "BARN-UNSCHEDULABLE: no pod scheduled in 15 min: $(tail -1 "$D/pods.log" | cut -c1-200)"; exit 3; fi; done
+post; rm -f "$D/written"
+python3 /mnt/nas/data/code/drover/drover/outreach/lanes/exitledger.py "$D/rows.all" r82f "$EXIT"
+$K logs -l job-name=drover-r82 --tail=40 --prefix --max-log-requests=10 > "$D/pods.log" 2>&1  # why a shard failed (11-09: six jobs died together at 08:50, cause unread)
+$K delete job drover-r82 >/dev/null; $K delete secret drover-proxy-r82 >/dev/null; vpn-proxy release "$LID" >/dev/null 2>&1 || true  # rc 3 = lease already reaped (run outlived its 90m lease), not a lane failure

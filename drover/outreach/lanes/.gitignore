@@ -1,0 +1,9 @@
+# Runtime state and logs stay out of git; scripts and lane configs are tracked.
+*
+!*/
+!.gitignore
+!*.sh
+!*.py
+!config.json
+!*.js
+!*.md
