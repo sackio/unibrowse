@@ -1065,8 +1065,8 @@ class Hands:
                 # (live chunk 2026-10-24: "pointer would not land", page saw
                 # the pointer exactly on target). Ask what is on top first.
                 if self.b.eval(f"(() => {{ const t = {el(selector)}; if (!t) return false; const r = t.getBoundingClientRect(),"
-                               f" e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);"
-                               f" return !!(e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
+                               f" e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2);"
+                               f" return !!(e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
                     return left, top, w, h, dpr
                 # Covered: bring it to the upper middle, clear of bottom bars.
                 want = (top + h / 2 - vh * 0.4) / 100.0
@@ -1075,7 +1075,7 @@ class Hands:
                     # chat widget, sticky header): the data a dismissal rule needs.
                     who = self.b.eval(
                         f"(() => {{ const t = {el(selector)}; if (!t) return '?'; const r = t.getBoundingClientRect();"
-                        f" const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!e) return 'nothing';"
+                        f" const e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2); if (!e) return 'nothing';"
                         f" const c = (typeof e.className === 'string' && e.className.trim()) ? '.' + e.className.trim().split(/\\s+/).join('.') : '';"
                         f" return (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + c).slice(0, 80) + ' pos=' + getComputedStyle(e).position; }})()") or '?'
                     raise RuntimeError(f"{locname(selector)} is covered by {who}")
@@ -1263,8 +1263,8 @@ class Hands:
             # Continue was refused. So the hit also counts when the target's
             # nearest clickable ancestor contains what the pointer is over.
             hit = got and self.b.eval(
-                f"(() => {{ const t = {el(selector)}, e = document.elementFromPoint({got[0]}, {got[1]});"
-                f" return !!(t && e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()")
+                f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({got[0]}, {got[1]});"
+                f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()")
             if hit:
                 break
             if not got:
@@ -1274,8 +1274,8 @@ class Hands:
                 # page, so ask what is there instead of refusing the click.
                 g = self.geometry()
                 if g and abs(g[0] - self.dx) < 4 and abs(g[1] - self.dy) < 4 and self.b.eval(
-                        f"(() => {{ const t = {el(selector)}, e = document.elementFromPoint({tx}, {ty});"
-                        f" return !!(t && e && (t === e || t.contains(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
+                        f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({tx}, {ty});"
+                        f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
                     break
                 if g:
                     self.dx, self.dy = g
@@ -1289,7 +1289,7 @@ class Hands:
             # WHY (p92: aim == sighting, hit-test false -> something covers it).
             try:
                 under = got and self.b.eval(
-                    f"(e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 3).join('.') : '') + (getComputedStyle(e).pointerEvents === 'none' ? '[pe:none]' : '') : null)(document.elementFromPoint({got[0]}, {got[1]}))")
+                    f"(e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 3).join('.') : '') + (getComputedStyle(e).pointerEvents === 'none' ? '[pe:none]' : '') : null)(((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({got[0]}, {got[1]}))")
             except RuntimeError:
                 under = None
             raise RuntimeError(f"pointer would not land (pointer {self.where()}, page saw {got}, under it: {under}) on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
@@ -2045,7 +2045,18 @@ def job_session(b, url, steps, out, shot):
                     dl = t0 + float(st.get("seconds", 60))
                     found, still = False, None
                     while time.time() < dl:
-                        if b.eval("!!(%s)" % el(loc)):
+                        # A waitfor usually spans a navigation, and a redirect
+                        # chain can discard the world twice in a row, past
+                        # eval's one retry (Hartford login 2026-11-23: "Cannot
+                        # find context" on 2 runs of 6). Waiting through it is
+                        # this step's whole job, so keep polling.
+                        try:
+                            ok = b.eval("!!(%s)" % el(loc))
+                        except RuntimeError as e:
+                            if "context" not in str(e).lower():
+                                raise
+                            b.world, ok = None, False
+                        if ok:
                             found = True
                             break
                         time.sleep(float(st.get("poll", 1)))

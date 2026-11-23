@@ -6,7 +6,7 @@ Owned by the outreach lane; the worker (drover/worker/*) is unibrowse's. This
 file is loaded by path from the worker, which passes itself in as `w` for the
 hand (w.Hands), the X input (w.xdo) and the motion model (w.CFG, w.hm).
 """
-import json, os, random, re, sys, time
+import json, os, random, re, sys, time, urllib.request
 
 # Captcha widgets a hand can press, by the frame they render in, with where
 # the checkbox sits inside it (fractions of the frame's box), and the field a
@@ -73,6 +73,24 @@ def net_grade(b):
     return ("blocked", f"net:{q['method']} {q.get('status') or q.get('failed')} {host(q)}")
 
 
+PAID = [None]   # (broker solve id, url) of the token bought for the current row
+
+
+def report_outcome(status):
+    """Tell the broker what the bought token led to. It pauses solving when
+    under half of the last 100 end "submitted" (Ben via business 2026-11-23)."""
+    sid, url = PAID[0] or (None, None)
+    PAID[0] = None
+    if not sid or not os.environ.get("DROVER_SOLVER_URL"):
+        return
+    try:
+        urllib.request.urlopen(urllib.request.Request(os.environ["DROVER_SOLVER_URL"], data=json.dumps(
+            {"outcome": sid, "status": status, "url": url}).encode(), headers={"Content-Type": "application/json",
+            "Authorization": "Bearer " + os.environ.get("DROVER_SOLVER_TOKEN", "")}), timeout=15).read()
+    except Exception:
+        pass
+
+
 def paid_solve(b, url, kind, cfg):
     """Ask the host's solve broker (outreach/solve_broker.py) for a token and
     write it in with the lane's own INJECT. The broker holds the 2Captcha key,
@@ -107,6 +125,7 @@ def paid_solve(b, url, kind, cfg):
         return False, f"solve broker unreachable: {e}"
     if r.get("error"):
         return False, "paid solve refused: " + r["error"][:120]
+    PAID[0] = (r.get("id"), url)                       # done() reports what this token led to
     inj = cfg["INJECT"].replace("__TOKEN__", json.dumps(r["token"])).replace("__FIELD__", json.dumps(r["field"]))
     # An open alert() freezes every evaluate in the page (live 2026-10-25: two
     # tokens bought, both writes "gave no answer in 30s"). Close one if it is up.
@@ -687,7 +706,9 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     signup = cfg.get("MODE") == "signup"
     ok_rx, fail_rx = re.compile(cfg["OK"] if signup else cfg["OK_CONTACT"], re.I), re.compile(cfg["FAIL_TEXT"], re.I)
 
+    PAID[0] = None
     def done(status, note):
+        report_outcome(status)
         if shot:
             try:
                 b.shot(shot)
