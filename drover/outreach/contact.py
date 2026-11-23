@@ -1028,6 +1028,14 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 shop = False
             if shop:
                 return done("blocked", f"{kind}: shopify-hcaptcha, solve not bought")
+        if not token and not signup and not dry and kind != "none" and not kind.endswith("+v3"):
+            # 11-23 (r40 Gem County): a solve was bought, then "no submit control found". Look first.
+            try:
+                pre = json.loads(b.eval(SUBMIT_CONTACT, timeout=8) or "{}")
+            except (RuntimeError, TimeoutError, ValueError):
+                pre = {"ok": True}
+            if not pre.get("ok"):
+                return done("blocked", f"{kind}: no submit control found, solve not bought")
         if not token and not dry and os.environ.get("DROVER_SOLVER_URL") and kind in (("recaptcha", "hcaptcha") if signup else ("recaptcha", "hcaptcha", "turnstile", "captcha")):   # +hcaptcha on signups (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s)
             token, why = paid_solve(b, row["url"], kind, cfg)
             if token is None:
