@@ -140,7 +140,8 @@ J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-sp
 [ -n "${QF:-}" ] && J=$J-qf   # QF=1: cluster's qf-shard night slot, 16:30-03:30 ET (qfshard.py; business 11-18 09:47)
 [ -n "${NODE:-}" ] && J=$J-$NODE   # NODE=<host>: pinned to that qf-shard node (nodeplace.py; cluster 11-20 10:31)
 [ -n "${SLOT:-}" ] && J=$J-s$SLOT
-if [ -z "${FRESH_ONLY:-}" ] && [ -s "$RQ" ]; then
+# SPOT never reads $RQ (11-23): spot has no solver, and its own blocked rows re-entered $RQ every 15 min (same key x7/day).
+if [ -z "${FRESH_ONLY:-}" ] && [ -z "${SPOT:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
   python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --keys "@$RK" > "$W/rows.tsv" || exit 1
 else
@@ -227,7 +228,7 @@ import json, os, sys
 rq = sys.argv[2]
 have = set(open(rq).read().split()) if os.path.exists(rq) else set()
 rs = [json.loads(l) for l in open(sys.argv[1])]
-new = list(dict.fromkeys(r["key"] for r in rs if r["status"] == "blocked" and r["key"] not in have))
+new = list(dict.fromkeys(r["key"] for r in rs if r["status"] == "blocked" and r["key"] not in have))  # one retry only: SPOT rows are fresh picks
 with open(rq, "a") as o: o.writelines(k + "\n" for k in new)
 PY
   ) 9>"$LK"
