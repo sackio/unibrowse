@@ -1,5 +1,5 @@
 #!/bin/bash
-# r58f: Inkling shop referral by contact form for held-email shops (business-2 2cc0201; approved r8 Riley shop text); <=50/weekday; dedupe on org.
+# r58f: Inkling shop referral by contact form for held-email shops (business-2 2cc0201; approved r8 Riley shop text); <=150/weekday; dedupe on org.
 set -u; D=$(cd "$(dirname "$0")" && pwd); umask 077
 exec 9>"$D/.lock"; flock -n 9 || { echo "lane busy: a run is already in progress"; exit 0; }  # day and off-hours runs must not overlap (duplicate sends)
 O=/mnt/nas/data/code/business/outreach/data; LOG=$O/browser-log.tsv
@@ -13,7 +13,7 @@ RK=os.environ.get('RETRY_KEYS',''); RT=set(open(RK).read().split()) if RK and os
 import re
 sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach'); import capskip; CK=capskip.keys()
 AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
-today=time.strftime('%Y-%m-%d'); left=50-sum(1 for l in dl if l.startswith(today)); seen=set()  # <=50 per weekday (Ben a0tt via business-2 11-18)
+today=time.strftime('%Y-%m-%d'); left=150-sum(1 for l in dl if l.startswith(today)); seen=set()  # r58f <=150 per weekday (business-2 11-23: 589 rows)
 #  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcompany')
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r58-forms.tsv'), delimiter='\t')):
