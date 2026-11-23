@@ -119,8 +119,10 @@ def watch(state_path, to, page, signed_in, floor, days):
 
     if not signed_in:
         new["badRuns"] = int(st.get("badRuns") or 0) + 1
-        if new["badRuns"] == 2:
-            say.append("Console profile agents2 has no session — two runs in a row. "
+        # agents 11-23: a single alert on run 2 let the session stay dead for 15 days
+        # unseen. Say it on run 2 and again every 7 runs after, until it is fixed.
+        if new["badRuns"] >= 2 and (new["badRuns"] - 2) % 7 == 0:
+            say.append("Console profile agents2 has no session — %d runs in a row. " % new["badRuns"] +
                        "The balance read is blind until it is logged in again: "
                        "console_credits.py --login --submit")
     else:
@@ -307,7 +309,7 @@ def main():
                     help="cron mode: record the reading and speak only when it matters")
     ap.add_argument("--state", default="~/.local/state/drover/console-credits.json",
                     help="⚠️ host-local: the cron runs on one host, so does its memory")
-    ap.add_argument("--notify", default="slack:U0NGEHS2J")
+    ap.add_argument("--notify", default="agents")  # agents 11-23: it owns the Console accounts
     ap.add_argument("--floor", type=float, default=25.0)
     ap.add_argument("--days", type=int, default=14)
     a = ap.parse_args()
