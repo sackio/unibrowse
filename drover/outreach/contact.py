@@ -1018,16 +1018,20 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # business-2 11-23 (Ben #business 09:39, solver $60/month): a retry of a row that failed for a
             # non-captcha reason never buys a solve; the lane marks those rows nobuy=1.
             return done("blocked", f"{kind}: retry row, solve not bought")
-        if not token and kind.startswith("hcaptcha"):
+        if not token and kind != "none" and not kind.endswith("+v3"):
             # business 11-23: on Shopify the hCaptcha is invisible and Shopify's own submit handler
             # re-runs it, so a bought token is never used (12/12 Shopify rows 11-23 graded
             # net:no-request after the press). Don't buy until a native-submit path is proven.
             try:
-                shop = bool(b.eval("!!(window.Shopify && window.Shopify.shop)", timeout=8))
+                # eval runs in an isolated world, where window.Shopify is never visible (cb4-cb6 guard
+                # never fired: 50 Shopify buys 11-23). Use DOM signals the isolated world can see.
+                shop = bool(b.eval("!!document.querySelector('input[name=form_type][value=contact],"
+                                   "script[src*=\"cdn.shopify.com\"],link[href*=\"cdn.shopify.com\"],"
+                                   "meta[name=shopify-checkout-api-token],meta[name=shopify-digital-wallet]')", timeout=8))
             except (RuntimeError, TimeoutError):
                 shop = False
             if shop:
-                return done("blocked", f"{kind}: shopify-hcaptcha, solve not bought")
+                return done("blocked", f"{kind}: shopify contact form, solve not bought")
         if not token and not signup and not dry and kind != "none" and not kind.endswith("+v3"):
             # 11-23 (r40 Gem County): a solve was bought, then "no submit control found". Look first.
             try:
