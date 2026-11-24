@@ -1297,7 +1297,7 @@ class Hands:
         pre, dwell = hm.press_timing(CFG)
         xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
 
-    def click_point(self, cx, cy):
+    def click_point(self, cx, cy, hold=None):
         """Click a CLIENT (CSS px) point, not an element centre. For a target
         inside a cross-origin out-of-process iframe (a Turnstile checkbox),
         which querySelector in the top document cannot reach but a real XTEST
@@ -1307,9 +1307,24 @@ class Hands:
         dpr = self.b.eval("devicePixelRatio") or 1
         self.move_screen(round(self.dx + cx * dpr) - random.randint(20, 45),
                          round(self.dy + cy * dpr) - random.randint(10, 28))
-        self.move_screen(round(self.dx + cx * dpr), round(self.dy + cy * dpr))
+        x, y = round(self.dx + cx * dpr), round(self.dy + cy * dpr)
+        self.move_screen(x, y)
         pre, dwell = hm.press_timing(CFG)
-        xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
+        if not hold:
+            xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
+            return
+        # A PRESS-AND-HOLD (PerimeterX "Press & Hold", 2026-11-24): the button fills
+        # while held and validates on release. A real thumb is not still for ten
+        # seconds, so the hold carries a 1-2 px tremor, and its length is jittered.
+        chain = ["sleep", f"{pre:.3f}", "mousedown", "1"]
+        left = float(hold) * random.uniform(0.92, 1.12)
+        while left > 0:
+            dt = random.uniform(0.25, 0.6)
+            chain += ["sleep", f"{min(dt, left):.3f}", "mousemove",
+                      *on_screen(x + random.randint(-2, 2), y + random.randint(-1, 1))]
+            left -= dt
+        chain += ["sleep", f"{random.uniform(0.05, 0.15):.3f}", "mouseup", "1"]
+        xdo(*chain)
 
     def type(self, text, sensitive=False):
         """Keystroke program from humanmotion: typos with corrections unless
@@ -1819,8 +1834,8 @@ def job_session(b, url, steps, out, shot):
                             box = h.rect(st["sel"])
                     px = box[0] + float(st.get("ox", box[2] / 2))
                     py = box[1] + box[3] * float(st.get("oyf", 0.5))
-                    h.click_point(px, py)
-                    note(i, st, "ok", {"xy": [round(px), round(py)]})
+                    h.click_point(px, py, hold=st.get("hold"))   # `hold`: seconds to keep the button down
+                    note(i, st, "ok", {"xy": [round(px), round(py)], **({"hold": st["hold"]} if st.get("hold") else {})})
                 elif do == "scroll":
                     # Human-shaped XTEST scroll: wheel bursts + arrow keys, pauses,
                     # overshoot-and-back. Positive `notches` scrolls up, negative
