@@ -3,64 +3,44 @@
 
     scripts/backlinks.py [--mode exact|prefix|domain|subdomains] URL [URL ...]  -> JSON on stdout
 
-WHY THIS ROUTE (measured 2026-11-11, unibrowse seat): Ahrefs' free checker sits behind
-Cloudflare Turnstile, which never cleared in ANY automated lane: container sidecars, drover,
-a clean non-CDP Chrome on server3, Slipway, and office desktop Chrome with the unibrowse
-debugger attached. It passes at once in Ben's MacBook Chrome driven by Pushbuild Connect
-(real OS input, nothing attached). The ?input= URL auto-runs the check, and the page text is
-read with cmd+a / cmd+c + pbpaste over ssh, which is exact (OCR was not).
-Ben approved this lane for scout's backlink work, #unibrowse 2026-11-11 09:59.
-
-Shares the Mac's input with alpaca etc: holds /tmp/mac-input.lock on the Mac while driving.
-Needs /mnt/nas/data/.secrets/pushbuild-connect-agent.env (MCP, TOKEN).
+Runs on DROVER (office, house egress, a logged-out profile `ahrefs-test`).
+History: on 2026-11-11 Ahrefs' Turnstile cleared in no automated lane, so this drove Ben's
+MacBook Chrome through Pushbuild Connect. Retested 2026-11-24 (unibrowse, p27): drover's
+stock Xvfb + ANGLE/llvmpipe Chrome got the full result with no challenge, so the Mac lane
+(and its input lock) is no longer needed. The ?input= URL auto-runs the check; the result
+modal's innerText is read straight from the DOM.
 """
-import argparse, json, os, re, subprocess, sys, time, urllib.parse, urllib.request
+import argparse, json, os, pathlib, re, subprocess, sys, tempfile, urllib.parse
 
-ENV = "/mnt/nas/data/.secrets/pushbuild-connect-agent.env"
-ORG = "gOxJ7psahYWaGpN1"
-MAC = "YZAnaBVzFrCq-_He"
-MAC_SSH = ["ssh", "-p", "4999", "-o", "ConnectTimeout=8", "ben@192.168.1.215"]
-BLANK = (2100, 750)  # INSIDE the result modal's blank header area (2560x1600 screenshot px).
-# ⛔ Not the page margin: a click outside the modal DISMISSES it, which hid Ahrefs' own
-# "Something went wrong" modal and read as "no results block" (scout, 11-11, 17/51 URLs).
-
-
-def load_env():
-    for line in open(ENV):
-        if "=" in line and not line.lstrip().startswith("#"):
-            k, v = line.rstrip("\n").split("=", 1)
-            os.environ.setdefault(k, v)
+DROVER = "/mnt/nas/data/code/drover/drover/flows/drover"
+PROFILE = os.environ.get("BACKLINKS_PROFILE", "ahrefs-test")
+SHOTS = pathlib.Path("/mnt/nas/data/.secrets/drover-profiles") / f"{PROFILE}-shots"
+DONE_RE = "Backlink profile for|Something went wrong"
+READ_JS = ("(()=>{const h=[...document.querySelectorAll('h1,h2,h3,div')].find(e=>/^Backlink profile for/"
+           ".test(e.textContent.trim())&&e.children.length<3);let m=h;for(let i=0;m&&i<8&&!/Anchor and target URL/"
+           ".test(m.innerText);i++)m=m.parentElement;return (m||document.body).innerText})()")
 
 
-def mcp(name, args):
-    req = urllib.request.Request(os.environ["MCP"], json.dumps(
-        {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}).encode(),
-        {"Authorization": "Bearer " + os.environ["TOKEN"], "content-type": "application/json",
-         "accept": "application/json, text/event-stream"})
-    t = urllib.request.urlopen(req, timeout=90).read().decode()
-    t = t if t.startswith("{") else next(l[6:] for l in t.splitlines() if l.startswith("data: "))
-    c = json.loads(t)["result"]["content"][0]["text"]
+def lookup(u, mode, wait):
+    q = urllib.parse.quote(re.sub(r"^https?://", "", u), safe="")
+    tag = "bl-" + re.sub(r"[^a-z0-9]+", "-", u.lower())[:60]
+    steps = [{"do": "nav", "url": f"https://ahrefs.com/backlink-checker/?input={q}&mode={mode}"},
+             {"do": "waitfor", "sel": "h1,h2,h3,div,p", "text": DONE_RE, "seconds": wait},
+             {"do": "wait", "seconds": 2},
+             {"do": "eval", "js": READ_JS, "as": tag, "write": f"/out/{tag}.txt"}]
+    f = SHOTS / f"{tag}.txt"
+    f.unlink(missing_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as t:
+        json.dump(steps, t)
     try:
-        return json.loads(c)
-    except Exception:
-        return c
-
-
-def mac(cmd, inp=None):
-    r = subprocess.run(MAC_SSH + [cmd], input=inp, capture_output=True, timeout=30)
-    return r.stdout.decode("utf-8", "replace")
-
-
-def start():
-    for _ in range(6):
-        r = mcp("connect_start", {"org": ORG, "device": MAC, "mode": "drive", "reason": "backlink lookup (scripts/backlinks.py)"})
-        if isinstance(r, dict) and r.get("session"):
-            return r["session"]
-        if "[asleep]" in str(r):
-            time.sleep(8)
-            continue
-        sys.exit("connect_start refused: " + str(r)[:200])
-    sys.exit("connect_start: MacBook did not wake")
+        p = subprocess.run([DROVER, "run", PROFILE, "--seat", os.environ.get("DROVER_SEAT", "unibrowse"),
+                            "--steps", t.name, "--timeout", str(wait + 90)], capture_output=True, text=True)
+    finally:
+        os.unlink(t.name)
+    if not f.exists():
+        return {"error": "drover read nothing (exit %d): %s" % (p.returncode, (p.stdout + p.stderr)[-300:])}
+    text = f.read_text(); f.unlink()
+    return parse(text)
 
 
 def norm(u):
@@ -114,44 +94,18 @@ def parse(text):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", default="exact", choices=["exact", "prefix", "domain", "subdomains"])
-    ap.add_argument("--wait", type=int, default=45, help="max seconds to wait for Turnstile + results")
+    ap.add_argument("--wait", type=int, default=60, help="max seconds to wait for the result modal")
     ap.add_argument("urls", nargs="+")
     a = ap.parse_args()
-    load_env()
-    if "locked" not in mac("mkdir /tmp/mac-input.lock 2>/dev/null && echo backlinks.py > /tmp/mac-input.lock/owner && echo locked"):
-        sys.exit("Mac input lock held by: " + mac("cat /tmp/mac-input.lock/owner").strip())
-    s = None
-    try:
-        s = start()
-        results = []
-        for u in a.urls:
-            q = urllib.parse.quote(re.sub(r"^https?://", "", u), safe="")
-            mcp("connect_open", {"session": s, "url": f"https://ahrefs.com/backlink-checker/?input={q}&mode={a.mode}"})
-            mac("pbcopy", inp=b"")  # clear, so a stale clipboard can never be read as this URL
-            t0, r = time.time(), None
-            time.sleep(8)
-            while True:
-                mcp("connect_click", {"session": s, "target": {"point": list(BLANK)}})
-                mcp("connect_keys", {"session": s, "keys": "cmd+a"})
-                mcp("connect_keys", {"session": s, "keys": "cmd+c"})
-                time.sleep(1)
-                r = parse(mac("LANG=en_US.UTF-8 pbpaste"))
-                done = "Something went wrong" in str(r.get("error")) or (r.get("target") and same(r["target"], u))
-                if done or time.time() - t0 > a.wait:
-                    break
-                time.sleep(4)
-            if r.get("target") and not same(r["target"], u):
-                r = {"error": "stale page: result target %r does not match input" % r["target"]}
-            r["input"], r["mode"] = u, a.mode
-            results.append(r)
-            mcp("connect_keys", {"session": s, "keys": "cmd+w"})
-            time.sleep(2)
-        json.dump(results, sys.stdout, indent=1)
-        print()
-    finally:
-        if s:
-            mcp("connect_end", {"session": s})
-        mac("rm -rf /tmp/mac-input.lock")
+    results = []
+    for u in a.urls:
+        r = lookup(u, a.mode, a.wait)
+        if r.get("target") and not same(r["target"], u):
+            r = {"error": "stale page: result target %r does not match input" % r["target"]}
+        r["input"], r["mode"] = u, a.mode
+        results.append(r)
+    json.dump(results, sys.stdout, indent=1)
+    print()
 
 
 if __name__ == "__main__":
