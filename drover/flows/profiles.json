@@ -39,7 +39,7 @@
   "kind": "standing",
   "site": "Bing / Microsoft",
   "url": "https://account.microsoft.com/",
-  "expect": "Microsoft account",
+  "expect": "ben@sack\\.io",
   "egress": "house"
  },
  "walmart": {
@@ -122,6 +122,31 @@
  "eku-jaggaer-pb": {
   "kind": "service",
   "site": "EKU JAGGAER supplier (bids.sciquest.com CustomerOrg=EKU), Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
+  "egress": "house"
+ },
+ "claudeai-pushbuild": {
+  "kind": "service",
+  "site": "claude.ai",
+  "egress": "house"
+ },
+ "claudeai-ben": {
+  "kind": "service",
+  "site": "claude.ai",
+  "egress": "house"
+ },
+ "claudeai-admin": {
+  "kind": "service",
+  "site": "claude.ai",
+  "egress": "house"
+ },
+ "claudeai-agents": {
+  "kind": "service",
+  "site": "claude.ai",
+  "egress": "house"
+ },
+ "claudeai-agents3": {
+  "kind": "service",
+  "site": "claude.ai",
   "egress": "house"
  }
 }
