@@ -1041,10 +1041,15 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 shop = bool(b.eval("!!document.querySelector('input[name=form_type][value=contact],"
                                    "script[src*=\"cdn.shopify.com\"],link[href*=\"cdn.shopify.com\"],"
                                    "meta[name=shopify-checkout-api-token],meta[name=shopify-digital-wallet]')", timeout=8))
+                # Tiendanube/Nuvemshop: same shape, 1 of 22 paid solves sent anything (11-24, ink lane .ar/.br).
+                tn = not shop and bool(b.eval("!!document.querySelector('link[href*=\"mitiendanube.com\"],"
+                                              "script[src*=\"mitiendanube.com\"],link[href*=\"nuvemshop\"],script[src*=\"nuvemshop\"]')", timeout=8))
             except (RuntimeError, TimeoutError):
-                shop = False
+                shop = tn = False
             if shop:
                 return done("blocked", f"{kind}: shopify contact form, solve not bought")
+            if tn:
+                return done("blocked", f"{kind}: tiendanube form, solve not bought")
         if not token and not signup and not dry and kind != "none" and not kind.endswith("+v3"):
             # 11-23 (r40 Gem County): a solve was bought, then "no submit control found". Look first.
             try:
