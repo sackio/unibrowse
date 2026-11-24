@@ -440,6 +440,19 @@ REVEAL_SIGNUP = r"""(() => {
                    /subscribe|newsletter|klaviyo|mailchimp|list-manage|omnisend|sign ?up|join|updates|mailing list|email list|stay in/i.test(
                      (c.getAttribute('action') || '') + ' ' + (c.className || '') + ' ' + (c.id || '') + ' ' + (c.textContent || '').slice(0, 600)); });
   if (!em) return null;
+  // WordPress.com action bar (signups 11-23: 36 rows "could not scroll [data-ub-f='submit']"):
+  // the email form lives in #follow-bubble, opened by the bar's own Subscribe button; the
+  // bar itself is display:none until the page scrolls. Forcing ancestors open showed the
+  // field but left the button clipped. Show the bar and press its opener instead.
+  const bar = em.closest('#actionbar');
+  if (bar) {
+    if (window.__ubOpened) return null;
+    window.__ubOpened = 1;
+    if (getComputedStyle(bar).display === 'none') bar.style.setProperty('display', 'block', 'important');
+    const op = bar.querySelector('a.actnbr-actn-follow');
+    if (!op) return null;
+    op.click(); return 'opener';
+  }
   const ids = []; for (let a = em; a; a = a.parentElement) if (a.id) ids.push(a.id);
   for (const id of ids) {
     const q = CSS.escape(id);
@@ -1120,7 +1133,13 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             return done("blocked", f"{kind}: " + ("challenge served — did not submit" if served
                                                   else "no token and nothing solved — did not submit"))
     if dry:
-        return done("dry", f"{kind}: filled, not sent")
+        # Dry stops short of the press, so say whether the press could land: reach()
+        # the submit control the way the press would, without clicking (11-23: action-bar forms filled but clipped the button).
+        try:
+            hands.reach("[data-ub-f='submit']"); sv = "reachable"
+        except (RuntimeError, TimeoutError) as e:
+            sv = f"unreachable: {str(e)[:80]}"
+        return done("dry", f"{kind}: filled, not sent (submit {sv})")
     before = b.eval(cfg["BODY"]) or ""
     url0 = b.eval("location.href")
     # Signup discovery already marked the button inside the signup form itself.
