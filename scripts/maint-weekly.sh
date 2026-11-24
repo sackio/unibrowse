@@ -61,7 +61,8 @@ if [ -z "$rows" ]; then echo "(3) could not query fetched_files on server4"; els
 import os, sys
 d = sys.argv[1]
 rows = dict(l.split("\t") for l in os.environ["ROWS"].splitlines() if "\t" in l)
-disk = set(os.listdir(d)) if os.path.isdir(d) else set()
+# regular files only: per-seat subdirectories (bids/, health/...) hold their own fetches and have no top-level row
+disk = {n for n in os.listdir(d) if os.path.isfile(os.path.join(d, n))} if os.path.isdir(d) else set()
 gone = [n for n in rows if n and n not in disk]
 stray = sorted(disk - set(rows))
 held = sum(int(rows[n]) for n in rows if n in disk)
