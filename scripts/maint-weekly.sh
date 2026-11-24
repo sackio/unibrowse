@@ -86,14 +86,25 @@ for line in os.environ["CRON"].splitlines():
     cron[name] = o
 host = lambda u: re.sub(r"^www\.", "", urllib.parse.urlsplit(u or "").netloc.lower())
 reg = lambda h: ".".join(h.split(".")[-2:])       # registrable domain, close enough for .com/.ai/.io
-sites = {}
-for f in os.listdir(sys.argv[2]):
+sites, loose, nokeys = {}, [], []
+for f in sorted(os.listdir(sys.argv[2])):
     if not f.endswith(".env"): continue
+    path = os.path.join(sys.argv[2], f)
     try:
-        for l in open(os.path.join(sys.argv[2], f)):
-            if l.startswith("SITE_URL="):            # the only key read; values of other keys never load
+        if os.stat(path).st_mode & 0o077: loose.append(f)
+        keys = set()
+        for l in open(path):
+            k = l.split("=", 1)[0].strip()
+            if "=" in l and not l.lstrip().startswith("#"): keys.add(k)   # key NAMES only
+            if l.startswith("SITE_URL="):            # the only VALUE read
                 sites.setdefault(reg(host(l.split("=", 1)[1].strip())), []).append(f)
+        # an account login file (has a PASSWORD) should say where it signs in and as whom
+        if "PASSWORD" in keys and not ({"SITE_URL"} <= keys and keys & {"LOGIN", "EMAIL"}): nokeys.append(f)
     except OSError: pass
+if loose: print(f"(4) {len(loose)} vault .env not mode 600: {' '.join(loose)}")
+if nokeys: print(f"(4) {len(nokeys)} vault login .env missing SITE_URL or LOGIN/EMAIL (mostly pre-convention), "
+                 f"e.g. {' '.join(nokeys[:5])}" + ("" if os.environ.get("MACRO_DETAIL") else "; all: MACRO_DETAIL=1")
+                 + (f"\n(4)   {' '.join(nokeys)}" if os.environ.get("MACRO_DETAIL") else ""))
 for n, p in prof.items():
     if p.get("kind") != "standing": continue
     c = cron.get(n)
