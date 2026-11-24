@@ -15,7 +15,7 @@ sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach'); import capskip; 
 AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
 today=time.strftime('%Y-%m-%d'); left=50-sum(1 for l in dl if l.startswith(today)); seen=set()  # <=50 per weekday (Ben a0tt via business-2 11-18)
 #  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
-print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcompany')
+print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcompany\tphone')  # phone '-': no brand phone, skip a row whose form requires one
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r63-forms.tsv'), delimiter='\t')):
     if r['org'] in skip or r['org'] in seen or left<=0: continue
     u0=r['form_url'].strip()
@@ -24,7 +24,7 @@ for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r63-forms.tsv'), delim
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
-    print('\t'.join([u, 'hello@inklingbook.com', 'Riley', 'Hart', f"r63f|{r['org']}|{u}", r['org'], r['subject'], r['message'], 'Inkling']))
+    print('\t'.join([u, 'hello@inklingbook.com', 'Riley', 'Hart', f"r63f|{r['org']}|{u}", r['org'], r['subject'], r['message'], 'Inkling', '-']))
 PY
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
 python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds

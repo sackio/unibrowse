@@ -883,7 +883,9 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
               # Required phone fields (FILL_REQUIRED only): the designated Pushbuild
               # forms number, every brand -- never Ben's (memo 730c660a; business
               # 2026-11-04 08:53). A row may override it.
-              "phone": row.get("phone") or "(857) 410-6988",
+              # "-" = this brand has no phone: a required phone stays empty and the row
+              # ends noform-required, never sending another brand's number (business-2 11-24).
+              "phone": "" if (row.get("phone") or "").strip() == "-" else (row.get("phone") or "(857) 410-6988"),
               # Required company/address fields (FILL_REQUIRED only; business 2026-11-04
               # 10:53): the brand's own name as company, the Grandville mailing address.
               "company": row.get("company") or BRAND_NAME.get(row["address"].rsplit("@", 1)[-1].split(".", 1)[-1]
