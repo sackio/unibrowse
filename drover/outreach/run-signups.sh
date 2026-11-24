@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH="/usr/local/bin:$PATH"   # 11-23 20:30: under cron kubectl (in /usr/local/bin) was not found, so every slot died before creating a pod
 # Newsletter signups on Drover (Ben, #business-outreach 2026-10-25 19:08): the
 # rows the business lane's scripts could not do (captcha or no parseable form),
 # filled by hand in signup mode (contact.py DISCOVER_SIGNUP), house IP, real
