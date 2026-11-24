@@ -44,7 +44,18 @@ services:
     # cpu cap 2026-11-05 at cluster's audit (live ~0.7%). Applied live with
     # `docker update --cpus 2` — no restart.
     cpus: 2
+    # ⛔ STATIC, LIKE EVERY MEMBER OF THIS NETWORK (reboot-risk-sweep, 2026-11-24).
+    # unibrowse-chfwd-net (10.77.0.2) and unibrowse-chfwd-chrome-net (10.77.0.3)
+    # are pinned by scripts/chromium-host-move-server1.sh; a dynamic member that
+    # starts first after a reboot can take .2 or .3 and leave the forwarder dead.
+    # These are the addresses both held when pinned, so a recreate moves nothing.
+    networks:
+      unibrowse-network:
+        ipv4_address: 10.77.0.5
   mcp-server:
+    networks:
+      unibrowse-network:
+        ipv4_address: 10.77.0.4     # see mongodb above
     environment:
       # ⛔ THE URL WE HAND TO OTHER PEOPLE. docker-compose.yml defaults this to
       # http://192.168.1.199:9010 — OFFICE. Left unset here, every parked-send
