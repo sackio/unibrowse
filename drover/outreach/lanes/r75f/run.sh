@@ -12,13 +12,18 @@ dl=list(open(f'{sys.argv[1]}/r75-forms-done.tsv'))[1:]
 RK=os.environ.get('RETRY_KEYS',''); RT=set(open(RK).read().split()) if RK and os.path.exists(RK) else set(); skip={l.split('\t')[1] for l in dl}-RT;  # RETRY_KEYS: errored orgs re-run after a fix (Ben #unibrowse-v2 11-03 15:00)
 import re
 sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach'); import capskip; CK=capskip.keys()
+O_=sys.argv[1]; SHOP={l.split('\t')[0] for l in open(f'{O_}/drover-formcheck.tsv') if l.split('\t')[3:4]==['Shopify']}  # business-2 11-24: 51/56 r75f rows were Shopify hcaptcha forms, paid solves are off -> skip Shopify before picking
+SHOP|={l.split('\t')[2] for l in open(f'{O_}/drover-signups-done.tsv') if 'shopify contact form' in l}
+SHOP|={l.split('\t')[1].split(':',1)[-1] for l in open(f'{O_}/r75-forms-done.tsv') if 'shopify contact form' in l}
+def shop(u): h=u.split('/')[2].lower() if '//' in u else ''; h=h[4:] if h.startswith('www.') else h; return '/pages/contact' in u or h in SHOP
 AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
 left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r75-forms.tsv'), delimiter='\t')):
     if r['org'] in skip or r['org'] in seen or left<=0: continue
     u0=r['form_url'].strip()
-    if f"r75|{r['org']}|{u0}" in CK: continue  # 11-18: captcha-gated and non-ASCII rows filled the 1500 batch, so 0 sent for days
+    if f"r75|{r['org']}|{u0}" in CK: continue
+    if shop(u0): continue  # 11-18: captcha-gated and non-ASCII rows filled the 1500 batch, so 0 sent for days
     if re.search(r'[^\x00-\x7f]', (r['subject']+r['message']+u0).translate(AM)): continue  # dedupe on org; 500/day (Ben a0ll 11-08 10:29)
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
