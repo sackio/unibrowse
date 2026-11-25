@@ -189,7 +189,7 @@ def _drive(path, name, steps, seat, egress, timeout):
         r = _drover.run_session(path, steps, timeout=timeout, out=out)
         for s in r.get("steps", []):
             print(" ", s.get("i"), s.get("do"), s.get("status"),
-                  {k: v for k, v in s.items() if k in ("matched", "text", "sel", "error")})
+                  {k: v for k, v in s.items() if k in ("matched", "text", "sel", "error", "state", "why")})
         reads = r.get("reads") or {}
         for k, v in reads.items():
             print("READ[%s]: %s" % (k, (v if isinstance(v, str) else json.dumps(v))[:600]))

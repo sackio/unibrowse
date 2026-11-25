@@ -499,7 +499,7 @@ class Browser:
         try:
             for t in self.cdp.call("Target.getTargets")["targetInfos"]:
                 if t["type"] == "page" and t["targetId"] != getattr(self, "target_id", None) \
-                        and t["targetId"] not in getattr(self, "keep", ()):
+                        and t["targetId"] not in getattr(self, "keep_tabs", ()):
                     opened.append(t.get("url", ""))
                     self.cdp.call("Target.closeTarget", {"targetId": t["targetId"]})
             if getattr(self, "target_id", None):
@@ -1944,6 +1944,20 @@ def job_session(b, url, steps, out, shot):
                             if not s2 or s2.get("v") != s0["v"] or not s2.get("f"):
                                 note(i, st, "canary-not-cleared", {"state": s2})
                                 break
+                    elif st.get("sel"):
+                        # A plain type that NAMES a field must land in it. Without
+                        # this, a click that did not move focus sent the text to the
+                        # previous field (thread-freelance-7 11-25: zoho signup
+                        # #mobile digits went into the password box). Focus it, then
+                        # refuse unless it is the active element. `text` here is
+                        # the value to type, not a locator filter: locate by sel.
+                        loc, m = target({"sel": st["sel"]})
+                        fchk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
+                                "return {a:(a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e}})()" % el(loc))
+                        f0 = b.eval(fchk)
+                        if not f0 or not f0.get("a"):
+                            note(i, st, "not-focused", {"state": f0})
+                            break
                     h.type(text, sensitive=secret)
                     if secret and canary:
                         s3 = b.eval(chk)
@@ -2488,6 +2502,38 @@ def job_session(b, url, steps, out, shot):
                     closed = b.front()
                     calibrated[0] = False
                     note(i, st, "ok", {"closed": closed})
+                elif do == "adopt":
+                    # Drive ANOTHER tab from here on: an OAuth popup a page opens
+                    # and waits on (Apps Script "Authorization required" -> OK,
+                    # thread-freelance-7 11-25). {url: substring}, polled up to
+                    # `timeout` s. The tab we leave is kept open (it is waiting
+                    # on the popup), and adopting it again by url returns to it.
+                    # Same mechanism as the human-mode `adopt` op.
+                    want, t = st["url"], None
+                    end = time.time() + float(st.get("timeout", 15))
+                    while time.time() < end and not t:
+                        ts = [x for x in b.cdp.call("Target.getTargets")["targetInfos"]
+                              if x["type"] == "page" and want in x.get("url", "")
+                              and x["targetId"] != b.target_id]
+                        t = ts[-1] if ts else None
+                        if not t:
+                            time.sleep(0.5)
+                    if not t:
+                        note(i, st, "no-such-tab", {"why": want})
+                        break
+                    b.keep_tabs = set(getattr(b, "keep_tabs", ())) | {b.target_id}
+                    b.session = b.cdp.call("Target.attachToTarget",
+                                           {"targetId": t["targetId"], "flatten": True})["sessionId"]
+                    b.target_id = t["targetId"]
+                    b.keep_tabs.discard(t["targetId"])
+                    b.world = None              # the isolated world belongs to the old session
+                    try:
+                        b.send("Page.enable")
+                    except RuntimeError:
+                        pass
+                    b.cdp.call("Target.activateTarget", {"targetId": t["targetId"]})
+                    calibrated[0] = False
+                    note(i, st, "ok", {"text": (b.eval("location.href") or "")[:120]})
                 elif do == "shot":
                     b.shot(st["path"])
                     note(i, st, "ok")
@@ -2867,11 +2913,11 @@ def job_serve(b, port, outdir):
                   and (c.get("url", "") in t.get("url", "") or t["targetId"].startswith(c.get("id", "\0")))]
             if not ts:
                 return {"error": "no such tab"}
-            b.keep = set(getattr(b, "keep", ())) | {b.target_id}
+            b.keep_tabs = set(getattr(b, "keep_tabs", ())) | {b.target_id}
             t = ts[-1]
             b.session = b.cdp.call("Target.attachToTarget", {"targetId": t["targetId"], "flatten": True})["sessionId"]
             b.target_id = t["targetId"]
-            b.keep.discard(t["targetId"])
+            b.keep_tabs.discard(t["targetId"])
             b.cdp.call("Target.activateTarget", {"targetId": t["targetId"]})
             return {"url": b.eval("location.href")[:120]}
         if op == "click":
