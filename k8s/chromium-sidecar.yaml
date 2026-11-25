@@ -264,11 +264,13 @@ spec:
             # about memory and still governs it.
             requests:
               cpu: 500m
-              memory: 4Gi
+              # 4Gi -> 2Gi for cluster/p5i (unibrowse/p0bw). Measured 1053Mi live
+              # 2026-11-25 09:15 ET; request == limit kept, per the packing table.
+              memory: 2Gi
               ephemeral-storage: 512Mi
             limits:
               cpu: "1"
-              memory: 4Gi
+              memory: 2Gi
               ephemeral-storage: 2Gi
           volumeMounts:
             - name: profile
