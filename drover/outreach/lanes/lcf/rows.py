@@ -1,0 +1,29 @@
+# rows.py <outreach dir>: Landed Cost contact-form rows (Ben #freelance-apps 11-25 17:06, freelance/a0lh). A store gets its
+# /pages/contact form only when it has no usable email: no address in the leads, or its email was skipped (landedcost-sent.tsv
+# SKIP row). Text A-C and subjects are the approved email text (a0wg), read from bin/landedcost_send.py so the two never drift.
+# MAX rows per run; blocked rows (captcha, never solved) do not count as contact.
+import csv, glob, os, re, sys
+O = sys.argv[1]; MAX = 25
+src = open(f"{O}/bin/landedcost_send.py").read()
+ns = {"__file__": f"{O}/bin/landedcost_send.py"}
+exec("import pathlib\nD = pathlib.Path(__file__).resolve().parent.parent\n" + src[src.index("LF ="):src.index("def published")], ns)
+if not os.path.exists(f"{O}/data/landedcost-listing.url"): sys.exit("ROWS-BUILD-FAILED: no listing url")
+TXT, SUBJ = ns["TXT"], ns["SUBJ"]
+EM = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+log = [l.split("\t") for l in open(f"{O}/landedcost-sent.tsv").read().splitlines()[1:] if l.count("\t") >= 5]
+emailed = {l[1] for l in log if not l[5].startswith("SKIP") and l[4] != "form"}
+skipped = {l[1] for l in log if l[5].startswith("SKIP") and l[4] != "form" and l[5][5:] not in ns["CATCH"]}  # pre-a0lh catch-all skips go back to email
+formed = {l[1] for l in log if l[4] == "form"}
+seen, n = set(), 0
+print("url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage")
+for f in sorted(glob.glob(f"{O}/leads/landedcost-stores-*.csv"))[-1:]:
+    for r in csv.DictReader(open(f, errors="replace")):
+        d = (r.get("domain") or "").strip().lower()
+        if not d or d in seen or d in emailed or d in formed: continue
+        if EM.search(r.get("emails") or "") and d not in skipped: continue  # email still queued: that goes first
+        seen.add(d)
+        org = " ".join((r.get("name") or d).split())
+        m = "Hi there,\\n\\n" + TXT[n % 3] + "\\n\\nSam, Pushbuild"
+        print("\t".join([f"https://{d}/pages/contact", "hello@pushbuild.com", "Sam", "Ortiz", f"lcf|{d}|https://{d}/pages/contact", org, SUBJ[n % 2], m]))
+        n += 1
+        if n >= MAX: sys.exit(0)
