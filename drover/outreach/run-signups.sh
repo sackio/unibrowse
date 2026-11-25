@@ -133,6 +133,13 @@ python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gate
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
 exec 9>"$LK"; flock 9; touch "$INF"
+# RATE CAP (business-2 11-25 09:01, approved by business): at most RATE rows claimed per rolling hour across
+# every runner (barn slots + spot), ~10.8k/day spread over 24h. 11-24 ran 650-900/h by day and the blocked share
+# rose to 45-73% (24-36% at the ~400/h night pace). Claims log: epoch<TAB>rows, one line per launched chunk.
+RATE=${SIGNUP_RATE:-450}; CL=$O/drover-signups-claims.log; now=$(date +%s); touch "$CL"
+used=$(awk -F'\t' -v t=$((now-3600)) '$1>t{s+=$2}END{print s+0}' "$CL")
+[ "$used" -ge "$RATE" ] && { echo "$(date '+%F %T') rate cap: $used/$RATE rows claimed in the last hour"; exit 0; }
+[ "$N" -gt $((RATE-used)) ] && N=$((RATE-used))
 [ -s "$INF" ] && { awk -F'\t' 'NR==FNR{c[$0]=1;next} FNR==1||!($5 in c)' "$INF" "$W/queue.tsv" > "$W/q2" && mv "$W/q2" "$W/queue.tsv"; }
 RQ=$O/drover-signups-retry.keys; RK=
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
@@ -149,7 +156,7 @@ else
 python3 "$HERE/lane.py" pick --queue "$W/queue.tsv" --results "$L" --limit "$N" > "$W/rows.tsv" || exit 1
 fi
 k=$(head -1 "$W/rows.tsv" | tr '\t' '\n' | grep -nx key | cut -d: -f1)
-tail -n +2 "$W/rows.tsv" | cut -f"$k" > "$W/claimed"; cat "$W/claimed" >> "$INF"; flock -u 9; exec 9>&-
+tail -n +2 "$W/rows.tsv" | cut -f"$k" > "$W/claimed"; cat "$W/claimed" >> "$INF"; printf "%s\t%s\n" "$now" "$(wc -l < "$W/claimed")" >> "$CL"; flock -u 9; exec 9>&-
 [ "$(wc -l < "$W/rows.tsv")" -le 1 ] && { echo "queue empty"; exit 3; }
 python3 "$HERE/extract_config.py" | python3 -c 'import json,sys;d=json.load(sys.stdin);d["MODE"]="signup";json.dump(d,sys.stdout)' > "$W/config.json" || exit 1
 if [ -n "${SPOT:-}" ]; then
