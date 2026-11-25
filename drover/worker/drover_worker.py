@@ -1916,9 +1916,19 @@ def job_session(b, url, steps, out, shot):
                             note(i, st, "keys-not-reaching-field")
                             break
                         if canary:
-                            xdo("key", "--clearmodifiers", "0")
-                            time.sleep(0.25)
-                            s1 = b.eval(chk)
+                            # The canary is "0", then "a": a field that filters
+                            # keys (a name field that drops digits, a date mask
+                            # that drops letters) refuses one of them, and a
+                            # refused key leaves nothing to erase. "canary" on
+                            # the step names the keys to try instead.
+                            # (health 2026-11-25: msgmngr.com #firstName drops "0")
+                            s1 = None
+                            for ck in st.get("canary") or ("0", "a"):
+                                xdo("key", "--clearmodifiers", ck)
+                                time.sleep(0.25)
+                                s1 = b.eval(chk)
+                                if not s1 or s1.get("v") != s0["v"]:
+                                    break
                             if not s1 or s1.get("v") != s0["v"] + 1:
                                 note(i, st, "canary-missed", {"before": s0, "after": s1})
                                 break
