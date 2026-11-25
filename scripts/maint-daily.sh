@@ -63,8 +63,11 @@ for dir in /tmp/drover-*/; do
 done
 
 # (5)
+ACTIVE_CRON=$(crontab -l 2>/dev/null | grep -v '^[[:space:]]*#')
 for f in /tmp/drover-*-warm.log; do
   [ -f "$f" ] || continue
+  # A job whose cron line is commented out was paused on purpose (e.g. amazon, a0ak 11-23): not a miss.
+  grep -qF "$f" <<<"$ACTIVE_CRON" || continue
   # The logs carry no timestamps, so judge the CURRENT state: the last warm/LOGGED line only.
   [ "$(find "$f" -mmin -1500 2>/dev/null)" ] || { echo "(5) $(basename "$f" .log): no run in 25h"; continue; }
   grep -E 'WARM|warm ok' "$f" | tail -1 | grep -iE 'logged.?out|not logged' \
