@@ -471,8 +471,14 @@ class Browser:
                 self.cdp.call("Browser.grantPermissions", {"permissions": ["geolocation"]})
 
     def _attach(self):
+        # ⛔ The FIRST CDP answer waits on Chrome's whole startup. Under a 1-CPU
+        # cap on a loaded host that runs past the 30s default: server3 at cpu
+        # PSI ~70 (2026-11-25) took 70s for a trivial session, and apis' Bing
+        # lane died here with "Target.getTargets gave no answer in 30s".
+        # DROVER_START_TIMEOUT (default 120s) bounds startup alone.
+        start = float(os.environ.get("DROVER_START_TIMEOUT", "120"))
         for _ in range(100):
-            ts = self.cdp.call("Target.getTargets")["targetInfos"]
+            ts = self.cdp.call("Target.getTargets", timeout=start)["targetInfos"]
             pages = [t for t in ts if t["type"] == "page"]
             if pages:
                 self.target_id = pages[0]["targetId"]
