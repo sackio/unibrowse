@@ -136,6 +136,7 @@ exec 9>"$LK"; flock 9; touch "$INF"
 # RATE CAP (business-2 11-25 09:01, approved by business): at most RATE rows claimed per rolling hour across
 # every runner (barn slots + spot), ~10.8k/day spread over 24h. 11-24 ran 650-900/h by day and the blocked share
 # rose to 45-73% (24-36% at the ~400/h night pace). Claims log: epoch<TAB>rows, one line per launched chunk.
+SIGNUP_PAID=${SIGNUP_PAID-1}
 RATE=${SIGNUP_RATE:-450}; CL=$O/drover-signups-claims.log; now=$(date +%s); touch "$CL"
 used=$(awk -F'\t' -v t=$((now-3600)) '$1>t{s+=$2}END{print s+0}' "$CL")
 [ "$used" -ge "$RATE" ] && { echo "$(date '+%F %T') rate cap: $used/$RATE rows claimed in the last hour"; exit 0; }
@@ -209,6 +210,8 @@ $K create secret generic $J-proxy --from-literal=DROVER_PROXY= >/dev/null   # em
 # PAID SOLVES OFF for signups (business-2 11-25 11:47): the broker paused at 49/100; jf+ink went 33/66, 25 of
 # their failures "net:no-request" after a bought invisible-reCAPTCHA callback fired and sent nothing. Pods get no
 # drover-solver secret, so contact.py never calls the broker. SIGNUP_PAID=1 restores it once the post-solve submit is fixed.
+# 11-26 (business 09:31): ON again for every brand but jf. SIGNUP_PAID defaults to 1 and the job's NOPAID_BRANDS=jf
+# keeps jf rows from buying; SIGNUP_PAID= (empty) turns paid solves off for every brand.
 sed -e "s#name: drover-outreach#name: $J#g; s#name: drover-proxy}#name: $J-proxy}#" \
     -e "s#completions: 4#completions: $SHARDS#; s#parallelism: 4#parallelism: $SHARDS#; s#maxFailedIndexes: 4#maxFailedIndexes: $SHARDS#" \
     -e "s#memory: 1536Mi#memory: ${POD_MEM:-1536Mi}#g" \

@@ -1060,7 +1060,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 pre = {"ok": True}
             if not pre.get("ok"):
                 return done("blocked", f"{kind}: no submit control found, solve not bought")
-        if not token and not dry and os.environ.get("DROVER_SOLVER_URL") and kind in (("recaptcha", "hcaptcha") if signup else ("recaptcha", "hcaptcha", "turnstile", "captcha")):   # +hcaptcha on signups (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s)
+        if not token and not dry and os.environ.get("DROVER_SOLVER_URL") and row.get("key", "").split("|")[0] not in os.environ.get("NOPAID_BRANDS", "").split(",") and kind in (("recaptcha", "hcaptcha") if signup else ("recaptcha", "hcaptcha", "turnstile", "captcha")):   # +hcaptcha on signups (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s)
             token, why = paid_solve(b, row["url"], kind, cfg)
             if token is None:
                 # The bought token's write hung because the callback submits
