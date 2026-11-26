@@ -188,5 +188,12 @@
   "egress": "pinned",
   "vpn_host": "us5860.nordvpn.com",
   "_why": "own fixed exit (Los Angeles); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+ },
+ "x-sack": {
+  "kind": "service",
+  "site": "X/Twitter @sack (Ben's own account; business.edge-and-noise drives it)",
+  "url": "https://x.com/home",
+  "egress": "house",
+  "_why": "Ben #business-edge-and-noise 2026-11-26 10:45: give business.edge-and-noise a drover session on his X account. Creds /mnt/nas/data/.secrets/x-sack-login.env"
  }
 }
