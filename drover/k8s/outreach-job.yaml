@@ -32,7 +32,7 @@ spec:
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
-      labels: {outreach-pod: drover}   # spread key: groups both lanes' pods per host (cluster, 2026-10-31)
+      labels: {outreach-pod: drover, owner: business.outreach}   # owner: cluster failure-watch (unibrowse 11-26). spread key: groups both lanes' pods per host (cluster, 2026-10-31)
     spec:
       restartPolicy: Never
       priorityClassName: drover-batch   # cluster 11-10: granted 11-08 (Ben a0ll); still below 100+ classes, so weekday daytime runs can be preempted
