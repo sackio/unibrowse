@@ -291,6 +291,13 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
             "-e", "DROVER_PROFILE=/prof",
             "-v", f"{profile}:/prof", "-v", f"{td}:/steps:ro",
         ] + bounds() + pace
+        # A pinned VPN exit on THIS host publishes on 172.17.0.1, which a
+        # container on the default bridge cannot use: its traffic arrives
+        # un-masqueraded from 172.17.0.x and gluetun drops it. From a
+        # user-defined network docker masquerades it and the proxy answers
+        # (measured 2026-11-26: default bridge -> 000, user network -> 400).
+        if os.environ.get("DROVER_NETWORK"):
+            cmd += ["--network", os.environ["DROVER_NETWORK"]]
         if share:
             cmd += ["-v", f"{share}:/share"]
         if out:

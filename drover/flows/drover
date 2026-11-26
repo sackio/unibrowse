@@ -11,7 +11,7 @@ the house IP.
   drover reserve  <name> <seat> [--ttl M] [--steal]
   drover release  <name> [--seat S] [--steal]
   drover whoami   <seat>                what this seat is holding
-  drover run      <name> --steps F.json --seat S [--egress house|us-vpn] [--timeout S]
+  drover run      <name> --steps F.json --seat S [--egress house|us-vpn|pinned] [--timeout S]
   drover open     <name> --seat S [--url U] [--egress ...]   nav + screenshot, eyeball it
   drover warm     <name> [--alert]      run the keepwarm check now
 
@@ -40,6 +40,8 @@ VPN_PROXY = "/mnt/nas/data/code/scripts/vpn-proxy"
 # VPN_EXTRA_BIND=172.17.0.1). A container cannot reach the host's loopback, so
 # the proxy URL handed to the worker must name the gateway, not 127.0.0.1.
 DOCKER_GW = os.environ.get("DROVER_DOCKER_GW", "172.17.0.1")
+# Pinned-exit runs use their own docker network: see the DROVER_NETWORK note in _drover.py.
+PINNED_NET = "drover-egress"
 
 
 def registry():
@@ -98,6 +100,71 @@ def lease_us_exit(seat, minutes):
         netloc = "%s%s:%s" % (creds, DOCKER_GW, u.port)
         url = urlunsplit((u.scheme, netloc, u.path, u.query, u.fragment))
     return url
+
+
+def _vpn(*args, env=None, timeout=240):
+    return subprocess.run([VPN_PROXY, *args], capture_output=True, text=True,
+                          timeout=timeout, env={**os.environ, **(env or {})})
+
+
+def pinned_exit_up(name, host, seat):
+    """Start this profile's OWN exit, pinned to one Nord server, and return a
+    proxy URL a container can use.
+
+    ⛔ WHY NOT A LEASE: `vpn-proxy lease` shares any live exit of the country, so
+    two accounts can come out of the same IP and one account can change IP from
+    run to run. Ben, #business-seo 2026-11-26 10:36: "give each Reddit account its
+    own VPN exit and stop using the house IP" -- after eagleeyeops was suspended
+    while nine accounts shared the house IP. A registry entry with
+    "egress": "pinned" and "vpn_host": "usNNNN.nordvpn.com" gets exactly that
+    server, every run. ⛔ There is no fallback to the house IP: if the exit will
+    not come up, the run does not start.
+    """
+    exit_name = "drv-" + _lock.profile_name(name)
+    _vpn("stop", exit_name, timeout=60)        # a leftover from a crashed run
+    # vpn-proxy throttles Nord launches fleet-wide (3 per 600s; a burst draws
+    # AUTH_FAILED for everyone) and says "retry in Ns". Wait it out, bounded.
+    import re
+    for _ in range(4):
+        r = _vpn("launch", "us", exit_name,
+                 env={"VPN_HOSTNAMES": host, "VPN_LAN": "1",
+                      "VPN_REASON": "drover pinned exit for %s (%s)" % (name, seat)})
+        m = re.search(r"THROTTLED.*?retry in (\d+)s", r.stdout + r.stderr)
+        if r.returncode == 0 or not m:
+            break
+        wait = min(int(m.group(1)) + 5, 660)
+        print("vpn-proxy throttled; waiting %ds for a launch slot" % wait, flush=True)
+        time.sleep(wait)
+    if r.returncode != 0:
+        _vpn("stop", exit_name, timeout=60)
+        raise SystemExit("⛔ pinned exit %s (%s) did not start -- not running on the house IP "
+                         "instead:\n%s" % (exit_name, host, (r.stdout + r.stderr).strip()[-400:]))
+    g = _vpn("get", exit_name, timeout=30)
+    url = next((w.split("=", 1)[1].strip("'\"") for w in g.stdout.split()
+                if "://" in w and "=" in w), None)
+    if not url:
+        _vpn("stop", exit_name, timeout=60)
+        raise SystemExit("⛔ vpn-proxy get %s printed no proxy URL:\n%s" % (exit_name, g.stdout[-300:]))
+    # `launch` returns once the container exists, not once the tunnel carries
+    # traffic. Wait for a real request through it, and say which IP it drew.
+    import urllib.request
+    op = urllib.request.build_opener(urllib.request.ProxyHandler({"http": url, "https": url}))
+    ip, deadline = None, time.time() + 150
+    while time.time() < deadline and not ip:
+        try:
+            ip = op.open("https://api.ipify.org", timeout=10).read().decode().strip()
+        except Exception:
+            time.sleep(5)
+    if not ip:
+        _vpn("stop", exit_name, timeout=60)
+        raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 150s -- not running on "
+                         "the house IP instead." % (exit_name, host))
+    print("pinned exit IP:", ip)
+    u = urlsplit(url)
+    if (u.hostname or "") in ("127.0.0.1", "localhost", "::1"):
+        creds = (("%s:%s@" % (u.username, u.password)) if u.username else "")
+        url = urlunsplit((u.scheme, "%s%s:%s" % (creds, DOCKER_GW, u.port), u.path, u.query, u.fragment))
+    return exit_name, url
 
 
 # ---- commands -----------------------------------------------------------
@@ -178,8 +245,28 @@ def _drive(path, name, steps, seat, egress, timeout):
     except OSError:
         pass
     proxy_set = False
+    pinned = None
+    meta = registry().get(name) or {}
+    if egress is None:
+        # Only a PINNED registry egress applies by default. Other registry values
+        # ("us-vpn" on some apis-* profiles) stay advisory, as they always were,
+        # so no other seat's run changes egress under it.
+        egress = "pinned" if meta.get("egress") == "pinned" else "house"
+    elif meta.get("egress") == "pinned" and egress != "pinned":
+        raise SystemExit("⛔ %s is pinned to its own VPN exit (%s); --egress %s would show "
+                         "another IP to the same account." % (name, meta.get("vpn_host"), egress))
     try:
-        if egress == "us-vpn":
+        if egress == "pinned":
+            if not meta.get("vpn_host"):
+                raise SystemExit("⛔ --egress pinned needs \"vpn_host\" on %s in profiles.json" % name)
+            pinned, os.environ["DROVER_PROXY"] = pinned_exit_up(name, meta["vpn_host"], seat)
+            proxy_set = True
+            if subprocess.run(["docker", "network", "inspect", PINNED_NET],
+                              capture_output=True).returncode != 0:
+                subprocess.run(["docker", "network", "create", PINNED_NET], capture_output=True)
+            os.environ["DROVER_NETWORK"] = PINNED_NET
+            print("egress: pinned exit %s (%s)" % (pinned, meta["vpn_host"]))
+        elif egress == "us-vpn":
             os.environ["DROVER_PROXY"] = lease_us_exit(seat, ttl + 5)
             proxy_set = True
             print("egress: US VPN exit (via vpn-proxy)")
@@ -199,6 +286,9 @@ def _drive(path, name, steps, seat, egress, timeout):
     finally:
         if proxy_set:
             os.environ.pop("DROVER_PROXY", None)
+            os.environ.pop("DROVER_NETWORK", None)
+        if pinned:
+            _vpn("stop", pinned, env={"VPN_REASON": "drover run ended"}, timeout=60)
         if not held_before:
             _lock.release(name, seat=seat)
 
@@ -294,7 +384,8 @@ def main():
             p.add_argument("--steps", required=True, help="JSON file: array of step objects")
         else:
             p.add_argument("--url", help="override the registry url")
-        p.add_argument("--egress", choices=["house", "us-vpn"], default="house")
+        p.add_argument("--egress", choices=["house", "us-vpn", "pinned"], default=None,
+                       help="default: the registry's pinned exit if it has one, else house")
         p.add_argument("--timeout", type=int, default=420)
         p.set_defaults(fn=fn)
 

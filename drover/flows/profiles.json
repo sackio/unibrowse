@@ -1,5 +1,5 @@
 {
- "_note": "The catalog of kept Drover profiles. `kind:standing` = a warm logged-in session kept alive by the keepwarm cron (url+expect are what proves it is still signed in; they must match the cron entry). `kind:service` = a kept login lane driven by its own flow (console credits, claude.ai). `egress:house` = the office house IP (no VPN); `egress:us-vpn` = lease a US exit via vpn-proxy. Edit here to add a profile to `drover profiles`/`drover warm`.",
+ "_note": "The catalog of kept Drover profiles. `kind:standing` = a warm logged-in session kept alive by the keepwarm cron (url+expect are what proves it is still signed in; they must match the cron entry). `kind:service` = a kept login lane driven by its own flow (console credits, claude.ai). `egress:house` = the office house IP (no VPN); `egress:us-vpn` = lease a US exit via vpn-proxy. `egress:pinned` + `vpn_host` = this profile's OWN Nord server every run, applied by default, never the house IP (Reddit accounts, Ben 2026-11-26). Edit here to add a profile to `drover profiles`/`drover warm`.",
  "amazon": {
   "kind": "standing",
   "site": "Amazon",
@@ -148,5 +148,45 @@
   "kind": "service",
   "site": "claude.ai",
   "egress": "house"
+ },
+ "reddit-friendlyghostchili": {
+  "kind": "service",
+  "site": "Reddit u/friendlyghostchili (business.seo warm-up)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us11526.nordvpn.com",
+  "_why": "own fixed exit (Chicago); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+ },
+ "reddit-individualgrape": {
+  "kind": "service",
+  "site": "Reddit u/Individual_Grape2039 (business.seo warm-up)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us9899.nordvpn.com",
+  "_why": "own fixed exit (Dallas); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+ },
+ "reddit-asymptoticomelette": {
+  "kind": "service",
+  "site": "Reddit u/asymptoticomelette (business.seo warm-up)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us8223.nordvpn.com",
+  "_why": "own fixed exit (Atlanta); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+ },
+ "reddit-plastic-swing": {
+  "kind": "service",
+  "site": "Reddit u/Plastic_Swing (business.seo warm-up)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us12186.nordvpn.com",
+  "_why": "own fixed exit (Phoenix); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+ },
+ "reddit-willing-reading": {
+  "kind": "service",
+  "site": "Reddit u/Willing-Reading (business.seo warm-up)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us5860.nordvpn.com",
+  "_why": "own fixed exit (Los Angeles); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
  }
 }
