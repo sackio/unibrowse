@@ -449,7 +449,14 @@ export const SelectOptionTool = z.object({
 
 export const ScreenshotTool = z.object({
   name: z.literal("browser_screenshot"),
-  description: z.literal("Take a screenshot of the current page"),
+  description: z.literal(
+    "Take a screenshot of the current page, returned inline as base64. " +
+    "⚠️ A full desktop page commonly exceeds the response limit and comes back TRUNCATED " +
+    "with no image (measured 2026-11-27: Merchant Center page, ~162K tokens). There is no " +
+    "save-to-file argument here, and an unknown one such as saveTo is silently dropped. " +
+    "⭐ To keep or look at a capture, use browser_segmented_screenshot with an element " +
+    "selector (e.g. '[role=main]') and outputDir /app/fetched/<yours>, then Read the PNG."
+  ),
   arguments: TabTargetSchema.merge(MaxTokensSchema),
 });
 
