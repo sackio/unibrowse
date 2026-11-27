@@ -555,7 +555,19 @@ class Browser:
         fire-and-forget writes only -- it must never call self.send(), which
         would wait for a reply on the very pipe this thread drains."""
         m = msg.get("method") or ""
-        if m == "Page.javascriptDialogOpening":
+        if m == "Page.fileChooserOpened":
+            # A page that opens the picker from a detached or closed-shadow
+            # <input type=file> (Xometry, 2026-11-27) has nothing querySelector
+            # can reach. With interception on, Chrome hands us the input's
+            # backendNodeId instead of showing the OS dialog; answer it here.
+            p = msg.get("params") or {}
+            files = getattr(self, "chooser_files", None)
+            if files and p.get("backendNodeId"):
+                self.cdp.fire("DOM.setFileInputFiles", {"files": files, "backendNodeId": p["backendNodeId"]},
+                              session=msg.get("sessionId") or self.session)
+            self.chooser_hit = {"mode": p.get("mode"), "backendNodeId": p.get("backendNodeId"),
+                                "set": bool(files and p.get("backendNodeId"))}
+        elif m == "Page.javascriptDialogOpening":
             self.cdp.fire("Page.handleJavaScriptDialog", {"accept": True, "promptText": ""},
                           session=msg.get("sessionId") or self.session)
             # ⭐ Record WHAT the dialog said. Auto-accepting it silently hid the
@@ -588,6 +600,27 @@ class Browser:
                     self.net[rid].update(status=r.get("status"), mime=r.get("mimeType", ""))
                 elif m == "Network.loadingFailed":
                     self.net[rid]["failed"] = p.get("errorText") or "failed"
+
+    def upload_via_chooser(self, paths, opener, seconds=10.0):
+        """Upload through the page's own file chooser: intercept it, run
+        `opener()` (the click that opens it), and answer the
+        Page.fileChooserOpened event with `paths`. Returns the event dict
+        ({mode, backendNodeId, set}) or None if no chooser opened."""
+        self.chooser_files, self.chooser_hit = list(paths), None
+        self.send("Page.setInterceptFileChooserDialog", {"enabled": True})
+        try:
+            opener()
+            end = time.time() + seconds
+            while self.chooser_hit is None and time.time() < end:
+                time.sleep(0.1)
+            time.sleep(0.5)                  # let the fired setFileInputFiles land
+            return self.chooser_hit
+        finally:
+            self.chooser_files = None
+            try:
+                self.send("Page.setInterceptFileChooserDialog", {"enabled": False})
+            except RuntimeError:
+                pass
 
     def net_watch(self):
         """Start recording non-GET requests (a form's POST and its response
@@ -1902,8 +1935,14 @@ def job_session(b, url, steps, out, shot):
                         # value (a password) must name its field and pass both.
                         canary = bool(st.get("env"))
                         s0 = None
-                        if st.get("sel") or st.get("text"):
-                            loc, m = target(st)
+                        # `text` is a locator filter only when env/from carries
+                        # the value; with sensitive:true + text, text IS the
+                        # value and must never be matched against the page
+                        # (thread-business-7 11-27: always "not-focused").
+                        tloc = st if (st.get("env") or st.get("from")) else {"sel": st.get("sel")}
+                        has_loc = bool(tloc.get("sel") or tloc.get("text"))
+                        if has_loc:
+                            loc, m = target(tloc)
                             chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
                                    "return {a:(a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e,f:document.hasFocus(),"
                                    "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
@@ -1918,7 +1957,7 @@ def job_session(b, url, steps, out, shot):
                         if not s0 or not s0.get("a") or not s0.get("f"):
                             note(i, st, "not-focused", {"state": s0})
                             break
-                        if not keys_reach(loc if (st.get("sel") or st.get("text")) else None):
+                        if not keys_reach(loc if has_loc else None):
                             note(i, st, "keys-not-reaching-field")
                             break
                         if canary:
@@ -2481,13 +2520,33 @@ def job_session(b, url, steps, out, shot):
                     # no human-input equivalent: the OS picker is outside the page.
                     # `path` is inside the container -- put the file in the
                     # profile's -shots dir and pass /out/<name>.
+                    # ⭐ `click` (a sel string or {sel,text}) = the control that
+                    # OPENS the picker, for a page with no reachable input
+                    # (detached / closed shadow root): the chooser is
+                    # intercepted and answered by backendNodeId instead.
+                    paths = st["path"] if isinstance(st["path"], list) else [st["path"]]
+                    if st.get("click"):
+                        cl = st["click"] if isinstance(st["click"], dict) else {"sel": st["click"]}
+                        cloc, cm = target(cl)
+                        if cl.get("text") and cm is None:
+                            note(i, st, "no-match", {"click": cl})
+                            break
+                        if not calibrated[0]:
+                            h.ensure_focus()
+                            h.calibrate()
+                            calibrated[0] = True
+                        hit = b.upload_via_chooser(paths, lambda: h.click(cloc), float(st.get("seconds", 10)))
+                        if not hit or not hit.get("set"):
+                            note(i, st, "no-chooser", {"event": hit})
+                            break
+                        note(i, st, "ok", {"files": paths, "via": "chooser", "mode": hit.get("mode")})
+                        continue
                     r = b.send("Runtime.evaluate", {"expression":
                         "document.querySelector(%s)" % json.dumps(st.get("sel", "input[type=file]"))})
                     oid = (r.get("result") or {}).get("objectId")
                     if not oid:
-                        note(i, st, "no-match", {"sel": st.get("sel")})
+                        note(i, st, "no-match", {"sel": st.get("sel"), "hint": "no input: pass click=<opener> to intercept the chooser"})
                         break
-                    paths = st["path"] if isinstance(st["path"], list) else [st["path"]]
                     b.send("DOM.setFileInputFiles", {"files": paths, "objectId": oid})
                     note(i, st, "ok", {"files": paths})
                 elif do == "wait":
@@ -2988,6 +3047,10 @@ def job_serve(b, port, outdir):
                 hands.move_screen(round(hands.dx + (left + w / 2) * dpr), round(hands.dy + (top + h / 2) * dpr))
             hands.scroll(int(c["notches"]))
             return {"ok": True}
+        if op == "upload" and c.get("click"):         # no reachable input: intercept the page's chooser
+            ready()
+            hit = b.upload_via_chooser(c["paths"], lambda: hands.click(c["click"]), float(c.get("seconds", 10)))
+            return {"ok": True, "via": "chooser"} if hit and hit.get("set") else {"error": "no file chooser opened", "event": hit}
         if op == "upload":                            # same as the session step: the OS picker is outside the page
             oid = (b.send("Runtime.evaluate", {"expression": "document.querySelector(%s)" % json.dumps(c.get("sel", "input[type=file]"))}).get("result") or {}).get("objectId")
             if not oid:
