@@ -49,7 +49,7 @@ sed -e "s#name: drover-outreach#name: drover-r75#g; s#name: drover-proxy}#name: 
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
     -e "s#^  completions:#  activeDeadlineSeconds: $(python3 /mnt/nas/data/code/drover/drover/outreach/lanes/winend.py America/New_York America/Los_Angeles)\n  completions:#" \
-    /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml | NODE=worker16 python3 /mnt/nas/data/code/drover/drover/outreach/nodeplace.py | $K apply -f - >/dev/null || exit 1
+    /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml | $K apply -f - >/dev/null || exit 1
 # Ben #business-outreach 11-20 09:37 lane order: 1 toyf+toy signups, 2 inkf+ink signups, 3 OTS, 4 r75+pb signups, 5 re, 6 r82 spare only. r82 is spare-only: suspend it if Pending while this lane runs.
 HELD=$($K get pods -l job-name --field-selector=status.phase=Pending -o jsonpath='{range .items[*]}{.metadata.labels.job-name}{"\n"}{end}' 2>/dev/null | grep -E '^drover-r82$' | sort -u)
 for j in $HELD; do $K patch job "$j" --type=merge -p '{"spec":{"suspend":true}}' >/dev/null; done
