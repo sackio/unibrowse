@@ -11,7 +11,8 @@ node = os.environ["NODE"]
 y = sys.stdin.read()
 # server7 is not a qf-shard node: the toleration there is refused by lab-qfshard-guard (11-20 17:52).
 # quantum-library 11-20 21:02: worker16 (taint qlib-build) takes up to 7 until it DMs for the node back.
-taint = {"server7": None, "worker16": "qlib-build"}.get(node, "qf-shard")
+assert node != "worker16", "worker16 is the qlib-build reserve; drover has no grant (cluster 11-27)"
+taint = {"server7": None}.get(node, "qf-shard")
 tol = "" if taint is None else ("\n      tolerations:\n"
        "        - {key: %s, operator: Equal, value: reserved, effect: NoSchedule}" % taint)
 y, n = re.subn(r"nodeSelector: \{workload-tier: batch-cpu\}",
