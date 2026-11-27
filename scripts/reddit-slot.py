@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Reddit warm-up slot runner (business.seo batches, posted through drover on old.reddit).
+
+Slots come from the `## <date> batch` section of warmup-drafts.md. Each slot heading reads
+    ### <user> → r/<sub>/<id> at HH:MM              (top-level comment on a thread)
+    ### <user> → r/<sub>/comments/<id> at HH:MM     (same)
+    ### <user> → NEW POST in r/<sub> at HH:MM       (text post: first line title, rest body)
+and its text is the lines under it, up to the first `- ` log line or next heading.
+The text is taken verbatim from the file, never retyped.
+
+usage: reddit-slot.py <date> list           slots found for that date
+       reddit-slot.py <date> read <n>       read pass: logged-in user, post, existing comments
+       reddit-slot.py <date> post <n>       post it; log "- <stamp>: POSTED by unibrowse ...: <id>." under the heading
+       reddit-slot.py <date> run [n ...]    sleep until each slot's time (America/New_York) and post it
+
+Slots that already carry a POSTED/SKIPPED log line are skipped by `run`.
+Write a SKIPPED line yourself for a slot the read pass rules out.
+"""
+import datetime, json, pathlib, re, subprocess, sys, tempfile, time
+from zoneinfo import ZoneInfo
+
+MD = pathlib.Path('/mnt/nas/data/code/business/seo/reddit/warmup-drafts.md')
+DROVER = '/mnt/nas/data/code/drover/drover/flows/drover'
+SHOTS = '/mnt/nas/data/.secrets/drover-profiles/{}-shots'
+PROFILES = {  # reddit username -> drover profile
+    'Individual_Grape2039': 'reddit-individualgrape',
+    'asymptoticomelette': 'reddit-asymptoticomelette',
+    'Willing-Reading': 'reddit-willing-reading',
+    'Plastic_Swing': 'reddit-plastic-swing',
+    'friendlyghostchili': 'reddit-friendlyghostchili',
+}
+TZ = ZoneInfo('America/New_York')
+HEAD = re.compile(r'^### (\S+) → (?:NEW POST in )?r/(\w+)(?:/(?:comments/)?(\w+))? at (\d{1,2}):(\d{2})\b')
+ME = "(document.querySelector('span.user > a')||{}).innerText"
+
+
+def slots(date):
+    lines = MD.read_text().split('\n')
+    try:
+        start = next(i for i, l in enumerate(lines) if l.startswith(f'## {date} batch'))
+    except StopIteration:
+        sys.exit(f'no "## {date} batch" section in {MD}')
+    out = []
+    for i in range(start + 1, len(lines)):
+        if lines[i].startswith('## '):
+            break
+        m = HEAD.match(lines[i])
+        if not m:
+            continue
+        body, logs = [], []
+        for l in lines[i + 1:]:
+            if l.startswith(('### ', '## ')):
+                break
+            (logs if l.startswith('- ') else body).append(l)
+        user, sub, tid, hh, mm = m.groups()
+        out.append(dict(n=len(out) + 1, head=lines[i], user=user, prof=PROFILES.get(user), sub=sub, tid=tid,
+                        at=datetime.datetime.combine(datetime.date.fromisoformat(date),
+                                                     datetime.time(int(hh), int(mm)), TZ),
+                        text='\n'.join(body).strip(), done=any(re.search(r'POSTED|SKIPPED', l) for l in logs)))
+    return out
+
+
+def steps_for(s, mode):
+    user, text = s['user'], s['text']
+    if s['tid']:
+        url = f"https://old.reddit.com/r/{s['sub']}/comments/{s['tid']}/"
+        if mode == 'read':
+            js = ("(()=>{const t=document.querySelector('div.sitetable.linklisting div.thing');"
+                  "const r=[...document.querySelectorAll('div.commentarea div.comment')].map(c=>c.dataset.author+': '+(c.querySelector('.md')||{}).innerText);"
+                  "return JSON.stringify({deleted:!t||/\\[deleted\\]|\\[removed\\]/.test(t.innerText.slice(0,400)),locked:!!document.querySelector('.locked-tagline,.archived-infobar'),me:%s,post:t?t.innerText.slice(0,900):null,comments:r})})()" % ME)
+            return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3}, {"do": "eval", "js": js, "as": "t", "write": "/out/read.txt"}]
+        ta = "div.commentarea > form.usertext textarea[name=text]"
+        return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3},
+                {"do": "expect", "sel": "span.user > a", "value": user}, {"do": "click", "sel": ta},
+                {"do": "type", "text": text, "sel": ta}, {"do": "expect", "sel": ta, "value": text},
+                {"do": "click", "sel": "div.commentarea > form.usertext button[type=submit]"}, {"do": "wait", "seconds": 6},
+                {"do": "eval", "js": "(()=>{const c=[...document.querySelectorAll('div.comment')].filter(d=>d.dataset.author==='%s');return c.length?c[c.length-1].dataset.fullname:null})()" % user,
+                 "as": "id", "write": "/out/id.txt"},
+                {"do": "shot", "path": "/out/post.png"}]
+    title, _, body = text.partition('\n')
+    body = body.strip()
+    url = f"https://old.reddit.com/r/{s['sub']}/submit?selftext=true"
+    if mode == 'read':
+        js = ("(()=>JSON.stringify({me:%s,title:!!document.querySelector('textarea[name=title],input[name=title]'),"
+              "rules:(document.querySelector('.submit_text,.content .md')||{}).innerText?.slice(0,1200)}))()" % ME)
+        return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3}, {"do": "eval", "js": js, "as": "t", "write": "/out/read.txt"}]
+    tsel, bsel = "textarea[name=title]", "#text-field textarea[name=text], textarea[name=text]"
+    return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3},
+            {"do": "expect", "sel": "span.user > a", "value": user},
+            {"do": "click", "sel": tsel}, {"do": "type", "text": title, "sel": tsel}, {"do": "expect", "sel": tsel, "value": title},
+            {"do": "click", "sel": bsel}, {"do": "type", "text": body, "sel": bsel},
+            {"do": "click", "sel": "button[name=submit]"}, {"do": "wait", "seconds": 8},
+            {"do": "eval", "js": "(()=>{const m=location.pathname.match(/comments\\/(\\w+)/);return m?'t3_'+m[1]:location.href})()",
+             "as": "id", "write": "/out/id.txt"},
+            {"do": "shot", "path": "/out/post.png"}]
+
+
+def log_line(head, line):
+    lines = MD.read_text().split('\n')
+    j = lines.index(head) + 1
+    while j < len(lines) and not lines[j].startswith(('### ', '## ')):
+        j += 1  # end of this slot's block
+    while lines[j - 1].strip() == '':
+        j -= 1  # insert after the last text or log line, ahead of the trailing blank lines
+    lines.insert(j, line)
+    MD.write_text('\n'.join(lines))
+
+
+def do(s, mode):
+    if not s['prof']:
+        sys.exit(f"no drover profile mapped for {s['user']}; add it to PROFILES")
+    shots = pathlib.Path(SHOTS.format(s['prof']))
+    for f in ('id.txt', 'read.txt'):
+        (shots / f).unlink(missing_ok=True)
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
+        json.dump(steps_for(s, mode), f)
+    try:
+        r = subprocess.run([DROVER, 'run', s['prof'], '--seat', 'unibrowse', '--steps', f.name, '--timeout', '180'],
+                           capture_output=True, text=True, timeout=600)  # drover waits up to 300s for a container slot
+    finally:
+        pathlib.Path(f.name).unlink(missing_ok=True)
+    print(r.stdout[-1500:], r.stderr[-800:])
+    if mode == 'read':
+        p = shots / 'read.txt'
+        print(p.read_text()[:4000] if p.exists() else 'NO read.txt')
+        return
+    idf = shots / 'id.txt'
+    pid = idf.read_text().strip().strip('"') if idf.exists() else ''
+    print('ID', pid or 'NONE')
+    if pid.startswith(('t1_', 't3_')):
+        log_line(s['head'], f"- {datetime.datetime.now(TZ):%Y-%m-%d %H:%M}: POSTED by unibrowse (drover, old.reddit): {pid}.")
+        idf.unlink()
+    return pid
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    date, mode, rest = sys.argv[1], sys.argv[2], [int(x) for x in sys.argv[3:]]
+    ss = slots(date)
+    if mode == 'list':
+        for s in ss:
+            print(s['n'], f"{s['at']:%H:%M}", s['user'], s['prof'] or 'NO-PROFILE', f"r/{s['sub']}/{s['tid'] or 'NEW'}",
+                  'DONE' if s['done'] else 'open', len(s['text']), 'chars')
+    elif mode in ('read', 'post'):
+        do(ss[rest[0] - 1], mode)
+    elif mode == 'run':
+        for s in sorted((s for s in ss if not rest or s['n'] in rest), key=lambda s: s['at']):
+            if s['done']:
+                print('skip', s['n'], 'already logged'); continue
+            wait = (s['at'] - datetime.datetime.now(TZ)).total_seconds()
+            if wait > 0:
+                print(f"slot {s['n']} sleeps {wait:.0f}s until {s['at']:%H:%M}", flush=True); time.sleep(wait)
+            print('slot', s['n'], 'ID', do(s, 'post') or 'NONE', flush=True)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main()
