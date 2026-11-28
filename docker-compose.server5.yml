@@ -1,0 +1,50 @@
+# server5 (192.168.1.42): the two container Chrome hosts, moved off server1
+# 2026-11-27 (quantum-navigator ask a6f/a6g, Ben approved: everything but the live
+# market feed leaves server1). Before that they were on office until 2026-11-23.
+#
+# Usage, on server5 only, explicit -f and service names (never a bare `up`,
+# which would start mongodb and mcp-server here too):
+#   docker compose -p unibrowse -f docker-compose.yml -f docker-compose.server5.yml \
+#     --profile chromium-host --profile chromium-host-chrome \
+#     up -d chromium-host chromium-host-chrome mcp-fwd
+#
+# How the pieces reach each other:
+#   - mcp-server stays on server4. The browsers inside these hosts dial
+#     ws://mcp-server:9010, so `mcp-fwd` answers to that name on this network
+#     and forwards to 192.168.1.168:9010.
+#   - server4's mcp-server reaches the hosts as chromium-host /
+#     chromium-host-chrome, which resolve to its unibrowse-chfwd-net /
+#     unibrowse-chfwd-chrome-net socat containers. Those must point at
+#     192.168.1.42:9020 and :9021.
+#
+# ⛔ Profiles are on the NAS (./chrome-profiles). Never run these on two hosts
+# at once: two Chromes on one profile directory corrupt it. Stop the old host first.
+# ⛔ chromium-host cannot be built (its pinned chromium is gone from alpine);
+# both images come from the NAS registry.
+services:
+  chromium-host:
+    build: !reset null
+    image: 192.168.1.207:5050/unibrowse/chromium-host:2026-10-15
+    ports:
+      - "192.168.1.42:9020:9020"
+    mem_limit: 8g
+    cpus: 3.0
+
+  chromium-host-chrome:
+    image: 192.168.1.207:5050/unibrowse/chromium-host-chrome:2026-10-15b
+    ports:
+      - "192.168.1.42:9021:9020"
+    mem_limit: 3g
+    cpus: 2.0
+
+  mcp-fwd:
+    image: alpine/socat:latest
+    container_name: unibrowse-mcp-fwd
+    command: ["TCP-LISTEN:9010,fork,reuseaddr", "TCP:192.168.1.168:9010"]
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    networks:
+      unibrowse-network:
+        aliases:
+          - mcp-server

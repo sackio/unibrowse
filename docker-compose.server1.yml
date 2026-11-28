@@ -1,3 +1,7 @@
+# ⛔ SUPERSEDED 2026-11-27: server1 is feed-only (Ben, via quantum-navigator); the sidecars run on
+# server5 from docker-compose.server5.yml. Do not start these on server1 — two Chromes on one
+# NAS profile corrupt it.
+#
 # server1 (192.168.1.43): the two container Chrome hosts, moved off office
 # 2026-11-23 (agents ASSIGN a4z; Ben #scripts 11-10 "get some of these off of
 # office and onto server one").
