@@ -29,6 +29,14 @@ services:
       - "192.168.1.42:9020:9020"
     mem_limit: 8g
     cpus: 3.0
+    # server5's firewall drops container->host traffic, so the sidecar cannot reach the VPN
+    # lease at 192.168.1.42:18890. It joins the default bridge as well and dials the lease
+    # container directly (vpn-lease-us-3 = 172.17.0.3:8888 on 11-28; re-check the IP after
+    # the lease is recreated). The lease itself cannot join unibrowse-network: its VPN
+    # 128.0.0.0/1 route collides with that subnet.
+    networks:
+      unibrowse-network: {}
+      host-bridge: {}
 
   chromium-host-chrome:
     image: 192.168.1.207:5050/unibrowse/chromium-host-chrome:2026-10-15b
@@ -48,3 +56,8 @@ services:
       unibrowse-network:
         aliases:
           - mcp-server
+
+networks:
+  host-bridge:
+    external: true
+    name: bridge
