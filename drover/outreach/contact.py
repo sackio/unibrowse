@@ -566,6 +566,22 @@ SPLIT_NAME = r"""(() => {
 # marked email field; fall back to a text-matched document search (never a bare
 # first button) only when the fields are not wrapped in a <form>. Drover-local
 # override; the v1 engine has the same bug -- told `business` to adopt it.
+# SHOPIFY_PAID=1 (lcf): put the h-captcha-response token inside the contact form and submit it
+# natively. {ok, n}: n = token length written; ok false when there is no form or no token.
+SHOPIFY_NATIVE_SUBMIT = r"""(() => {
+  const b = document.querySelector("[data-ub-f='submit']");
+  const f = (b && b.closest('form')) || document.querySelector("form input[name=form_type][value=contact]")?.form;
+  if (!f) return JSON.stringify({ok: false, why: 'no form'});
+  const t = [...document.querySelectorAll("textarea[name='h-captcha-response'],input[name='h-captcha-response']")]
+    .map(e => e.value).find(v => v && v.length > 20);
+  if (!t) return JSON.stringify({ok: false, why: 'no token'});
+  let h = f.querySelector("input[name='h-captcha-response'],textarea[name='h-captcha-response']");
+  if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = 'h-captcha-response'; f.appendChild(h); }
+  h.value = t;
+  setTimeout(() => HTMLFormElement.prototype.submit.call(f), 0);
+  return JSON.stringify({ok: true, n: t.length});
+})()"""
+
 SUBMIT_CONTACT = r"""(() => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const SUB = "button[type=submit],input[type=submit],input[type=image],button:not([type]),button[type=button],[role=button],a[class*=button i],a[class*=btn i]";
@@ -744,6 +760,7 @@ FILL_REQUIRED = r"""((vals) => {
 
 
 def job_contact(b, row, cfg, w, dry=False, shot=None):
+    shop_native = False
     """One outreach row: open a town's contact form, fill it by hand, press any
     captcha checkbox, submit, and read the verdict. Field choice, message and
     the success/refusal patterns are the v1 lane's own (outreach/
@@ -1048,7 +1065,12 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                                               "script[src*=\"mitiendanube.com\"],link[href*=\"nuvemshop\"],script[src*=\"nuvemshop\"]')", timeout=8))
             except (RuntimeError, TimeoutError):
                 shop = tn = False
-            if shop:
+            if shop and os.environ.get("SHOPIFY_PAID") == "1" and kind == "hcaptcha":
+                # thread-business-2 11-29 (Ben accepted freelance/am4, lcf only): buy the token, then
+                # submit the form NATIVELY (HTMLFormElement.prototype.submit skips Shopify's submit
+                # listener, which is what re-ran the invisible hCaptcha and discarded the bought token).
+                shop_native = True
+            elif shop:
                 return done("blocked", f"{kind}: shopify contact form, solve not bought")
             if tn:
                 return done("blocked", f"{kind}: tiendanube form, solve not bought")
@@ -1161,7 +1183,15 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     if getattr(b, "net", None) is not None:
         b.net.clear()                               # grade only what the press sends
     try:
-        hands.click("[data-ub-f='submit']")
+        if shop_native:
+            # Write the bought token into the form itself (Shopify's widget textarea can sit
+            # outside it), then submit natively on a timer so this eval returns before the
+            # page navigates. Native submit fires no submit event, so Shopify's handler never runs.
+            r = b.eval_main(SHOPIFY_NATIVE_SUBMIT, timeout=8)
+            if not r or not json.loads(r).get("ok"):
+                return done("blocked", f"{kind}: shopify native submit not possible ({r})")
+        else:
+            hands.click("[data-ub-f='submit']")
     except RuntimeError as e:
         # A cookie bar or a bottom-anchored chat widget (Intercom/Drift/Tawk)
         # can sit over a footer submit button, exactly as a newsletter popup
