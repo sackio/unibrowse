@@ -118,9 +118,12 @@ def do(s, mode):
         (shots / f).unlink(missing_ok=True)
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
         json.dump(steps_for(s, mode), f)
+    # Human-cadence typing runs ~1 char/s, so a flat 180s run timeout killed a 648-char comment
+    # mid-type (2026-11-29 11:00 slot). Scale the budget with the text.
+    budget = 240 + (int(1.5 * len(s['text'])) if mode == 'post' else 0)
     try:
-        r = subprocess.run([DROVER, 'run', s['prof'], '--seat', 'unibrowse', '--steps', f.name, '--timeout', '180'],
-                           capture_output=True, text=True, timeout=600)  # drover waits up to 300s for a container slot
+        r = subprocess.run([DROVER, 'run', s['prof'], '--seat', 'unibrowse', '--steps', f.name, '--timeout', str(budget)],
+                           capture_output=True, text=True, timeout=budget + 420)  # + drover's up-to-300s slot wait and exit start
     finally:
         pathlib.Path(f.name).unlink(missing_ok=True)
     print(r.stdout[-1500:], r.stderr[-800:])
