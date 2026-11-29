@@ -28,6 +28,10 @@ PROFILES = {  # reddit username -> drover profile
     'Willing-Reading': 'reddit-willing-reading',
     'Plastic_Swing': 'reddit-plastic-swing',
     'friendlyghostchili': 'reddit-friendlyghostchili',
+    # personas (business.seo, 2026-11-29); pinned exits live in drover profiles.json
+    'NoraWhitlock27': 'persona-mystery',   # us12529 Portland
+    'KevinAshdown41': 'persona-cooking',   # us12534 Cheyenne
+    'MiraCalloway58': 'persona-code',      # us5834 New York
 }
 TZ = ZoneInfo('America/New_York')
 HEAD = re.compile(r'^### (\S+) → (?:NEW POST in )?r/(\w+)(?:/(?:comments/)?(\w+))? at (\d{1,2}):(\d{2})\b')
