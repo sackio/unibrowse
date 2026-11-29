@@ -460,6 +460,18 @@ class Browser:
             self.send("Page.enable")
         except RuntimeError:
             pass
+        # Downloads land in /out/downloads (the profile's -shots dir on the host).
+        # Without this a Download button did nothing visible: Chrome saved into
+        # the container's own ~/Downloads, which nothing reads (PlanetBids,
+        # freelance 2026-11-29). The `downloads` step waits for them.
+        if not hasattr(self, "downloads"):
+            self.downloads = {}
+        try:
+            os.makedirs("/out/downloads", exist_ok=True)
+            self.cdp.call("Browser.setDownloadBehavior", {"behavior": "allowAndName",
+                          "downloadPath": "/out/downloads", "eventsEnabled": True})
+        except Exception:
+            pass
         self.world = None
         self.raise_window()
         if self.ident:
@@ -555,7 +567,27 @@ class Browser:
         fire-and-forget writes only -- it must never call self.send(), which
         would wait for a reply on the very pipe this thread drains."""
         m = msg.get("method") or ""
-        if m == "Page.fileChooserOpened":
+        if m in ("Browser.downloadWillBegin", "Browser.downloadProgress"):
+            p = msg.get("params") or {}
+            d = self.downloads.setdefault(p.get("guid"), {"state": "started"})
+            if m == "Browser.downloadWillBegin":
+                d.update(url=(p.get("url") or "")[:300], name=p.get("suggestedFilename") or p.get("guid"))
+            elif p.get("state") in ("completed", "canceled"):
+                d["state"] = p["state"]
+                if p["state"] == "completed":
+                    # allowAndName saves as <guid>; give it the site's filename.
+                    name = re.sub(r"[^\w.\- ]+", "_", d.get("name") or p["guid"])[:150] or p["guid"]
+                    dst = "/out/downloads/" + name
+                    if os.path.exists(dst):
+                        dst = "/out/downloads/%s-%s" % (p["guid"][:8], name)
+                    try:
+                        os.rename("/out/downloads/" + p["guid"], dst)
+                        d["file"] = dst
+                    except OSError as e:
+                        d["file"] = "/out/downloads/" + p["guid"]
+                        d["rename_error"] = str(e)[:100]
+                    d["bytes"] = p.get("receivedBytes")
+        elif m == "Page.fileChooserOpened":
             # A page that opens the picker from a detached or closed-shadow
             # <input type=file> (Xometry, 2026-11-27) has nothing querySelector
             # can reach. With interception on, Chrome hands us the input's
@@ -2596,6 +2628,22 @@ def job_session(b, url, steps, out, shot):
                 elif do == "shot":
                     b.shot(st["path"])
                     note(i, st, "ok")
+                elif do == "downloads":
+                    # Wait until `count` downloads have finished (default 1),
+                    # up to `timeout` s. Files are in /out/downloads.
+                    want, end = int(st.get("count", 1)), time.time() + float(st.get("timeout", 60))
+                    while time.time() < end:
+                        done = [d for d in b.downloads.values() if "url" in d and d["state"] != "started"]
+                        if len(done) >= want:
+                            break
+                        time.sleep(0.5)
+                    # Only page-started downloads (they fire downloadWillBegin);
+                    # Chrome's own component updates (.crx) land here too.
+                    files = [d for d in b.downloads.values() if "url" in d]
+                    ok = sum(d["state"] == "completed" for d in files) >= want
+                    note(i, st, "ok" if ok else "no-download", {"files": files})
+                    if not ok:
+                        break
                 else:
                     note(i, st, "unknown-step")
                     break
