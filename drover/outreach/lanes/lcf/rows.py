@@ -3,7 +3,7 @@
 # SKIP row). Text A-C and subjects are the approved email text (a0wg), read from bin/landedcost_send.py so the two never drift.
 # MAX rows per run; blocked rows (captcha, never solved) do not count as contact.
 import csv, glob, os, re, sys
-O = sys.argv[1]; P = os.path.dirname(O); MAX = 25  # O = outreach/data (listing url); bin, leads, sent log live in its parent
+O = sys.argv[1]; P = os.path.dirname(O); MAX = 600  # 25->600 all rows (freelance.apps 11-29, Ben #freelance-apps 13:39); O = outreach/data (listing url); bin, leads, sent log live in its parent
 src = open(f"{P}/bin/landedcost_send.py").read()
 ns = {"__file__": f"{P}/bin/landedcost_send.py"}
 exec("import pathlib\nD = pathlib.Path(__file__).resolve().parent.parent\n" + src[src.index("LF ="):src.index("def published")], ns)
