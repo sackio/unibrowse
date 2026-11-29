@@ -70,8 +70,11 @@ READ = [
 
 LOGIN = [
     {"do": "nav", "url": "https://console.vultr.com/"}, {"do": "wait", "ms": 7000},
-    {"do": "click", "sel": "input[name=username]"}, {"do": "type", "sel": "input[name=username]", "env": "LOGIN"},
-    {"do": "click", "sel": "input[name=password]"}, {"do": "type", "sel": "input[name=password]", "env": "PASSWORD"},
+    # Clear first: Chrome autofills the saved username, and `type` appends to it (11-25..11-28 rc=2).
+    {"do": "click", "sel": "input[name=username]"}, {"do": "press", "sel": "input[name=username]", "key": "ctrl+a"},
+    {"do": "press", "sel": "input[name=username]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=username]", "env": "LOGIN"},
+    {"do": "click", "sel": "input[name=password]"}, {"do": "press", "sel": "input[name=password]", "key": "ctrl+a"},
+    {"do": "press", "sel": "input[name=password]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=password]", "env": "PASSWORD"},
     {"do": "press", "key": "Return"}, {"do": "wait", "ms": 10000},
     {"do": "eval", "js": "location.href+' | '+document.title", "as": "after"},
 ]
