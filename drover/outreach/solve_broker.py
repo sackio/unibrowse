@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 CAPTCHA_ENV = pathlib.Path("/mnt/nas/data/code/scripts/2captcha/.env")
 LEDGER = pathlib.Path(os.environ.get("SPEND_LEDGER", "/mnt/nas/data/code/business/outreach/captcha-spend.tsv"))
 BUDGET = float(os.environ["SOLVE_BUDGET"])           # required: no default cap on someone else's money
-DAILY = float(os.environ.get("SOLVE_DAILY", "2"))     # Ben 2026-11-23 #business via business: $2/day on top of the month
+DAILY = float(os.environ.get("SOLVE_DAILY", "3"))     # Ben a10n 11-28 21:23 #business via business: ~$3/day (was $2, 11-23); 2captcha v2 measured $0.00299/solve = ~1000/day
 OUTCOMES = LEDGER.with_name("captcha-outcomes.tsv")   # ts, solve id, outcome, url  (or ts, RESUME, who, why)
 WINDOW, FLOOR = 100, 0.5                              # pause if < 50% of the last 100 solves ended "submitted"
 NOTIFY = os.environ.get("SOLVE_NOTIFY", "business")
