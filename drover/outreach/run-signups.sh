@@ -17,6 +17,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 O=/mnt/nas/data/code/business/outreach/data
 L=$O/drover-signups-lane.tsv; DONE=$O/drover-signups-done.tsv
 K="kubectl --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml -n drover"
+# server1 has no host kubectl (system ask qd 11-29: signups off office, which was CPU-saturated): run it in a container.
+command -v kubectl >/dev/null || K="docker run --rm -i --memory 256m --network host -v /mnt/nas:/mnt/nas:ro -v /tmp:/tmp:ro --entrypoint kubectl alpine/k8s:1.31.4 --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml -n drover"
 W=$(mktemp -d)
 # Concurrent runners (cluster fresh lane + spot lane, business-2 11-12) claim the keys they picked in
 # INF under one lock, and pick past every claimed key, so no key goes out twice.
