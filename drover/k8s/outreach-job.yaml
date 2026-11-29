@@ -28,7 +28,11 @@ spec:
   backoffLimitPerIndex: 0
   maxFailedIndexes: 4
   podFailurePolicy:
-    rules: [{action: Ignore, onPodConditions: [{type: DisruptionTarget}]}]
+    # OOMKill (137) is retried like preemption (thread-unibrowse-2 11-29): no per-row leak was measured (4 live
+    # signups pods: no orphans, s1 flat ~0.88Gi over 35 min); kills are single heavy-page spikes. The retry skips
+    # ledgered keys and records the in-flight row failed:preempted-may-have-sent, so nothing is re-sent.
+    rules: [{action: Ignore, onPodConditions: [{type: DisruptionTarget}]},
+            {action: Ignore, onExitCodes: {containerName: worker, operator: In, values: [137]}}]
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
