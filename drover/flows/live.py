@@ -42,7 +42,7 @@ class Live:
         self.path = profile if "/" in profile else os.path.join(PROFILES_DIR, profile)
         self.seat, self.egress, self.ttl, self.env = seat, egress, ttl_min, list(env)
         self.proc = self.cname = self.port = None
-        self._lockcm = None
+        self._lockcm = self.pinned = self.network = None
 
     # ---------------------------------------------------------------- life --
     def __enter__(self):
@@ -55,10 +55,24 @@ class Live:
             raise SystemExit(msg)
         self._lockcm = _lock.chrome_lock(self.path)
         self._lockcm.__enter__()
-        if self.egress == "us-vpn":
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            import importlib.machinery
-            drv = importlib.machinery.SourceFileLoader("drover_cli", os.path.join(os.path.dirname(__file__), "drover")).load_module()
+        import importlib.machinery
+        drv = importlib.machinery.SourceFileLoader("drover_cli", os.path.join(os.path.dirname(__file__), "drover")).load_module()
+        meta = json.load(open(drv.REGISTRY)).get(self.name) or {}
+        # A profile pinned to its own exit runs on that exit or not at all (same rule as `drover run`).
+        if meta.get("egress") == "pinned":
+            if self.egress not in ("house", "pinned"):
+                raise SystemExit("⛔ %s is pinned to %s; --egress %s refused" % (self.name, meta.get("vpn_host"), self.egress))
+            self.egress = "pinned"
+        if self.egress == "pinned":
+            if not meta.get("vpn_host"):
+                raise SystemExit("⛔ egress pinned needs \"vpn_host\" on %s in profiles.json" % self.name)
+            self.pinned, os.environ["DROVER_PROXY"] = drv.pinned_exit_up(self.name, meta["vpn_host"], self.seat)
+            self._drv = drv
+            # The default bridge cannot use a same-host pinned exit (see DROVER_NETWORK in _drover.py).
+            if subprocess.run(["docker", "network", "inspect", drv.PINNED_NET], capture_output=True).returncode != 0:
+                subprocess.run(["docker", "network", "create", drv.PINNED_NET], capture_output=True)
+            self.network = drv.PINNED_NET
+        elif self.egress == "us-vpn":
             os.environ["DROVER_PROXY"] = drv.lease_us_exit(self.seat, self.ttl + 5)
         out = self.path + "-shots"
         os.makedirs(out, exist_ok=True)
@@ -70,6 +84,8 @@ class Live:
                "-e", "DROVER_PROFILE=/prof", "-e", "DROVER_SERVE_HOST=0.0.0.0",
                "-v", f"{self.path}:/prof", "-v", f"{out}:/out",
                "-p", f"127.0.0.1:{self.port}:8790"] + _drover.bounds() + _drover.pace_env(self.path)
+        if self.network:
+            cmd += ["--network", self.network]
         for v in ["DROVER_PROXY", "DROVER_PROXY_BYPASS", "DROVER_CHROME_ARGS", "DROVER_WM", "DROVER_SCREEN"] + self.env:
             if os.environ.get(v):
                 cmd += ["-e", v]               # by NAME: the value never reaches argv
@@ -101,6 +117,8 @@ class Live:
         if self._lockcm:
             self._lockcm.__exit__(None, None, None)
         _lock.release(self.name, seat=self.seat)
+        if self.pinned:
+            self._drv._vpn("stop", self.pinned, env={"VPN_REASON": "drover live ended"}, timeout=60)
         os.environ.pop("DROVER_PROXY", None)
 
     # ----------------------------------------------------------------- ops --
@@ -192,7 +210,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("profile"); ap.add_argument("--seat", required=True)
-    ap.add_argument("--egress", choices=["house", "us-vpn"], default="house")
+    ap.add_argument("--egress", choices=["house", "us-vpn", "pinned"], default="house")
     a = ap.parse_args()
     with Live(a.profile, a.seat, a.egress) as s:
         print(json.dumps({"live": True, "port": s.port, "exitIp": s.info.get("exitIp")}), flush=True)

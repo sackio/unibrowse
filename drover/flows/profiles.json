@@ -195,5 +195,29 @@
   "url": "https://x.com/home",
   "egress": "house",
   "_why": "Ben #business-edge-and-noise 2026-11-26 10:45: give business.edge-and-noise a drover session on his X account. Creds /mnt/nas/data/.secrets/x-sack-login.env"
+ },
+ "persona-mystery": {
+  "kind": "service",
+  "site": "Persona mystery: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us12529.nordvpn.com",
+  "_why": "own fixed exit (Portland; no Seattle gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+ },
+ "persona-cooking": {
+  "kind": "service",
+  "site": "Persona cooking: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us12534.nordvpn.com",
+  "_why": "own fixed exit (Cheyenne; no Denver gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+ },
+ "persona-code": {
+  "kind": "service",
+  "site": "Persona code: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us5834.nordvpn.com",
+  "_why": "own fixed exit (New York); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
  }
 }
