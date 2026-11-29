@@ -16,7 +16,7 @@ skipped = {l[1] for l in log if l[5].startswith("SKIP") and l[4] != "form" and l
 formed = {l[1] for l in log if l[4] == "form"}
 seen, n = set(), 0
 print("url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage")
-for f in sorted(glob.glob(f"{P}/leads/landedcost-stores-*.csv"))[-1:]:
+for f in sorted(glob.glob(f"{P}/leads/landedcost-stores-*.csv")):  # all files (business-2 11-29: the 11-29 file is email-only; [-1:] dropped the 521 older form rows)
     for r in csv.DictReader(open(f, errors="replace")):
         d = (r.get("domain") or "").strip().lower()
         if not d or d in seen or d in emailed or d in formed: continue
