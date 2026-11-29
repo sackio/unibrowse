@@ -587,6 +587,24 @@ class Browser:
                         d["file"] = "/out/downloads/" + p["guid"]
                         d["rename_error"] = str(e)[:100]
                     d["bytes"] = p.get("receivedBytes")
+        elif m == "Page.screencastFrame":
+            # rec_start/rec_stop (job_serve): each frame lands in /out/rec-<name>/
+            # named by its CDP timestamp, so a static page (no new frames) still
+            # assembles at its real duration. Ack every frame or Chrome stops
+            # sending; past the cap, stop writing and stop the cast.
+            p = msg.get("params") or {}
+            sess = msg.get("sessionId") or self.session
+            self.cdp.fire("Page.screencastFrameAck", {"sessionId": p.get("sessionId")}, session=sess)
+            rec = getattr(self, "rec", None)
+            if rec and p.get("data"):
+                if time.time() > rec["until"]:
+                    self.cdp.fire("Page.stopScreencast", {}, session=sess)
+                    rec["capped"] = True
+                else:
+                    ts = (p.get("metadata") or {}).get("timestamp") or time.time()
+                    with open("%s/%06d_%.3f.jpg" % (rec["dir"], rec["n"], ts), "wb") as f:
+                        f.write(base64.b64decode(p["data"]))
+                    rec["n"] += 1
         elif m == "Page.fileChooserOpened":
             # A page that opens the picker from a detached or closed-shadow
             # <input type=file> (Xometry, 2026-11-27) has nothing querySelector
@@ -2994,6 +3012,41 @@ def job_serve(b, port, outdir):
             return {"url": b.eval("location.href"), "title": b.eval("document.title"), "elements": b.eval(SNAPSHOT)}
         if op == "text":
             return {"text": (b.eval("document.body ? document.body.innerText : ''") or "")[:c.get("max", 6000)]}
+        if op == "rec_start":
+            # Silent screen capture of the page viewport (iframes included) via
+            # CDP screencast: the worker image has no ffmpeg, so frames go to
+            # /out/rec-<name>/ and the host assembles them (flows/rec_build.py).
+            # Bounded: max_s (default 120, hard cap 600) stops the cast itself.
+            name = re.sub(r"[^\w.-]+", "_", c.get("name") or "clip")[:60]
+            d = "/out/rec-" + name
+            os.makedirs(d, exist_ok=True)
+            for f in os.listdir(d):
+                os.remove(os.path.join(d, f))
+            with open(d + "/start.txt", "w") as f:
+                f.write("%.3f" % time.time())
+            b.rec = {"dir": d, "n": 0, "t0": time.time(), "until": time.time() + min(float(c.get("max_s", 120)), 600), "capped": False}
+            b.send("Page.startScreencast", {"format": "jpeg", "quality": int(c.get("quality", 85)),
+                                            "maxWidth": int(c.get("w", 1920)), "maxHeight": int(c.get("h", 1080))})
+            return {"ok": True, "dir": d}
+        if op == "rec_stop":
+            rec = getattr(b, "rec", None)
+            if not rec:
+                return {"ok": False, "error": "not recording"}
+            try:
+                b.send("Page.stopScreencast", {})
+            except Exception:
+                pass
+            end = time.time()
+            with open(rec["dir"] + "/end.txt", "w") as f:
+                f.write("%.3f" % end)
+            b.rec = None
+            return {"ok": True, "dir": rec["dir"], "frames": rec["n"], "seconds": round(end - rec["t0"], 1), "capped": rec["capped"]}
+        if op == "inserttext":
+            # Text into whatever holds focus, including a cross-origin iframe's
+            # field that eval cannot reach: browser input, not page JS. Never
+            # for secrets (no focus check is possible across origins).
+            b.send("Input.insertText", {"text": c["text"]})
+            return {"ok": True}
         if op == "frames":
             return {"frames": b.eval("[...document.querySelectorAll('iframe')].map(f => f.src).filter(Boolean)")}
         if op == "eval":
