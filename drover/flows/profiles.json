@@ -227,5 +227,29 @@
   "egress": "pinned",
   "vpn_host": "us11703.nordvpn.com",
   "_why": "own exit, used by no other account; created on us11703 2026-11-30; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
+ },
+ "persona-aquariums": {
+  "kind": "service",
+  "site": "Persona aquariums: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us11702.nordvpn.com",
+  "_why": "own exit, used by no other account; created on us11702 (83.229.26.152) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-fantasyfootball": {
+  "kind": "service",
+  "site": "Persona fantasy football: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-homeauto": {
+  "kind": "service",
+  "site": "Persona home automation: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
  }
 }
