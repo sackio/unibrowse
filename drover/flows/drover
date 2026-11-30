@@ -130,6 +130,12 @@ def pinned_exit_up(name, host, seat, country="us"):
         # now. A named server can refuse our login for hours (us10291/us10292/us4951/us8343
         # on 11-30, scripts); use "auto" until the account exists, then pin what it landed on.
         env = {"VPN_LAN": "1", "VPN_REASON": "drover pinned exit for %s (%s)" % (name, seat)}
+        # "vpn_provider": "mullvad" in profiles.json. ⛔ `vpn-proxy launch` ignores
+        # --provider (only `lease` parses it) and silently starts a NORD exit; the
+        # backend is chosen by VPN_PROVIDER in the env (measured 2026-11-30).
+        prov = (known_profiles().get(name) or {}).get("vpn_provider")
+        if prov:
+            env["VPN_PROVIDER"] = prov
         if host != "auto":
             env["VPN_HOSTNAMES"] = host
         r = _vpn("launch", country, exit_name, env=env)   # vpn_country in profiles.json, default us
