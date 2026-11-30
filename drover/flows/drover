@@ -126,9 +126,13 @@ def pinned_exit_up(name, host, seat):
     # AUTH_FAILED for everyone) and says "retry in Ns". Wait it out, bounded.
     import re
     for _ in range(4):
-        r = _vpn("launch", "us", exit_name,
-                 env={"VPN_HOSTNAMES": host, "VPN_LAN": "1",
-                      "VPN_REASON": "drover pinned exit for %s (%s)" % (name, seat)})
+        # vpn_host "auto": let vpn-proxy pick from the servers Nord says are accepting logins
+        # now. A named server can refuse our login for hours (us10291/us10292/us4951/us8343
+        # on 11-30, scripts); use "auto" until the account exists, then pin what it landed on.
+        env = {"VPN_LAN": "1", "VPN_REASON": "drover pinned exit for %s (%s)" % (name, seat)}
+        if host != "auto":
+            env["VPN_HOSTNAMES"] = host
+        r = _vpn("launch", "us", exit_name, env=env)
         m = re.search(r"THROTTLED.*?retry in (\d+)s", r.stdout + r.stderr)
         if r.returncode == 0 or not m:
             break
@@ -159,7 +163,9 @@ def pinned_exit_up(name, host, seat):
         _vpn("stop", exit_name, timeout=60)
         raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 360s -- not running on "
                          "the house IP instead." % (exit_name, host))
-    print("pinned exit IP:", ip)
+    landed = subprocess.run(["docker", "logs", "vpn-" + exit_name], capture_output=True, text=True)
+    hosts = re.findall(r"\[(\w+\.nordvpn\.com)\] Peer Connection Initiated", landed.stdout + landed.stderr)
+    print("pinned exit IP:", ip, "server:", hosts[-1] if hosts else "?")
     u = urlsplit(url)
     if (u.hostname or "") in ("127.0.0.1", "localhost", "::1"):
         creds = (("%s:%s@" % (u.username, u.password)) if u.username else "")

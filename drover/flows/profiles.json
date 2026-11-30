@@ -225,7 +225,7 @@
   "site": "Anon merch shop: Proton Mail (business.merch)",
   "url": "https://account.proton.me/",
   "egress": "pinned",
-  "vpn_host": "us10291.nordvpn.com",
-  "_why": "own fixed exit (Dallas), used by no other account; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
+  "vpn_host": "auto",
+  "_why": "own exit, used by no other account; auto until the account exists, then pin the server it lands on; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
  }
 }
