@@ -987,10 +987,11 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     hands = w.Hands(b)
     try:
         hands.calibrate()
-        try:
-            b.eval(HIDE_POPUPS)
-        except (RuntimeError, TimeoutError):
-            pass
+        if not signup:          # a signup's target can BE a Klaviyo/Privy popup
+            try:
+                b.eval(HIDE_POPUPS)
+            except (RuntimeError, TimeoutError):
+                pass
         # A cookie modal can cover the form and lock the page's scroll (live
         # 2026-10-25, ghentmn.gov: CookieConsent's #cc-main over every field,
         # "could not scroll into view"). Dismiss it by hand, refusing first.
@@ -1006,17 +1007,27 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             try:
                 click_field(b, hands, w, sel)
             except RuntimeError as e:
-                # A newsletter popup landed on the footer form after discovery;
-                # hide it and try once more (memo eaf5c323). Only for a
-                # reach/landing failure -- anything else is a real error.
-                if "covered by" not in str(e) and "pointer would not land" not in str(e) and "could not scroll" not in str(e):
-                    raise
-                hid = "" if "could not scroll" in str(e) else b.eval(DISMISS_OVERLAY + f"({json.dumps(sel)})")
-                hid = hid or b.eval(DISMISS_MODAL + f"({json.dumps(sel)})")
-                if not hid:
-                    raise
-                time.sleep(random.uniform(0.4, 0.9))
-                click_field(b, hands, w, sel)
+                # The page re-rendered after discovery (hydration, a popup remount) and the
+                # data-ub-f marks are gone: "no element [data-ub-f='email']" (signups 11-30:
+                # 38 rows, rising daily). Re-discover once, which re-marks, then retry.
+                if "no element [data-ub-f=" in str(e):
+                    f2 = discover(polls=4)
+                    if not f2.get("ok"):
+                        raise
+                    found["fields"].update(f2.get("fields") or {})
+                    click_field(b, hands, w, sel)
+                else:
+                    # A newsletter popup landed on the footer form after discovery;
+                    # hide it and try once more (memo eaf5c323). Only for a
+                    # reach/landing failure -- anything else is a real error.
+                    if "covered by" not in str(e) and "pointer would not land" not in str(e) and "could not scroll" not in str(e):
+                        raise
+                    hid = "" if "could not scroll" in str(e) else b.eval(DISMISS_OVERLAY + f"({json.dumps(sel)})")
+                    hid = hid or b.eval(DISMISS_MODAL + f"({json.dumps(sel)})")
+                    if not hid:
+                        raise
+                    time.sleep(random.uniform(0.4, 0.9))
+                    click_field(b, hands, w, sel)
             # Type, then verify by reading the field back. xdotool returns when it
             # has SENT keystrokes, not when the page processed them, and a late
             # re-render (React/Wix/Gravity Forms) can drop the tail or take focus
