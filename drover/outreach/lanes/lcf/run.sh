@@ -11,8 +11,6 @@ python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
 cut -f5 "$D/rows.tsv" | tail -n +2 > "$D/keys"; : nobuy-off  # lifted per Ben freelance/am4 once a paid row submitted (2/2 on 11-30, thread-business-2)
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/tzcol.py "$D/rows.tsv" || { echo "no send window open (recipient-local Mon-Fri 08:30-11:30/13:00-15:30)"; exit 0; }
 echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
-# business-2 11-21: ifta shares r75's placement; r75 off office (apis bid sweeps need the slot) -> worker16, taking signup slot 6 (worker16 max 7, quantum-library 11-20)
-exec 8>/tmp/drover-signups-w16-6.lock; flock -w 5400 8 || { echo "worker16 slot 6 busy for 90 min"; exit 0; }
 LEASE_HOLDER=thread-unibrowse-2 vpn-proxy lease us 90 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
 LID=$(grep -oE 'lease [0-9a-f]{8}' "$D/err" | grep -oE '[0-9a-f]{8}$' | tail -1)
 $K delete job drover-lcf --ignore-not-found --wait=true >/dev/null; $K delete configmap drover-lcf --ignore-not-found >/dev/null; $K delete secret drover-proxy-lcf --ignore-not-found >/dev/null
@@ -22,7 +20,6 @@ $K create secret generic drover-proxy-lcf --from-literal=DROVER_PROXY="$(cat "$D
 sed -e "s#name: drover-outreach#name: drover-lcf#g; s#name: drover-proxy}#name: drover-proxy-lcf}#" \
     -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-30gd1#" \
     -e "s#- {name: NOPAID_BRANDS#- {name: SHOPIFY_PAID, value: \"1\"}\n            - {name: NOPAID_BRANDS#" \
-    -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
     -e "s#^  completions:#  activeDeadlineSeconds: $(python3 /mnt/nas/data/code/drover/drover/outreach/lanes/winend.py America/New_York America/Los_Angeles)\n  completions:#" \
