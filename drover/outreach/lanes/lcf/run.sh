@@ -33,6 +33,7 @@ trap 'for j in $HELD; do $K patch job "$j" --type=merge -p "{\"spec\":{\"suspend
 cap() { { if [ "${LANE_K:-}" = barn ]; then python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py drover-lcf; else $K logs -l job-name=drover-lcf; fi; } 2>/dev/null | grep '^ROW ' | cut -c5- | python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py filter >> "$D/rows.all"; }
 : > "$D/rows.all"; rm -f "$D/written"
 # done rows are written every poll (business-3 10-30 13:27), so a killed shard loses nothing already submitted
+export LCF_RUN="lcf-$(date +%Y%m%dT%H%M%S)-$$"  # traced in landedcost-sent msg_id (thread-business-2 11-30)
 post() { cap; python3 "$D/post.py" "$D/rows.all" "$LOG" "$D/written"; }
 n=0
 until $K get job drover-lcf -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Complete|Failed'; do $K get pods -l job-name=drover-lcf --field-selector=status.phase=Failed -o name 2>/dev/null | while read p; do [ -s "$D/failed-${p##*/}.log" ] || $K logs ${p#pod/} --tail=80 > "$D/failed-${p##*/}.log" 2>&1; done; post; sleep 30; n=$((n+1)); if [ "${LANE_K:-}" = barn ] && [ $n -eq 30 ] && ! $K get pods -l job-name=drover-lcf --no-headers 2>/dev/null | grep -qE 'Running|Completed|Error'; then { date; $K describe pods -l job-name=drover-lcf | grep -E 'FailedScheduling' | tail -2; } > "$D/pods.log" 2>&1; $K delete job drover-lcf >/dev/null; $K delete secret drover-proxy-lcf >/dev/null; vpn-proxy release "$LID" >/dev/null 2>&1 || true; echo "BARN-UNSCHEDULABLE: no pod scheduled in 15 min: $(tail -1 "$D/pods.log" | cut -c1-200)"; exit 3; fi; done
