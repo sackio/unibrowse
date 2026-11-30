@@ -7,8 +7,8 @@ K="kubectl --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters
 [ "${LANE_K:-}" = office ] && K="/mnt/nas/data/code/drover/drover/outreach/lanes/kl.sh"  # 11-20: lanecron office fallback
 python3 "$D/rows.py" "$O" > "$D/rows.tsv"
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
-python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
-cut -f5 "$D/rows.tsv" | tail -n +2 > "$D/keys"; python3 /mnt/nas/data/code/drover/drover/outreach/lanes/nobuy.py "$D/rows.tsv" "$D/keys"  # Ben 11-25: skip any captcha form, do not solve
+: capskip-off  # Ben freelance/am4 ACCEPTED: pay the hCaptcha on store contact forms (captcha budget); paid rows submitted 11-30
+cut -f5 "$D/rows.tsv" | tail -n +2 > "$D/keys"; : nobuy-off  # lifted per Ben freelance/am4 once a paid row submitted (2/2 on 11-30, thread-business-2)
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/tzcol.py "$D/rows.tsv" || { echo "no send window open (recipient-local Mon-Fri 08:30-11:30/13:00-15:30)"; exit 0; }
 echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
 # business-2 11-21: ifta shares r75's placement; r75 off office (apis bid sweeps need the slot) -> worker16, taking signup slot 6 (worker16 max 7, quantum-library 11-20)
@@ -20,7 +20,8 @@ $K create configmap drover-lcf --from-file=rows.tsv="$D/rows.tsv" --from-file=co
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)  # per-exit block-rate ledger (business 11-08 10:32)
 $K create secret generic drover-proxy-lcf --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-lcf#g; s#name: drover-proxy}#name: drover-proxy-lcf}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-24cb9#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-30gd1#" \
+    -e "s#- {name: NOPAID_BRANDS#- {name: SHOPIFY_PAID, value: \"1\"}\n            - {name: NOPAID_BRANDS#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
