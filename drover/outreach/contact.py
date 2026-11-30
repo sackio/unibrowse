@@ -879,7 +879,21 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             return {"ok": False, "why": f"{u}: {e}"}
 
     found = discover()
-    if not found.get("ok") and not signup:
+    if not found.get("ok") and not signup and cfg.get("FOLLOW_RX"):
+        # records lane: follow the page's own request-form link(s) -- NEVER the generic Contact
+        # fallbacks below, which would file a records request through a general contact form.
+        try:
+            hrefs = json.loads(b.eval("(rx => JSON.stringify([...new Set([...document.querySelectorAll('a[href]')]"
+                ".filter(a => !/\\.(pdf|docx?|rtf)(\\?|$)|^mailto:|^tel:/i.test(a.getAttribute('href')))"
+                ".filter(a => new RegExp(rx, 'i').test((a.innerText || '') + ' ' + a.href)).map(a => a.href))].slice(0, 3)))("
+                + json.dumps(cfg["FOLLOW_RX"]) + ")") or "[]")
+        except Exception:
+            hrefs = []
+        for h in hrefs:
+            found = go(h)
+            if found.get("ok"):
+                break
+    elif not found.get("ok") and not signup:
         # Rows often carry only a homepage: follow the site's own Contact link
         # once and look again (r8 2026-10-26: 5/7 homepages ended `noform`).
         try:
@@ -924,6 +938,13 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 src = None
             if src:
                 found = go(src)
+    if not found.get("ok") and cfg.get("FOLLOW_RX"):
+        try:
+            src = b.eval(FORM_IFRAME)
+        except Exception:
+            src = None
+        if src:
+            found = go(src)
     if not found.get("ok"):
         # A bot challenge has no form either; call it what it is so it counts as
         # blocked, not noform (peace4kids.org 11-08 served "Just a moment...").

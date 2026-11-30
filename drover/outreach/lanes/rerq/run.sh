@@ -28,14 +28,14 @@ echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
 [ "$(wc -l < "$D/rows.tsv")" -le 1 ] && exit 0
 sed -e "s#name: drover-outreach#name: drover-rerq#g; s#name: drover-proxy}#name: drover-proxy-rerq}#" \
     -e "s#, {secretRef: {name: drover-solver, optional: true}}##" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-30gd6#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-30gd7#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 2#; s#parallelism: 4#parallelism: 2#; s#maxFailedIndexes: 4#maxFailedIndexes: 2#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"2\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 900#" \
     -e "s#^  completions:#  activeDeadlineSeconds: 7200\n  completions:#" \
     /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml > "$D/job.yaml"
 grep -q 'name: drover-solver' "$D/job.yaml" && { echo "solver secret still referenced: refusing (free captcha only)"; exit 1; }
-LEASE_HOLDER=thread-unibrowse-2 vpn-proxy lease us 150 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
+LEASE_HOLDER=thread-unibrowse-2 VPN_FRESH=1 vpn-proxy lease us 150 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
 LID=$(grep -oE 'lease [0-9a-f]{8}' "$D/err" | grep -oE '[0-9a-f]{8}$' | tail -1)
 $K delete job drover-rerq --ignore-not-found --wait=true >/dev/null; $K delete configmap drover-rerq --ignore-not-found >/dev/null; $K delete secret drover-proxy-rerq --ignore-not-found >/dev/null
 $K create configmap drover-rerq --from-file=rows.tsv="$D/rows.tsv" --from-file=contact-config.json="$D/config.json" >/dev/null
