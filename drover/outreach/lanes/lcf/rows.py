@@ -13,8 +13,10 @@ EM = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 log = [l.split("\t") for l in open(f"{P}/landedcost-sent.tsv").read().splitlines()[1:] if l.count("\t") >= 5]
 emailed = {l[1] for l in log if not l[5].startswith("SKIP") and l[4] != "form"}
 skipped = {l[1] for l in log if l[5].startswith("SKIP") and l[4] != "form" and l[5][5:] not in ns["CATCH"]}  # pre-a0lh catch-all skips go back to email
-formed = {l[1] for l in log if l[4] == "form"}
-seen, n = set(), 0
+fl = [l[1] for l in log if l[4] == "form"]
+retry = {x for x in fl if fl.count(x) == 1 and any(l[1] == x and l[4] == "form" and l[5] == "SKIP form:blocked-retry" for l in log)}
+formed = set(fl) - retry  # one more run for a solver-capacity block (post.py, thread-business-2 11-30)
+seen, n, out = set(), 0, []
 print("url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage")
 for f in sorted(glob.glob(f"{P}/leads/landedcost-stores-*.csv")):  # all files (business-2 11-29: the 11-29 file is email-only; [-1:] dropped the 521 older form rows)
     for r in csv.DictReader(open(f, errors="replace")):
@@ -24,6 +26,9 @@ for f in sorted(glob.glob(f"{P}/leads/landedcost-stores-*.csv")):  # all files (
         seen.add(d)
         org = " ".join((r.get("name") or d).split())
         m = "Hi there,\\n\\n" + TXT[n % 3] + "\\n\\nSam, Pushbuild"
-        print("\t".join([f"https://{d}/pages/contact", "hello@pushbuild.com", "Sam", "Ortiz", f"lcf|{d}|https://{d}/pages/contact", org, SUBJ[n % 2], m]))
+        out.append("\t".join([f"https://{d}/pages/contact", "hello@pushbuild.com", "Sam", "Ortiz", f"lcf|{d}|https://{d}/pages/contact", org, SUBJ[n % 2], m]))
+        if d in retry: out.insert(0, out.pop())  # re-queued rows go first so this run reaches them
         n += 1
-        if n >= MAX: sys.exit(0)
+        if n >= MAX: break
+    if n >= MAX: break
+print("\n".join(out))

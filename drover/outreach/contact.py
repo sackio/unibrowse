@@ -119,10 +119,18 @@ def paid_solve(b, url, kind, cfg):
         {"url": url, "kind": task, "sitekey": k["key"], "action": k.get("action"), "enterprise": k.get("enterprise"),
          "proxy": os.environ.get("DROVER_PROXY") if os.environ.get("DROVER_PROXY", "").startswith("socks5") else None}).encode(),
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("DROVER_SOLVER_TOKEN", "")})
-    try:
-        r = json.loads(urllib.request.urlopen(req, timeout=240).read())
-    except Exception as e:
-        return False, f"solve broker unreachable: {e}"
+    # Solver-side capacity errors are retried in the same row (thread-business-2 11-30:
+    # 4/6 lcf blocked rows were ERROR_NO_SLOT_AVAILABLE, 1 a 180 s timeout).
+    for attempt in range(3):
+        try:
+            r = json.loads(urllib.request.urlopen(req, timeout=240).read())
+        except Exception as e:
+            r = {"error": f"unreachable: {e}"}
+            if attempt == 2:
+                return False, f"solve broker unreachable: {e}"
+        if not r.get("error") or not re.search(r"NO_SLOT|not ready after|unreachable", r["error"]):
+            break
+        time.sleep(15 * (attempt + 1))
     if r.get("error"):
         return False, "paid solve refused: " + r["error"][:120]
     PAID[0] = (r.get("id"), url)                       # done() reports what this token led to
