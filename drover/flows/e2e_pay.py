@@ -64,46 +64,107 @@ def stripe_frame():
 
 
 def guard_sandbox():
-    u, t = ev("location.href"), ev("document.body.innerText")
+    for _ in range(30):                                                 # 11-30: Inkling's checkout was still a skeleton at +8s
+        u, t = ev("location.href"), ev("document.body.innerText")
+        if "cs_test_" in u and "Sandbox" in (t or ""):
+            break
+        time.sleep(1)
     if "cs_test_" not in u or "Sandbox" not in (t or ""):
         raise RuntimeError("NOT a Stripe sandbox checkout, refusing to pay: " + u[:80])
     return re.search(r"cs_test_[A-Za-z0-9]+", u).group(0)
 
 
-def card(fx, y_number, y_after_cvc_name=None, zip_y=None):
-    """Card number / expiry / CVC at y_number and y_number+38; optional name + ZIP rows."""
-    at(fx + 122, y_number); typ("4242424242424242", chunk=4)
-    at(fx + 102, y_number + 38); typ("1230")
-    at(fx + 262, y_number + 38); typ("123")
-    if y_after_cvc_name:
-        at(fx + 192, y_after_cvc_name); typ("Drover Test")
-    if zip_y:
-        at(fx + 192, zip_y); typ("62701")
+FRAME_JS = "[...document.querySelectorAll('iframe')].find(f=>f.title=='Secure embedded form frame')"
+FKEY = None
 
 
-def frame_bottom():
-    op(op="click_at", x=700, y=700); op(op="key", key="End"); time.sleep(1.2)
-    return ev("(()=>{const f=[...document.querySelectorAll('iframe')].find(f=>f.title=='Secure embedded form frame');"
-              "const r=f.getBoundingClientRect();return [r.x, r.bottom]})()")
+def fev(expr):
+    """Eval inside Stripe's form iframe (a cross-origin OOPIF; drover's frame_eval op, 11-30)."""
+    r = op(op="frame_eval", url=FKEY, expr=expr)
+    if "error" in r:
+        raise RuntimeError("frame_eval: " + r["error"][:120])
+    return r.get("value")
 
 
-def untick_link(above):
-    """Link's "save my info" box is pre-ticked and then demands a phone. Scrolled to the end, it sits
-    `above` px over the frame's bottom (measured 2026-11-17). A ticked box renders dark; check the
-    pixel, since a click on it did not always take."""
-    from PIL import Image
+def fpoint(find):
+    """Scroll the element `find` (JS, evaluated in the form frame) to centre; return its page client point."""
+    pos = f"(()=>{{const e=({find});if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()"
+    if not fev(f"(()=>{{const e=({find});if(!e)return null;e.scrollIntoView({{block:'center'}});return 1}})()"):
+        return None
+    time.sleep(0.6)
+    r, f = fev(pos), ev(f"(()=>{{const r={FRAME_JS}.getBoundingClientRect();return [r.x,r.y]}})()")
+    return f[0] + r[0], f[1] + r[1]
+
+
+def fclick(find, wait=0.8, need=True):
+    pt = fpoint(find)
+    if not pt:
+        if need:
+            raise RuntimeError("not on the Stripe form: " + find[:80])
+        return False
+    at(pt[0], pt[1], wait); return True
+
+
+def ftype(css, text, chunk=0):
+    """Click the visible, empty form input matching `css` (an id or a selector) and type into it."""
+    css = css if css[0] in "#[" or " " in css or "," in css else "#" + css
+    q = f"[...document.querySelectorAll({json.dumps(css)})].find(e=>e.getBoundingClientRect().width>20)"
+    if not fev(f"(()=>{{const e={q};return !!(e&&!e.value)}})()"):
+        return False
+    fclick(q, 0.5); typ(text, chunk); return True
+
+
+def card_number():
+    """Stripe drops a digit now and then (11-17, and 11-30 on Inkling): verify, clear, retype."""
+    q = "document.querySelector('#payment-numberInput')"
+    ftype("payment-numberInput", "4242424242424242", chunk=4)
     for _ in range(3):
-        x, bot = frame_bottom(); y = bot - above
-        op(op="shot"); dark = sum(Image.open(SHOT()).convert("L").getpixel((int(x) + 27, int(y)))  for _ in [0]) < 128
-        if not dark:
+        if (fev(f"{q}.value") or "").replace(" ", "") == "4242424242424242":
             return
-        at(x + 27, y, 1.5)
+        fclick(q, 0.4); op(op="key", key="ctrl+a"); op(op="key", key="BackSpace"); time.sleep(0.4)
+        typ("4242424242424242", chunk=2)
+    raise RuntimeError("card number would not take")
+
+
+def stripe_form(email, shipping):
+    """Fill Stripe Checkout by field id (11-30: a pre-ticked promotions box and two gift-note custom
+    fields moved every row, so the 11-17 pixel offsets typed into the wrong fields and chose Cash App)."""
+    global FKEY
+    import urllib.parse
+    stripe_frame()
+    FKEY = urllib.parse.urlsplit(ev(FRAME_JS + ".src")).path
+    time.sleep(4)                                                       # the frame paints before its inputs take keys
+    ftype("linkAuthentication-emailInput", email)
+    if shipping:
+        ftype("shippingAddress-nameInput", "Drover Test")
+        ftype("shippingAddress-addressLine1Input", "1 Main St"); op(op="key", key="Escape"); time.sleep(1)
+        ftype("shippingAddress-localityInput", "Springfield")
+        ftype("shippingAddress-postalCodeInput", "62701")
+        fclick("document.querySelector('#shippingAddress-administrativeAreaInput')", 0.8)
+        typ("Illinois"); op(op="key", key="Return"); time.sleep(0.5)
+    fclick("[...document.querySelectorAll('div')].find(e=>e.children.length==0&&e.textContent.trim()=='Card')", 2.5)
+    card_number()
+    ftype("payment-expiryInput", "1230")
+    ftype("payment-cvcInput", "123")
+    ftype("#payment-billingNameInput, input[placeholder='First and last name'], input[autocomplete=cc-name]", "Drover Test")
+    ftype("payment-postalCodeInput", "62701")
+    if STOP == "card":
+        raise RuntimeError("stopped at card")
+    untick_link()
+
+
+def untick_link():
+    """Link's "save my info" box is pre-ticked and then demands a phone. Untick by id, verify the state."""
+    q = "document.querySelector('#payment-linkOptInInput')"
+    for _ in range(3):
+        if not fev(f"!!({q}&&{q}.checked)"):
+            return
+        fclick(q, 1.5)
     raise RuntimeError("Link save-info box stayed ticked")
 
 
 def pay_and_wait(back):
-    x, bot = frame_bottom()
-    at(x + 194, bot - 30, 1)                                            # Pay: 30px over the frame's bottom
+    fclick("document.querySelector('button[type=submit]')", 1)
     for _ in range(24):
         time.sleep(5)
         if back in ev("location.href"):
@@ -117,20 +178,7 @@ def run_ots(email):
     op(op="act", do="click", sel="button.ots-add"); time.sleep(2)
     op(op="act", do="click", sel="button.ots-go"); time.sleep(6)
     sid = guard_sandbox()
-    fx, fy, _ = stripe_frame(); fx, fy = fx - 1028, fy - 44              # offsets from the 2026-11-17 layout
-    X = lambda x: x + fx
-    time.sleep(4)                                                       # the frame paints before its inputs take keys
-    at(X(1220), 216 + fy, 1.5); typ(email)
-    at(X(1220), 345 + fy); typ("Drover Test")
-    at(X(1220), 421 + fy); typ("1 Main St"); op(op="key", key="Escape")
-    at(X(1220), 497 + fy); typ("Springfield")
-    at(X(1220), 573 + fy); typ("62701")
-    at(X(1220), 535 + fy); typ("Illinois"); op(op="key", key="Return")
-    at(X(1054), 792 + fy, 2)                                            # Card radio
-    card(X(1028), 857 + fy)
-    if STOP == "card":
-        raise RuntimeError("stopped at card")
-    untick_link(426)
+    stripe_form(email, shipping=True)
     ok = pay_and_wait("/thanks/")
     u = ev("location.href")
     sid = (re.search(r"cs_test_[A-Za-z0-9]+", u) or [sid])[0] if ok else sid
@@ -152,11 +200,7 @@ def run_ink(email):
     op(op="click", sel="#o-proof-ok")                                    # storybook 11-23: Pay needs the proof checkbox (Ben 11-18)
     op(op="act", do="click", sel="#order-pay-card"); time.sleep(8)
     sid = guard_sandbox()
-    fx, fy, _ = stripe_frame(); fx -= 1028; fy -= 44
-    time.sleep(4)
-    at(1062 + fx, 318 + fy, 2)                                          # Card radio
-    card(1028 + fx, 383 + fy, y_after_cvc_name=488 + fy, zip_y=595 + fy)
-    untick_link(471)
+    stripe_form(email, shipping=False)
     ok = pay_and_wait("inklingbook.com")
     # storybook 11-17: pass = #paid-modal shown within 10s, #paid-sub "Thank you…", #paid-details
     # carries the order number without "ord_"; and the journey API says test_fulfilled.
@@ -189,24 +233,36 @@ def main():
     global QUIET, STOP
     QUIET, STOP = a.quiet, a.stop
     day = datetime.date.today().isoformat()
-    global OUT
-    prof = tempfile.mkdtemp(prefix="e2e-pay-"); out = OUT = os.path.join(prof, "out"); os.makedirs(out)
     os.makedirs(SHOTS, exist_ok=True)
-    for d in (prof, out):
-        os.chmod(d, 0o777)
-    name = "e2e-pay-" + str(os.getpid())
-    subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
-                    "--shm-size=512m", "--security-opt", "seccomp=unconfined", "-e", "DROVER_PROFILE=/prof",
-                    "-e", f"DROVER_DISPLAY={DISPLAY}", "-v", f"{prof}:/prof", "-v", f"{out}:/out",
-                    "-v", f"{WORKER}:/opt/drover/worker/drover_worker.py:ro", "-v", f"{HM}:/opt/drover/scripts/humanmotion.py:ro", IMAGE,
-                    "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True)
     lines = []
-    try:
-        time.sleep(12)
-        sites = [("ots", "OurTownStore", run_ots, "maker"), ("ink", "Inkling", run_ink, "storybook")]
-        for key, label, fn, owner in sites:
-            if a.only and a.only != key:
-                continue
+    sites = [("ots", "OurTownStore", run_ots, "maker"), ("ink", "Inkling", run_ink, "storybook")]
+    for key, label, fn, owner in sites:
+        if a.only and a.only != key:
+            continue
+        # One fresh browser per site (11-30: after the OTS run failed, the Inkling run found the OTS
+        # mug page still loaded and refused, so storybook got an OTS screenshot).
+        global OUT
+        prof = tempfile.mkdtemp(prefix="e2e-pay-"); out = OUT = os.path.join(prof, "out"); os.makedirs(out)
+        for d in (prof, out):
+            os.chmod(d, 0o777)
+        name = f"e2e-pay-{os.getpid()}-{key}"
+        try:                                                             # a left-over worker on PORT would take our ops
+            ev("1"); raise SystemExit(f"port {PORT} already has a worker (docker ps | grep e2e-pay); refusing")
+        except OSError:
+            pass
+        subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
+                        "--shm-size=512m", "--security-opt", "seccomp=unconfined", "-e", "DROVER_PROFILE=/prof",
+                        "-e", f"DROVER_DISPLAY={DISPLAY}", "-v", f"{prof}:/prof", "-v", f"{out}:/out",
+                        "-v", f"{WORKER}:/opt/drover/worker/drover_worker.py:ro", "-v", f"{HM}:/opt/drover/scripts/humanmotion.py:ro", IMAGE,
+                        "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True)
+        try:
+            for _ in range(60):                                          # up when it answers, not after a fixed sleep
+                try:
+                    if ev("1") == 1:
+                        break
+                except OSError:
+                    pass
+                time.sleep(3)
             email = f"e2e-drover-{day}{a.tag}{'' if key == 'ots' else '-ink'}@pushbuild.com"
             try:
                 ok, sid, why = fn(email)
@@ -215,14 +271,16 @@ def main():
             line = f"{label} {'PASS' if ok else 'FAIL'} sid={sid} ({why})"
             lines.append(line); print(line, flush=True)
             if not ok:
-                op(op="shot")
                 shot = f"{SHOTS}/{day}-{key}.png"
-                subprocess.run(["cp", os.path.join(out, "shot.png"), shot])
+                try:
+                    op(op="shot"); subprocess.run(["cp", os.path.join(out, "shot.png"), shot])
+                except OSError:
+                    shot = "(none: browser gone)"
                 post(owner, f"Weekly $0 Stripe test checkout FAILED on {label} staging: {why}. sid={sid}. Screenshot {shot}")
-    finally:
-        if not a.keep:
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True)
-            subprocess.run(["rm", "-rf", prof])
+        finally:
+            if not a.keep:
+                subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+                subprocess.run(["rm", "-rf", prof])
     if lines:
         post("business.sites", "Weekly $0 Stripe test checkout (Drover):\n" + "\n".join(lines))
 
