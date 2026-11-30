@@ -299,7 +299,11 @@ DISCOVER_SIGNUP = r"""(() => {
   const SUB = "button[type=submit],input[type=submit],input[type=image],button:not([type]),button[type=button],[role=button],a[class*=button i],a[class*=btn i]";
   const scopeOf = em => em.closest('form') || em.closest('*:has(button),*:has(input[type=submit]),*:has([role=button])') || null;
   const cands = [];
-  for (const em of document.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i],input[placeholder*=mail i]")) {
+  // GoDaddy Website Builder: <input type=text id=inputNN> named only by <label for>"Email Address"
+  // (pb GoDaddy rows 11-30: SUBSCRIBE_INNER_FORM_REND read as no-signup-form).
+  const byLabel = [...document.querySelectorAll('label[for]')].filter(l => /e-?mail/i.test(l.innerText || ''))
+    .map(l => document.getElementById(l.htmlFor)).filter(e => e && e.tagName === 'INPUT');
+  for (const em of new Set([...document.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i],input[placeholder*=mail i],input[aria-label*=mail i]"), ...byLabel])) {
     if (!vis(em) || /search/i.test(em.type + em.name + em.id)
         || /^(radio|checkbox|hidden|button|submit)$/i.test(em.type)) continue;  // "contact by: Email" radio (lindenhurstlibrary.org 11-04)
     const sc = scopeOf(em);
@@ -383,10 +387,11 @@ CONTACT_LINK = r"""(() => {
   const here = location.hostname.replace(/^www\./, '');
   const c = [...document.querySelectorAll('a[href]')].filter(a => {
     try { const u = new URL(a.href); return u.hostname.replace(/^www\./, '') === here &&
-      /contact|get-in-touch/i.test(u.pathname + ' ' + a.textContent) && !/career|job/i.test(u.pathname); }
-    catch (e) { return false; } }).map(a => a.href.split('#')[0]);
+      /contact(?!s)|get-in-touch/i.test(u.pathname + ' ' + a.textContent) && !/career|job|\/products\/|\/collections\//i.test(u.pathname); }
+    catch (e) { return false; } }).map(a => a.href.split('#')[0])
+    .filter(h => h !== location.href.split('#')[0]);   // a 404's own nav self-links hid /pages/contact-us (lcf 11-30)
   c.sort((x, y) => x.length - y.length);
-  return c[0] && c[0] !== location.href.split('#')[0] ? c[0] : null;
+  return c[0] || null;
 })()"""
 
 
@@ -471,7 +476,7 @@ REVEAL_SIGNUP = r"""(() => {
   return 'forced';
 })()"""
 
-CHALLENGE = re.compile(r"just a moment|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
+CHALLENGE = re.compile(r"just a moment|verifying your connection|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
 
 # The discovered form is a sign-up, not a contact form (business-2 11-14: r40 posted into a
 # PAID membership form and triggered a WordPress registration). Returns the reason, or "".
@@ -830,6 +835,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             href = None
         if href:
             found = go(href)
+        # The row URL is a guessed /pages/contact that 404s (lcf 11-30: 4/5 rows): the
+        # homepage's own Contact link is the real page (/pages/contact-us and the like).
+        if not found.get("ok"):
+            try:
+                home = b.eval("location.origin")
+                if home and str(home).startswith("http"):
+                    b.navigate(home + "/", settle=2.0)
+                    h2 = b.eval(CONTACT_LINK)
+                    if h2 and h2 != href:
+                        href = h2; found = go(h2)
+            except Exception:
+                pass
         # No Contact link, or none that held a form: the conventional paths
         # (business 11-08 false-noform list: Shopify /pages/contact, WP /contact-us).
         if not found.get("ok"):
@@ -837,7 +854,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 origin = b.eval("location.origin")
             except Exception:
                 origin = None
-            for path in ("/contact", "/contact-us", "/pages/contact"):
+            for path in ("/contact", "/contact-us", "/pages/contact", "/pages/contact-us"):
                 if not origin or not str(origin).startswith("http") or found.get("ok"):   # "null" on an error page (11-23)
                     break
                 if href and href.rstrip("/").endswith(path):
