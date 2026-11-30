@@ -241,8 +241,8 @@
   "site": "Persona fantasy football: Proton Mail + Reddit (business.seo)",
   "url": "https://old.reddit.com/",
   "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  "vpn_host": "us12289.nordvpn.com",
+  "_why": "own exit, used by no other account; created on us12289 (84.233.199.117) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
  },
  "persona-homeauto": {
   "kind": "service",
