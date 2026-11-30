@@ -3051,6 +3051,25 @@ def job_serve(b, port, outdir):
             return {"frames": b.eval("[...document.querySelectorAll('iframe')].map(f => f.src).filter(Boolean)")}
         if op == "eval":
             return {"value": b.eval(c["expr"])}
+        if op == "frame_eval":
+            # READ inside a cross-origin OOPIF (Stripe Checkout's form) that eval cannot reach: attach
+            # to the iframe target whose URL contains `url`, run `expr` in an isolated world there,
+            # detach. Coordinates it returns are relative to the iframe's own viewport.
+            ts = [t for t in b.cdp.call("Target.getTargets")["targetInfos"]
+                  if t["type"] == "iframe" and c["url"] in t.get("url", "")]
+            if not ts:
+                return {"error": "no such frame"}
+            sid = b.cdp.call("Target.attachToTarget", {"targetId": ts[-1]["targetId"], "flatten": True})["sessionId"]
+            try:
+                fid = b.cdp.call("Page.getFrameTree", session=sid)["frameTree"]["frame"]["id"]
+                ctx = b.cdp.call("Page.createIsolatedWorld", {"frameId": fid, "worldName": "d"}, session=sid)["executionContextId"]
+                r = b.cdp.call("Runtime.evaluate", {"expression": c["expr"], "contextId": ctx,
+                                                    "returnByValue": True, "awaitPromise": True}, session=sid)
+            finally:
+                b.cdp.call("Target.detachFromTarget", {"sessionId": sid})
+            if "exceptionDetails" in r:
+                return {"error": str(r["exceptionDetails"].get("exception", {}).get("description", r["exceptionDetails"]))[:300]}
+            return {"value": r.get("result", {}).get("value")}
         if op == "eval_main":                         # READS of the page's own state (window.__APOLLO_STATE__) only
             return {"value": b.eval_main(c["expr"])}
         # A page that opens a popup it waits on (OAuth "Connect") needs BOTH tabs

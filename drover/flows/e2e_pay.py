@@ -21,6 +21,8 @@ import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib
 QUIET, STOP = False, None
 IMAGE = "192.168.1.168:32000/drover/worker:2026-11-14nc"
 PORT, DISPLAY = 8797, ":182"
+WORKER = "/mnt/nas/data/code/drover/drover/worker/drover_worker.py"   # live worker over the pinned image: frame_eval (11-30)
+HM = "/mnt/nas/data/code/drover/scripts/humanmotion.py"
 OTS = "http://192.168.1.26:8098"
 INK = "https://staging.inklingbook.com"
 SHOTS = "/mnt/nas/data/code/drover/drover/e2e-shots"
@@ -195,7 +197,8 @@ def main():
     name = "e2e-pay-" + str(os.getpid())
     subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
                     "--shm-size=512m", "--security-opt", "seccomp=unconfined", "-e", "DROVER_PROFILE=/prof",
-                    "-e", f"DROVER_DISPLAY={DISPLAY}", "-v", f"{prof}:/prof", "-v", f"{out}:/out", IMAGE,
+                    "-e", f"DROVER_DISPLAY={DISPLAY}", "-v", f"{prof}:/prof", "-v", f"{out}:/out",
+                    "-v", f"{WORKER}:/opt/drover/worker/drover_worker.py:ro", "-v", f"{HM}:/opt/drover/scripts/humanmotion.py:ro", IMAGE,
                     "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True)
     lines = []
     try:
