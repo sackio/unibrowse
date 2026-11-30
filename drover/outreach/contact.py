@@ -837,6 +837,12 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 b.shot(shot)
             except (TimeoutError, RuntimeError):
                 pass
+        if status == "submitted" and cfg.get("REF_RX"):   # records lane: the portal's request number (business-2 11-30)
+            try:
+                m = re.search(cfg["REF_RX"], b.eval(cfg["BODY"]) or "", re.I)
+                note = (f"ref={m.group(1)}|" if m else "ref=|") + note
+            except Exception:
+                note = "ref=|" + note
         return {"key": row["key"], "address": row["address"], "status": status, "note": note[:300],
                 "exitIp": (b.ident or {}).get("ip"), "seconds": round(time.time() - t0, 1)}
 
@@ -927,6 +933,13 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             title = ""
         if CHALLENGE.search(title):
             return done("blocked", f"challenge: {title[:60]}")
+        if cfg.get("SIGNUP_RX"):   # records lane: a login/account wall is needs-signup, not noform (never sign up)
+            try:
+                pw = b.eval("!!document.querySelector('input[type=password]')")
+                if pw or re.search(cfg["SIGNUP_RX"], b.eval(cfg["BODY"]) or "", re.I):
+                    return done("needs-signup", found.get("why", "no form") + (" (password field)" if pw else " (account text)"))
+            except Exception:
+                pass
         return done("noform", found.get("why", "no form"))
     if not signup:
         try:
@@ -1240,6 +1253,14 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                             ".some(f => { const r = f.getBoundingClientRect(); return r.top > -1000 && r.height > 100; })")
             return done("blocked", f"{kind}: " + ("challenge served — did not submit" if served
                                                   else "no token and nothing solved — did not submit"))
+    if cfg.get("FEE_RX"):   # records lane: a payment step or fee quote is never paid and never submitted (Ben #business 11-29 17:48)
+        try:
+            cc = b.eval("!!document.querySelector('input[autocomplete^=cc-],input[name*=card i][name*=num i],iframe[src*=stripe],iframe[src*=paypal]')")
+            fm = re.search(cfg["FEE_RX"], b.eval(cfg["BODY"]) or "", re.I)
+            if cc or fm:
+                return done("fee-declined", "card field" if cc else f"fee text: {fm.group(0)[:80]!r}")
+        except (RuntimeError, TimeoutError):
+            pass
     if dry:
         # Dry stops short of the press, so say whether the press could land: reach()
         # the submit control the way the press would, without clicking (11-23: action-bar forms filled but clipped the button).
