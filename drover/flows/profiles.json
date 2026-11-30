@@ -225,7 +225,7 @@
   "site": "Anon merch shop: Proton Mail (business.merch)",
   "url": "https://account.proton.me/",
   "egress": "pinned",
-  "vpn_host": "auto",
+  "vpn_host": "us5827.nordvpn.com",
   "_why": "own exit, used by no other account; created on us11703 2026-11-30; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
  },
  "persona-aquariums": {
