@@ -191,6 +191,37 @@ CHALLENGE_RECT = r"""(() => {
   return [r.left, r.top, r.width, r.height, innerWidth, innerHeight, devicePixelRatio];
 })()"""
 
+# Newsletter popups (Klaviyo, Privy, Omnisend, Justuno, Shopify forms) fire seconds after load and
+# land over the contact form; DISMISS_OVERLAY reacts only after a miss and Klaviyo re-renders what it
+# hid (lcf 11-30: outdoorplay, y2kla "covered by ...needsclick.kl-private"). Hide every such popup root
+# up front with display:none !important, and keep doing it for 120s as new ones mount. Never hides
+# an ancestor of a marked field. Returns the count hidden now.
+HIDE_POPUPS = r"""(() => {
+  const SEL = "[class*='kl-private-reset-css'],.klaviyo-form,[aria-label*='POPUP' i],[data-testid*='POPUP' i]," +
+    "#privy-container,[id^='privy'],.omnisend-form,[class*='omnisend-form'],[id^='justuno'],.ju_Con," +
+    "shopify-forms-embed,[id^='shopify-forms'],[class*='popup' i][class*='newsletter' i],[id*='newsletter-popup' i]";
+  const keep = document.querySelector("[data-ub-f]");
+  const run = () => {
+    let n = 0;
+    for (const e of document.querySelectorAll(SEL)) {
+      let root = null;
+      for (let a = e; a && a !== document.body; a = a.parentElement)
+        if (['fixed', 'sticky'].includes(getComputedStyle(a).position)) root = a;
+      if (!root || (keep && root.contains(keep)) || root.dataset.ubHid) continue;
+      root.style.setProperty('display', 'none', 'important'); root.dataset.ubHid = '1'; n++;
+    }
+    for (const r of [document.documentElement, document.body])
+      if (r && getComputedStyle(r).overflow === 'hidden') r.style.setProperty('overflow', 'auto', 'important');
+    return n };
+  const n = run();
+  if (!window.__ubPopObs) {
+    window.__ubPopObs = new MutationObserver(run);
+    window.__ubPopObs.observe(document.documentElement, {childList: true, subtree: true});
+    setTimeout(() => window.__ubPopObs.disconnect(), 120000);
+  }
+  return n;
+})()"""
+
 # Marks the button that dismisses a visible cookie/consent layer (data-ub-cc)
 # and returns true, or false when no such layer is up. A layer is a fixed or
 # sticky box whose text talks about cookies or consent. Refusing beats accepting.
@@ -579,17 +610,19 @@ SPLIT_NAME = r"""(() => {
 # marked email field; fall back to a text-matched document search (never a bare
 # first button) only when the fields are not wrapped in a <form>. Drover-local
 # override; the v1 engine has the same bug -- told `business` to adopt it.
-# SHOPIFY_PAID=1 (lcf): put the h-captcha-response token inside the contact form and submit it
+# SHOPIFY_PAID=1 (lcf): put the h-captcha-response (or g-recaptcha-response) token inside the contact form and submit it
 # natively. {ok, n}: n = token length written; ok false when there is no form or no token.
 SHOPIFY_NATIVE_SUBMIT = r"""(() => {
   const b = document.querySelector("[data-ub-f='submit']");
   const f = (b && b.closest('form')) || document.querySelector("form input[name=form_type][value=contact]")?.form;
   if (!f) return JSON.stringify({ok: false, why: 'no form'});
-  const t = [...document.querySelectorAll("textarea[name='h-captcha-response'],input[name='h-captcha-response']")]
-    .map(e => e.value).find(v => v && v.length > 20);
+  let nm = 'h-captcha-response', t = null;
+  for (const k of ['h-captcha-response', 'g-recaptcha-response']) {
+    t = [...document.querySelectorAll(`textarea[name='${k}'],input[name='${k}']`)].map(e => e.value).find(v => v && v.length > 20);
+    if (t) { nm = k; break; } }
   if (!t) return JSON.stringify({ok: false, why: 'no token'});
-  let h = f.querySelector("input[name='h-captcha-response'],textarea[name='h-captcha-response']");
-  if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = 'h-captcha-response'; f.appendChild(h); }
+  let h = f.querySelector(`input[name='${nm}'],textarea[name='${nm}']`);
+  if (!h) { h = document.createElement('input'); h.type = 'hidden'; h.name = nm; f.appendChild(h); }
   h.value = t;
   setTimeout(() => HTMLFormElement.prototype.submit.call(f), 0);
   return JSON.stringify({ok: true, n: t.length});
@@ -954,6 +987,10 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     hands = w.Hands(b)
     try:
         hands.calibrate()
+        try:
+            b.eval(HIDE_POPUPS)
+        except (RuntimeError, TimeoutError):
+            pass
         # A cookie modal can cover the form and lock the page's scroll (live
         # 2026-10-25, ghentmn.gov: CookieConsent's #cc-main over every field,
         # "could not scroll into view"). Dismiss it by hand, refusing first.
@@ -1096,7 +1133,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                                               "script[src*=\"mitiendanube.com\"],link[href*=\"nuvemshop\"],script[src*=\"nuvemshop\"]')", timeout=8))
             except (RuntimeError, TimeoutError):
                 shop = tn = False
-            if shop and os.environ.get("SHOPIFY_PAID") == "1" and kind == "hcaptcha":
+            if shop and os.environ.get("SHOPIFY_PAID") == "1" and kind in ("hcaptcha", "recaptcha"):   # +recaptcha: thread-business-2 11-30, same broker daily cap
                 # thread-business-2 11-29 (Ben accepted freelance/am4, lcf only): buy the token, then
                 # submit the form NATIVELY (HTMLFormElement.prototype.submit skips Shopify's submit
                 # listener, which is what re-ran the invisible hCaptcha and discarded the bought token).
