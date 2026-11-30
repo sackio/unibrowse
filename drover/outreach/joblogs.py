@@ -8,9 +8,10 @@ launched before the ledger existed has no ledger files, and then its log ROW lin
 
   joblogs.py <job-name>      drop-in for: kubectl -n drover logs -l job-name=<job> --tail=-1
 """
-import glob, os, subprocess, sys, time
+import glob, os, shlex, subprocess, sys, time
 
-K = ["kubectl", "--kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml", "-n", "drover"]
+# run-signups.sh exports its $K (a containerised kubectl on hosts without one, e.g. server1).
+K = shlex.split(os.environ["K"]) if os.environ.get("K") else ["kubectl", "--kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml", "-n", "drover"]
 LEDGER = "/mnt/nas/data/code/business/outreach/data/drover-ledger"
 
 

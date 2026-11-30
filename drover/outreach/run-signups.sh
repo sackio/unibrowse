@@ -230,7 +230,7 @@ until $K get job $J -o jsonpath='{.status.conditions[*].type}' | grep -qE 'Compl
   [ $(( $(date +%s) - t0 )) -ge ${JOB_DEADLINE:-9000} ] && { echo "deadline: harvesting what finished"; break; }
   $K get job $J >/dev/null 2>&1 || { echo "job deleted outside this script: harvesting what finished"; break; }  # 11-20 19:xx: server7 jobs vanished and this loop polled NotFound to the deadline
   sleep 30; done
-python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
+K="$K" python3 /mnt/nas/data/code/drover/drover/outreach/joblogs.py $J > "$W/logs"
 $K delete job $J --ignore-not-found --wait=false >/dev/null
 fi
 python3 "$HERE/capskip.py" filter < "$W/logs" > "$W/logs.f" && mv "$W/logs.f" "$W/logs"  # cap-refused rows are skipped, not results
