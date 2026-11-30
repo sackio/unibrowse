@@ -107,7 +107,7 @@ def _vpn(*args, env=None, timeout=240):
                           timeout=timeout, env={**os.environ, **(env or {})})
 
 
-def pinned_exit_up(name, host, seat):
+def pinned_exit_up(name, host, seat, country="us"):
     """Start this profile's OWN exit, pinned to one Nord server, and return a
     proxy URL a container can use.
 
@@ -132,7 +132,7 @@ def pinned_exit_up(name, host, seat):
         env = {"VPN_LAN": "1", "VPN_REASON": "drover pinned exit for %s (%s)" % (name, seat)}
         if host != "auto":
             env["VPN_HOSTNAMES"] = host
-        r = _vpn("launch", "us", exit_name, env=env)
+        r = _vpn("launch", country, exit_name, env=env)   # vpn_country in profiles.json, default us
         m = re.search(r"THROTTLED.*?retry in (\d+)s", r.stdout + r.stderr)
         if r.returncode == 0 or not m:
             break
@@ -265,7 +265,7 @@ def _drive(path, name, steps, seat, egress, timeout):
         if egress == "pinned":
             if not meta.get("vpn_host"):
                 raise SystemExit("⛔ --egress pinned needs \"vpn_host\" on %s in profiles.json" % name)
-            pinned, os.environ["DROVER_PROXY"] = pinned_exit_up(name, meta["vpn_host"], seat)
+            pinned, os.environ["DROVER_PROXY"] = pinned_exit_up(name, meta["vpn_host"], seat, meta.get("vpn_country", "us"))
             proxy_set = True
             if subprocess.run(["docker", "network", "inspect", PINNED_NET],
                               capture_output=True).returncode != 0:
