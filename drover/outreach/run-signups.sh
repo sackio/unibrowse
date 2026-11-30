@@ -23,7 +23,8 @@ W=$(mktemp -d)
 # Concurrent runners (cluster fresh lane + spot lane, business-2 11-12) claim the keys they picked in
 # INF under one lock, and pick past every claimed key, so no key goes out twice.
 INF=$O/drover-signups-inflight.keys; LK=/tmp/drover-signups-pick.lock
-unclaim() { [ -s "$W/claimed" ] && ( flock 9; grep -vxF -f "$W/claimed" "$INF" > "$INF.new"; mv "$INF.new" "$INF" ) 9>"$LK"; rm -rf "$W"; }
+VP=/mnt/nas/data/code/scripts/vpn-proxy
+unclaim() { [ -n "${LID:-}" ] && $VP release "$LID" >/dev/null 2>&1; [ -s "$W/claimed" ] && ( flock 9; grep -vxF -f "$W/claimed" "$INF" > "$INF.new"; mv "$INF.new" "$INF" ) 9>"$LK"; rm -rf "$W"; }
 trap unclaim EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\tnote\n' > "$DONE"
@@ -204,7 +205,22 @@ $K delete job $J --ignore-not-found --wait=true >/dev/null
 $K delete configmap $J --ignore-not-found >/dev/null
 $K delete secret $J-proxy --ignore-not-found >/dev/null
 $K create configmap $J --from-file=rows.tsv="$W/rows.tsv" --from-file=contact-config.json="$W/config.json" >/dev/null
-$K create secret generic $J-proxy --from-literal=DROVER_PROXY= >/dev/null   # empty: the house IP
+# 11-30 business-2 (msg 47e1a764): us-vpn egress. GoDaddy's edge (76.223.105.230, 13.248.243.5) drops TCP from the
+# house IP 74.104.230.49 on and off (08:25: 000 from house, 200 via VPN), which was the "GoDaddy outage" and the
+# navigate timeouts. vpn-proxy shares one live us exit across the 7 slots; if GoDaddy refuses through it, report
+# it blocked and take a fresh exit. NOVPN=1 restores the house IP.
+LID=; PX=
+if [ -z "${NOVPN:-}" ]; then
+  for try in 1 2 3; do
+    PX=$(env ${FRESH:+VPN_FRESH=1} LEASE_HOLDER=thread-unibrowse-2 $VP lease us 180 2>"$W/lease.err") || { echo "no lease rc=$?: $(tail -1 "$W/lease.err")"; exit 4; }
+    LID=$(grep -oE 'lease [0-9a-f]{8}' "$W/lease.err" | grep -oE '[0-9a-f]{8}$' | tail -1)
+    [ "$(timeout 15 curl -s -o /dev/null -m 12 -x "$PX" -w '%{http_code}' https://${GD_PROBE:-curranfence.com}/)" != 000 ] && break
+    $VP report "$LID" blocked --site godaddy >/dev/null 2>&1; $VP release "$LID" >/dev/null 2>&1; LID=; PX=; FRESH=1
+  done
+  [ -n "$PX" ] || { echo "no us exit reaches GoDaddy after 3 tries"; exit 4; }
+fi
+( umask 077; printf %s "$PX" > "$W/px" ); PX=   # by file, never argv: the URL carries the proxy password
+$K create secret generic $J-proxy --from-file=DROVER_PROXY="$W/px" >/dev/null; rm -f "$W/px"
 # outreach-job.yaml, renamed. PriorityClass business-outreach (410, preemptionPolicy Never; cluster
 # for Ben #business 11-17 18:01): signup pods take the next free slot ahead of the tradedesk replays. The solve broker buys reCAPTCHA + hCaptcha tokens
 # (Ben, ask a5d 2026-10-26; was reCAPTCHA-only a3s), inside the lane's one ledger,
