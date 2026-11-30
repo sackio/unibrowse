@@ -4,11 +4,13 @@
 # cron turns every unescaped % into a newline: the inline ${p%%:*} loop never ran (11-23 11:02-20:40).
 cd /mnt/nas/data/code/drover/drover/outreach || exit 1
 # 11-27 cluster: worker16 is quantum-library's qlib-build reserve, no drover grant; slots moved to untainted batch-cpu (no NODE = template nodeSelector).
-for p in any::0 any::1 any::2 any::3 any::4 any::5 any::6; do
+# 11-30 09:00 quantum-library (msg 92b45ad9): worker16 grant back, 4 pods x 1536Mi (6Gi), one 8Gi CI slot stays free. SLOT 7-10 so job names never collide with any::0-6.
+for p in any::0 any::1 any::2 any::3 any::4 any::5 any::6 w16:worker16:7 w16:worker16:8 w16:worker16:9 w16:worker16:10; do
   t=${p%%:*}; r=${p#*:}; n=${r%%:*}; s=${r#*:}
   # hold-<node> holds an epoch: no NEW pods on that node until then (running pods finish). quantum-library 11-25 14:01.
   h=/tmp/drover-signups-hold-${n:-any}; [ -s "$h" ] && [ "$(date +%s)" -lt "$(cat "$h")" ] && continue
-  NODE=$n SLOT=$s POD_MEM=2Gi flock -n /tmp/drover-signups-$t-$s.lock timeout 3h ./run-signups.sh 40 1 >> /tmp/drover-signups-cron.log 2>&1 &
+  mem=2Gi; [ "$t" = w16 ] && mem=1536Mi
+  NODE=$n SLOT=$s POD_MEM=$mem flock -n /tmp/drover-signups-$t-$s.lock timeout 3h ./run-signups.sh 40 1 >> /tmp/drover-signups-cron.log 2>&1 &
   sleep 5
 done
 wait
