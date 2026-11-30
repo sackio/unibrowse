@@ -149,7 +149,7 @@ def pinned_exit_up(name, host, seat):
     # traffic. Wait for a real request through it, and say which IP it drew.
     import urllib.request
     op = urllib.request.build_opener(urllib.request.ProxyHandler({"http": url, "https": url}))
-    ip, deadline = None, time.time() + 150
+    ip, deadline = None, time.time() + 360   # gluetun retries a refused login every ~10s; a burst can take minutes (scripts, 11-30)
     while time.time() < deadline and not ip:
         try:
             ip = op.open("https://api.ipify.org", timeout=10).read().decode().strip()
@@ -157,7 +157,7 @@ def pinned_exit_up(name, host, seat):
             time.sleep(5)
     if not ip:
         _vpn("stop", exit_name, timeout=60)
-        raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 150s -- not running on "
+        raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 360s -- not running on "
                          "the house IP instead." % (exit_name, host))
     print("pinned exit IP:", ip)
     u = urlsplit(url)
