@@ -689,7 +689,13 @@ BRAND_NAME = {"pushbuild.com": "Pushbuild", "tripathand.app": "Trip at Hand", "o
 FILL_REQUIRED = r"""((vals) => {
   const seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  const req = (e) => e.required || e.getAttribute('aria-required') === 'true';
+  // Builders that mark required only in markup (Duda dmform "dmRequiredField" wrapper, a trailing "*"):
+  // toyf 11-30, 4 Duda rows paid a solve then got "This field is required".
+  const req = (e) => e.required || e.getAttribute('aria-required') === 'true'
+    || (e.type !== 'checkbox' && e.type !== 'radio' && (
+         /\brequired\b|RequiredField/i.test([e.parentElement, e.parentElement && e.parentElement.parentElement]
+           .map(w => (w && typeof w.className === 'string') ? w.className : '').join(' '))
+      || /\*\s*$/.test(((e.labels && e.labels[0] && e.labels[0].textContent) || e.placeholder || '').trim())));
   const em = document.querySelector("[data-ub-f='email']")
           || document.querySelector("[data-ub-f='message']")
           || document.querySelector("[data-ub-f='submit']");
