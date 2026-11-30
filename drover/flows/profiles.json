@@ -219,5 +219,13 @@
   "egress": "pinned",
   "vpn_host": "us5834.nordvpn.com",
   "_why": "own fixed exit (New York); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+ },
+ "anon-oligarchsnark": {
+  "kind": "service",
+  "site": "Anon merch shop: Proton Mail (business.merch)",
+  "url": "https://account.proton.me/",
+  "egress": "pinned",
+  "vpn_host": "us9151.nordvpn.com",
+  "_why": "own fixed exit (Dallas), used by no other account; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
  }
 }
