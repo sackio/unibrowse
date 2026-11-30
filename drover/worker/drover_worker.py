@@ -411,6 +411,11 @@ class Browser:
                 # memory cgroup). Lets the request drop to ~2Gi so more shards fit
                 # the batch-cpu slivers (cluster seat, 2026-10-26). Measured safe.
                 "--disable-dev-shm-usage",
+                # Outreach pods: cap each renderer's V8 heap so one heavy page crashes its own
+                # tab (row error) instead of OOMKilling the pod at its cgroup limit (signups-s0
+                # 11-30 16:35, 2Gi). Unset = Chrome's default (kept profiles, warm runs).
+                *([f"--js-flags=--max-old-space-size={int(os.environ['DROVER_JS_HEAP_MB'])}"]
+                  if os.environ.get("DROVER_JS_HEAP_MB") else []),
                 # ⭐ Without this a debugging-pipe browser reports
                 # navigator.webdriver === true (measured, first bench run
                 # 2026-10-24). It switches the automation feature off rather
