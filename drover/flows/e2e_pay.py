@@ -198,7 +198,15 @@ def run_ink(email):
         op(op="type", sel=sel, text=v)
     ev("(s=>{s.value='US';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.querySelector('#o-country'))")  # storybook 11-23: typing "US" into the <select> picks Zimbabwe
     op(op="click", sel="#o-proof-ok")                                    # storybook 11-23: Pay needs the proof checkbox (Ben 11-18)
-    op(op="act", do="click", sel="#order-pay-card"); time.sleep(8)
+    for _ in range(3):                                                   # 11-30: one click in two did not leave the order modal
+        op(op="act", do="click", sel="#order-pay-card")
+        for _ in range(15):
+            time.sleep(1)
+            if "checkout.stripe.com" in (ev("location.href") or ""):
+                break
+        else:
+            continue
+        break
     sid = guard_sandbox()
     stripe_form(email, shipping=False)
     ok = pay_and_wait("inklingbook.com")
