@@ -1167,9 +1167,16 @@ class Hands:
         # `selector` is a LOCATOR (see above): a CSS string, or a dict naming
         # the element by its text. Either way it is re-resolved by every eval
         # that touches it, so nothing here can aim at a path that has moved.
-        r = self.b.eval(f"(() => {{ const e = {el(selector)}; if (!e) return null;"
-                        f" const r = e.getBoundingClientRect();"
-                        f" return [r.left, r.top, r.width, r.height, devicePixelRatio, innerHeight]; }})()")
+        # Re-resolve for up to ~5s: a page that re-renders its header after
+        # hydration (ups.com, 2026-12-01) drops the node `waitfor` just saw,
+        # and one miss read as "no element" right after waitfor said ok.
+        for _ in range(10):
+            r = self.b.eval(f"(() => {{ const e = {el(selector)}; if (!e) return null;"
+                            f" const r = e.getBoundingClientRect();"
+                            f" return [r.left, r.top, r.width, r.height, devicePixelRatio, innerHeight]; }})()")
+            if r:
+                break
+            time.sleep(0.5)
         if not r:
             raise RuntimeError("no element " + locname(selector))
         return r
