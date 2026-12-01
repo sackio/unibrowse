@@ -448,6 +448,8 @@ class Browser:
                                      stderr=subprocess.DEVNULL, env=env, start_new_session=True)
         os.close(r1)
         os.close(w2)
+        if os.environ.get("DROVER_MEM_GUARD_MB"):
+            threading.Thread(target=self._mem_guard, args=(int(os.environ["DROVER_MEM_GUARD_MB"]),), daemon=True).start()
         self.cdp = Pipe(w1, r2)
         self.session = self._attach()
         # ⛔ A blocking JS dialog (alert/confirm/beforeunload) FREEZES the renderer,
@@ -879,6 +881,36 @@ class Browser:
             except (OSError, ValueError):
                 out[key] = None
         return out
+
+    def _mem_guard(self, headroom_mb):
+        """Outreach pods: SIGKILL the biggest renderer when the pod's cgroup comes within
+        headroom_mb of memory.max, so a heavy page crashes its tab (row error / unsure) instead
+        of the kernel OOMKilling the whole pod (signups-s4 06:35 + s6 07:04 12-01 at 3Gi; each
+        pod runs one browser, so these are single-page spikes, not growth across rows)."""
+        try:
+            cap = int(open("/sys/fs/cgroup/memory.max").read()) - headroom_mb * 2**20
+        except (OSError, ValueError):
+            return                                   # "max" (no limit) or not cgroup v2
+        while self.proc.poll() is None:
+            try:
+                if int(open("/sys/fs/cgroup/memory.current").read()) > cap:
+                    best = None
+                    for d in os.listdir("/proc"):
+                        try:
+                            if not d.isdigit() or b"--type=renderer" not in open(f"/proc/{d}/cmdline", "rb").read():
+                                continue
+                            rss = int(next(l for l in open(f"/proc/{d}/status") if l.startswith("VmRSS:")).split()[1])
+                            if not best or rss > best[1]:
+                                best = (int(d), rss)
+                        except (OSError, StopIteration, ValueError):
+                            pass
+                    if best:
+                        os.kill(best[0], signal.SIGKILL)
+                        print(f"MEMGUARD killed renderer {best[0]} rss {best[1] // 1024}MB", file=sys.stderr, flush=True)
+                        time.sleep(2)
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.25)
 
     def close(self):
         try:
