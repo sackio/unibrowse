@@ -59,7 +59,7 @@ import random
 # against pb's tens of thousands drew ~0 picks (business-2 11-06: ink 0 signups in 24h). Each row
 # gets W[brand]/pickable_rows(brand), so a brand's rows together weigh W[brand]; rows lane.py has
 # already done are dropped first so they do not dilute the count.
-W = {"pb": 4.2, "jf": 2.0, "ots": 1.5, "re": 0.7, "ink": 0.1, "toy": 1.0, "ifta": 1.0}  # toy: Things of You (business-2 11-18); ifta: IFTA free beta newsletters (business-2 11-21, Ben #business-outreach 10:07)  # ink 0.5->0.1, share to pb/re (business 11-30 08:17: US ink near exhausted)
+W = {"pb": 4.2, "jf": 0, "ots": 1.5, "re": 0.7, "ink": 0.1, "toy": 1.0, "ifta": 1.0}  # toy: Things of You (business-2 11-18); ifta: IFTA free beta newsletters (business-2 11-21, Ben #business-outreach 10:07)  # ink 0.5->0.1, share to pb/re (business 11-30 08:17: US ink near exhausted)
 O = "/mnt/nas/data/code/business/outreach"
 NL = {m["domain"]: m["newsletter_url"] for m in csv.DictReader(open(f"{O}/data/ots-newsletter-urls.tsv"), delimiter="\t") if m["newsletter_url"].startswith("http")}
 NOFORM = set(open(f"{O}/leads/ots-civic-noform-2026-11-02.txt").read().split())
@@ -92,7 +92,7 @@ for b, _ in out: n[b] = n.get(b, 0) + 1
 # strict order never reached the others). A smooth weighted round-robin over each brand's rows in file order,
 # so every first-N pick is ~toy 50%, ink/pb/ots/jf/re 10% each. ifta (8 rows) still goes first. A brand
 # that runs dry drops out and the rest share its slots.
-MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 1, "jf": 1, "re": 1}
+MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 1, "re": 1}  # jf out 12-01: Trip at Hand parked (Ben #journeyfolio 09:10)
 # Captcha-held keys leave BEFORE the interleave: capskip.py drop runs after this and removed 5,346 toy keys
 # sitting at the head of toy's rows, which emptied toy (and ink) out of the first picks (11-21 18:05-20:05).
 try: HELD = {l.split("\t", 1)[0] for l in open(f"{O}/data/captcha-skipped.keys") if l.strip()}
