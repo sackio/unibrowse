@@ -120,7 +120,7 @@ def paid_solve(b, url, kind, cfg):
         return False, f"no {field} field in the page — not bought"
     req = urllib.request.Request(os.environ["DROVER_SOLVER_URL"], data=json.dumps(
         {"url": url, "kind": task, "sitekey": k["key"], "action": k.get("action"), "enterprise": k.get("enterprise"),
-         "proxy": os.environ.get("DROVER_PROXY") if os.environ.get("DROVER_PROXY", "").startswith("socks5") else None}).encode(),
+         "lane": os.environ.get("SOLVE_LANE", ""), "proxy": os.environ.get("DROVER_PROXY") if os.environ.get("DROVER_PROXY", "").startswith("socks5") else None}).encode(),
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ.get("DROVER_SOLVER_TOKEN", "")})
     # Solver-side capacity errors are retried in the same row (thread-business-2 11-30:
     # 4/6 lcf blocked rows were ERROR_NO_SLOT_AVAILABLE, 1 a 180 s timeout).

@@ -39,15 +39,20 @@ FIELDS = {"turnstile": "cf-turnstile-response", "hcaptcha": "h-captcha-response"
 KEY = next(l.split("=", 1)[1].strip() for l in CAPTCHA_ENV.read_text().splitlines() if l.startswith("CAPTCHA_API_KEY="))
 TOKEN = pathlib.Path(os.environ["BROKER_TOKEN_FILE"]).read_text().strip()
 lock, inflight = threading.Lock(), [0]
+# Per-lane daily reserve carved out of DAILY (thread-business-2 12-01: lcf keeps $0.50/day of the
+# $3.00; other lanes may not touch it, lcf may still draw the shared rest). SOLVE_RESERVE="lcf=0.50".
+# The lane comes from the request's "lane" (pods send $SOLVE_LANE) and is written as ledger column 6.
+RESERVE = {k: float(v) for k, v in (x.split("=", 1) for x in os.environ.get("SOLVE_RESERVE", "lcf=0.50").split(",") if "=" in x)}
+lane_inflight = {}
 
 
-def spent_today():
+def spent_today(lane=None):
     day = time.strftime("%Y-%m-%d", time.gmtime())
     t = 0.0
     if LEDGER.exists():
         for line in LEDGER.read_text().splitlines():
             p = line.split("\t")
-            if p[0].startswith(day):
+            if p[0].startswith(day) and (lane is None or (len(p) > 5 and p[5] == lane)):
                 try:
                     t += float(p[1])
                 except (IndexError, ValueError):
@@ -151,8 +156,11 @@ def solve(c):
                 notify(f"drover-solve-broker: monthly cap reached (${s:.4f} of ${BUDGET:.2f} this month). Paid solves are stopped until next month.")
             raise ValueError(f"spend cap reached (${s:.4f} spent, {inflight[0]} in flight, cap ${BUDGET:.2f})")
         d = spent_today()
-        if d + (inflight[0] + 1) * WORST > DAILY:
-            raise ValueError(f"daily cap reached (${d:.4f} today, cap ${DAILY:.2f})")
+        lane = str(c.get("lane") or "")[:20]
+        # What other lanes' reserves still hold back today (unspent, minus their solves in flight).
+        held = sum(max(0.0, r - spent_today(l) - lane_inflight.get(l, 0) * WORST) for l, r in RESERVE.items() if l != lane)
+        if d + (inflight[0] + 1) * WORST > DAILY - held:
+            raise ValueError(f"daily cap reached (${d:.4f} today, cap ${DAILY:.2f}, ${held:.2f} reserved for {','.join(l for l in RESERVE if l != lane)})")
         why = paused()
         if why:
             if not told["paused"]:
@@ -161,6 +169,7 @@ def solve(c):
             raise ValueError(why)
         told["paused"] = False
         inflight[0] += 1
+        lane_inflight[lane] = lane_inflight.get(lane, 0) + 1
     try:
         task = {"type": TASKS[kind], "websiteURL": c["url"], "websiteKey": c["sitekey"]}
         if kind == "recaptcha-invisible":
@@ -191,7 +200,7 @@ def solve(c):
                 cost = float(got.get("cost") or 0)
                 sid = f"{made['taskId']}"
                 with LEDGER.open("a") as fh:      # a ledger we cannot write raises: no spending blind
-                    fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())}\t{cost:.5f}\t{task['type']}\t{c['url']}\t{sid}\n")
+                    fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())}\t{cost:.5f}\t{task['type']}\t{c['url']}\t{sid}\t{lane}\n")
                 sol = got.get("solution") or {}
                 tok = sol.get("gRecaptchaResponse") or sol.get("token")
                 if not tok:
@@ -201,6 +210,7 @@ def solve(c):
     finally:
         with lock:
             inflight[0] -= 1
+            lane_inflight[lane] -= 1
 
 
 class H(BaseHTTPRequestHandler):
@@ -217,6 +227,8 @@ class H(BaseHTTPRequestHandler):
                     fh.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime())}\t{str(c['outcome'])[:40]}\t"
                              f"{str(c.get('status', ''))[:20]}\t{str(c.get('url', ''))[:200]}\n")
                 return self.reply(200, {"ok": True})
+            if not c.get("lane") and self.path.startswith("/solve/"):   # lane by URL: needs no image rebuild
+                c["lane"] = self.path[len("/solve/"):].strip("/")
             r = solve(c)
             print(time.strftime("%H:%M:%S"), "solved", c.get("kind"), c.get("url"), f"${r['cost']:.5f}", flush=True)
             self.reply(200, r)
