@@ -28,7 +28,7 @@ for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r75-forms.tsv'), delim
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
-    who = {'sh:': ['hello@getsharpest.com', 'Drew', 'Ellis'], 're:': ['hello@returnedequity.com', 'Returned', 'Equity'], 'at:': ['hello@appliancetroubleshoot.com', 'Alex', 'Reyes'], 'in:': ['hello@inklingbook.com', 'Riley', 'Hart'], 'ot:': ['hello@ourtownstore.com', 'Jamie', 'Our Town Store']}.get(r['org'][:3], ['hello@pushbuild.com', 'Sam', 'Ortiz'])  # sh: = Sharpest awards forms (Ben a1k 11-30 22:34)
+    who = {'sh:': ['hello@getsharpest.com', 'Drew', 'Ellis'], 're:': ['hello@returnedequity.com', 'Returned', 'Equity'], 'at:': ['hello@appliancetroubleshoot.com', 'Alex', 'Reyes'], 'in:': ['hello@inklingbook.com', 'Riley', 'Hart'], 'ot:': ['hello@ourtownstore.com', 'Jamie', 'Our Town Store'], 'sc:': ['hello@sceneclip.com', 'SceneClip', 'Team']}.get(r['org'][:3], ['hello@pushbuild.com', 'Sam', 'Ortiz'])  # sh: = Sharpest awards forms (Ben a1k 11-30 22:34)
     print('\t'.join([u] + who + [f"r75|{r['org']}|{u}", r['org'], r['subject'], r['message']]))
 PY
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
