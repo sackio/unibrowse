@@ -22,18 +22,23 @@ The whole gesture is ONE chained xdotool invocation inside the container, so a
   realinput.py key    --display :95 --key Return
   realinput.py where  --display :95
 """
-import argparse, os, random, subprocess, sys, time
+import argparse, os, random, shlex, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import humanmotion as hm
 
-CONTAINER = "unibrowse-chromium-host"
+# The sidecars run on server5 (12-01). The alpine one has no xdotool, so default to -chrome.
+CONTAINER = os.environ.get("REALINPUT_CONTAINER", "unibrowse-chromium-host-chrome")
+HOST = os.environ.get("REALINPUT_HOST", "server5")
 CFG = hm.MotionConfig()
 
 
-def _run(display, chain):
-    cmd = ["docker", "exec", "-e", f"DISPLAY={display}", CONTAINER, "xdotool"] + chain
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+def _run(display, chain, stdin=None):
+    # stdin carries typed text, so it never sits in argv (docker exec or the ssh hop).
+    cmd = ["docker", "exec", "-i", "-e", f"DISPLAY={display}", CONTAINER, "xdotool"] + chain
+    if HOST and HOST != os.uname().nodename:
+        cmd = ["ssh", "-p", "4999", "-o", "BatchMode=yes", f"ben@{HOST}", " ".join(map(shlex.quote, cmd))]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=120, input=stdin or "")
     if p.returncode != 0:
         raise SystemExit(f"xdotool failed ({p.returncode}): {p.stderr.strip()}")
     return p.stdout.strip()
@@ -115,7 +120,7 @@ def type_text(display, text):
         run = "".join(c for c, _ in chunk)
         per_key = sum(d for _, d in chunk) / len(chunk)
         _run(display, ["type", "--clearmodifiers", "--delay",
-                       str(max(20, int(per_key * 1000))), "--", run])
+                       str(max(20, int(per_key * 1000))), "--file", "-"], stdin=run)
         if i < len(delays):
             time.sleep(delays[i][1])
 
