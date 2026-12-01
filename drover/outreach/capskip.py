@@ -16,7 +16,8 @@ F = "/mnt/nas/data/code/business/outreach/data/captcha-skipped.keys"
 CAP = "spend cap reached"
 # Ben #business-outreach 2026-11-20 10:14 (via business-2): no more paid solving; the human-mode checkbox
 # press stays, and a captcha it could not clear is SKIPPED for a later retry, not counted blocked.
-CAP_RE = re.compile(r"spend cap reached|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,40}: (?:no token and nothing solved|challenge served)")
+# 12-01: the broker now says "daily cap reached" ($3/day); 459 signup rows logged blocked instead of skipped 10:00-12:00.
+CAP_RE = re.compile(r"spend cap reached|daily cap reached|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,40}: (?:no token and nothing solved|challenge served)")
 
 
 def keys():
