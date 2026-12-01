@@ -24,8 +24,10 @@ for f in (f"{O}/data/ifta-sent.tsv", f"{O}/data/ifta-forms-done.tsv"):
         skip |= {l.split("\t")[1].strip().lower() for l in open(f) if "\t" in l}
 rows = []
 for f in sorted(glob.glob(f"{O}/leads/ifta-*.csv")):
-    aud = "fleets" if "fleets" in os.path.basename(f) else "bookkeepers"
+    fb = os.path.basename(f)
+    fleet_file = "fleets" in fb or "carriers" in fb
     for r in csv.DictReader(open(f)):
+        aud = "fleets" if fleet_file or (r.get("kind") or "").strip().lower() in ("trucking", "carrier", "fleet") else "bookkeepers"  # ifta-news leads are fleets (kind=trucking)
         u = (r.get("form_url") or "").strip()
         if u.startswith("http"):
             rows.append((r.get("hot") != "1", aud, r, u))
