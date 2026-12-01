@@ -17,10 +17,10 @@ $K delete job drover-lcf --ignore-not-found --wait=true >/dev/null; $K delete co
 $K create configmap drover-lcf --from-file=rows.tsv="$D/rows.tsv" --from-file=contact-config.json="$D/config.json" >/dev/null
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)  # per-exit block-rate ledger (business 11-08 10:32)
 $K create secret generic drover-proxy-lcf --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
-# 12-01 (business-2 11:31): no SHOPIFY_PAID -- Shopify rows pre-block (base yaml SHOPIFY_FREE=0) so they stop burning the $2/day
-# solve cap; 2Gi/3Gi + the base yaml mem guard after drover-lcf OOMKilled at 1536Mi.
+# 12-01: 2Gi/3Gi + the base yaml mem guard after drover-lcf OOMKilled at 1536Mi. SHOPIFY_PAID stays (Ben freelance/am4; business-2 11:32).
 sed -e "s#name: drover-outreach#name: drover-lcf#g; s#name: drover-proxy}#name: drover-proxy-lcf}#" \
     -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-01cc#" \
+    -e "s#- {name: NOPAID_BRANDS#- {name: SHOPIFY_PAID, value: \"1\"}\n            - {name: NOPAID_BRANDS#" \
     -e "s#requests: {cpu: \"1\", memory: 1536Mi}#requests: {cpu: \"1\", memory: 2Gi}#; s#limits: {cpu: \"1\", memory: 1536Mi}#limits: {cpu: \"1\", memory: 3Gi}#; s#completions: 4#completions: 6#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
     -e "s#^  completions:#  activeDeadlineSeconds: $(python3 /mnt/nas/data/code/drover/drover/outreach/lanes/winend.py America/New_York America/Los_Angeles)\n  completions:#" \
