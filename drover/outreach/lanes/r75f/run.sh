@@ -19,7 +19,8 @@ def shop(u): h=u.split('/')[2].lower() if '//' in u else ''; h=h[4:] if h.starts
 AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
 left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
-for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r75-forms.tsv'), delimiter='\t')):
+import itertools; AW=f'{sys.argv[1]}/awards-forms.tsv'  # business-2 11-30: awards rows live in their own file, because r40_r41_send.py rewrites r75-forms.tsv every cycle; read first so 23k pb rows don't starve them
+for j, r in enumerate(itertools.chain(*(csv.DictReader(open(f), delimiter='\t') for f in ([AW] if os.path.exists(AW) else []) + [f'{sys.argv[1]}/r75-forms.tsv']))):
     if r['org'] in skip or r['org'] in seen or left<=0: continue
     u0=r['form_url'].strip()
     if f"r75|{r['org']}|{u0}" in CK: continue
