@@ -35,6 +35,9 @@ PROFILES = {  # reddit username -> drover profile
     'GretaHolloway63': 'persona-aquariums',  # us11702
     'DerekPalmquist44': 'persona-fantasyfootball',  # us12289
     'SamirOkafor19': 'persona-homeauto',  # us6828
+    'OwenHartsell52': 'persona-solar',  # us11700
+    'TessaMarlowe36': 'persona-algotrading',  # us5833
+    'JonahRiverton71': 'persona-predictionmarkets',  # us11695
 }
 TZ = ZoneInfo('America/New_York')
 HEAD = re.compile(r'^### (\S+) → (?:NEW POST in )?r/(\w+)(?:/(?:comments/)?(\w+))? at (\d{1,2}):(\d{2})\b')
