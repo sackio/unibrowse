@@ -339,7 +339,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
             # function, so it cannot be taken here for a proc we return.
             return subprocess.Popen(cmd, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True), td
-        with _lock.chrome_lock(profile):
+        with _lock.host_slot(), _lock.chrome_lock(profile):
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     finally:
         if not background:

@@ -186,3 +186,37 @@ def _ts(epoch):
         return time.strftime("%H:%M", time.localtime(float(epoch)))
     except (TypeError, ValueError):
         return "?"
+
+
+@contextmanager
+def host_slot(wait_s=900):
+    """At most DROVER_HOST_SLOTS (default 2) foreground drover containers per
+    HOST. office ran 4+ Chromes plus VPN clients at once and sat at 93% CPU
+    pressure all morning (system seat, 2026-12-01). The slot files live in /tmp,
+    which is host-local on purpose: the cap is about this box's cores, not the
+    fleet. A run that finds every slot busy WAITS (up to wait_s) instead of
+    failing, so callers see a slower run, never a new error."""
+    n = max(1, int(os.environ.get("DROVER_HOST_SLOTS", "2")))
+    d = "/tmp/drover-slots"
+    os.makedirs(d, exist_ok=True)
+    end, said = time.time() + wait_s, False
+    while True:
+        for i in range(n):
+            fd = os.open(os.path.join(d, "%d.lock" % i), os.O_RDWR | os.O_CREAT, 0o666)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                os.close(fd)
+                continue
+            try:
+                yield i
+            finally:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+                os.close(fd)
+            return
+        if time.time() > end:
+            raise SystemExit("drover: all %d host slots busy for %ds (DROVER_HOST_SLOTS)" % (n, wait_s))
+        if not said:
+            print("drover: %d runs already on this host; waiting for a slot" % n, file=__import__("sys").stderr)
+            said = True
+        time.sleep(3)
