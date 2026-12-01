@@ -85,6 +85,7 @@ spec:
             - {name: DROVER_SHARDS, value: "4"}
             - {name: DROVER_JS_HEAP_MB, value: "640"}   # per-renderer V8 cap: a heavy page kills its tab, not the pod (signups-s0 OOM 11-30)
             - {name: DROVER_MEM_GUARD_MB, value: "400"}   # SIGKILL the biggest renderer within 400Mi of memory.max: tab dies, pod lives (s4/s6 OOM 12-01 at 3Gi)
+            - {name: SHOPIFY_FREE, value: "0"}   # business-2 12-01: our own XTEST press sent 0/39 Shopify hCaptcha rows
             - {name: NOPAID_BRANDS, value: "jf"}   # business 11-26 09:31: jf stays off paid solves until its post-solve submit is fixed
             - {name: DRY, value: ""}
             - {name: JOB, valueFrom: {fieldRef: {fieldPath: "metadata.labels['job-name']"}}}
