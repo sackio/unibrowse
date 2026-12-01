@@ -2098,8 +2098,32 @@ def job_session(b, url, steps, out, shot):
                             break
                     h.type(text, sensitive=secret)
                     if secret and canary:
-                        s3 = b.eval(chk)
                         want_len = len(re.sub(r"[^A-Za-z0-9]", "", text)) if st.get("masked") else len(text)
+
+                        def settle_len():
+                            # The value lags the last XTEST key: poll, do not
+                            # read once (health 12-01 honehealth: 10 of 11).
+                            s = None
+                            for _ in range(10):
+                                s = b.eval(chk)
+                                if s and s.get("v") == s0["v"] + want_len:
+                                    break
+                                time.sleep(0.2)
+                            return s
+                        s3 = settle_len()
+                        if (s3 and s3.get("v") != s0["v"] + want_len and s0["v"] == 0
+                                and (s3.get("v") or 0) < want_len):
+                            # A key really dropped (same steps pass on retry).
+                            # The field started empty, so clear it and retype
+                            # once; focus was already proven above.
+                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            time.sleep(0.15)
+                            h.press("BackSpace")
+                            time.sleep(0.25)
+                            s4 = b.eval(chk)
+                            if s4 and s4.get("v") == 0 and s4.get("a"):
+                                h.type(text, sensitive=secret)
+                                s3 = settle_len()
                         if not s3 or s3.get("v") != s0["v"] + want_len:
                             note(i, st, "value-mismatch", {"chars": len(text),
                                                            "fieldLen": (s3 or {}).get("v")})
