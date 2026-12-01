@@ -281,6 +281,10 @@ def _drive(path, name, steps, seat, egress, timeout):
         elif egress == "us-vpn":
             os.environ["DROVER_PROXY"] = lease_us_exit(seat, ttl + 5)
             proxy_set = True
+            # The lease may sit on this host; the default bridge cannot reach a same-host exit (12-01).
+            if subprocess.run(["docker", "network", "inspect", PINNED_NET], capture_output=True).returncode != 0:
+                subprocess.run(["docker", "network", "create", PINNED_NET], capture_output=True)
+            os.environ["DROVER_NETWORK"] = PINNED_NET
             print("egress: US VPN exit (via vpn-proxy)")
         else:
             os.environ.pop("DROVER_PROXY", None)

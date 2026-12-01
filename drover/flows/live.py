@@ -74,6 +74,11 @@ class Live:
             self.network = drv.PINNED_NET
         elif self.egress == "us-vpn":
             os.environ["DROVER_PROXY"] = drv.lease_us_exit(self.seat, self.ttl + 5)
+            # 12-01: the shared us lease can live on THIS host (office 192.168.1.199:18888); from the default
+            # bridge that times out exactly like a same-host pinned exit (forum sweep read 0 posts). Same fix.
+            if subprocess.run(["docker", "network", "inspect", drv.PINNED_NET], capture_output=True).returncode != 0:
+                subprocess.run(["docker", "network", "create", drv.PINNED_NET], capture_output=True)
+            self.network = drv.PINNED_NET
         out = self.path + "-shots"
         os.makedirs(out, exist_ok=True)
         os.chmod(out, 0o777)
