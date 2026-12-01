@@ -202,7 +202,8 @@ CHALLENGE_RECT = r"""(() => {
 HIDE_POPUPS = r"""(() => {
   const SEL = "[class*='kl-private-reset-css'],.klaviyo-form,[aria-label*='POPUP' i],[data-testid*='POPUP' i]," +
     "#privy-container,[id^='privy'],.omnisend-form,[class*='omnisend-form'],[id^='justuno'],.ju_Con," +
-    "shopify-forms-embed,[id^='shopify-forms'],[class*='popup' i][class*='newsletter' i],[id*='newsletter-popup' i]";
+    "shopify-forms-embed,[id^='shopify-forms'],[class*='popup' i][class*='newsletter' i],[id*='newsletter-popup' i]," +
+    "[id^='automizely' i],[class*='automizely' i]";   // lcf 12-01: artmolds iframe#automizely_marketing_popup_bars
   const keep = document.querySelector("[data-ub-f]");
   const run = () => {
     let n = 0;
@@ -210,6 +211,9 @@ HIDE_POPUPS = r"""(() => {
       let root = null;
       for (let a = e; a && a !== document.body; a = a.parentElement)
         if (['fixed', 'sticky'].includes(getComputedStyle(a).position)) root = a;
+      // lcf 12-01 (stedford): a Klaviyo flyout with no fixed ancestor (img.kl-private-reset-css
+      // pos=static over the field). Fall back to the outermost popup-vendor ancestor.
+      if (!root) for (let a = e; a && a !== document.body; a = a.parentElement) if (a.matches(SEL)) root = a;
       if (!root || (keep && root.contains(keep)) || root.dataset.ubHid) continue;
       root.style.setProperty('display', 'none', 'important'); root.dataset.ubHid = '1'; n++;
     }
