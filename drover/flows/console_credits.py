@@ -56,6 +56,11 @@ CREDIT = re.compile(r"(credit|grant|balance|expires)[^.]{0,120}", re.I)
 #   "Remaining balance Applies to Expires on Date granted $198.72 of $200.00"
 #   "Oct 17, 2026 API credit (Max 20x) Expiring Nov 20, 2026 $200.00"
 BALANCE = re.compile(r"Remaining balance.{0,200}?\$([\d,]+\.\d{2}) of \$([\d,]+\.\d{2})", re.S)
+# A DRY org has no grant row at all; the page shows only the plain balance
+# (measured 2026-12-01 on agents2: "Credit balance Credits are used by ...
+# auto-reload. $0.00 Buy credits"). Without this the read returns None and
+# looks like a layout break rather than an empty account.
+PLAIN_BALANCE = re.compile(r"Credit balance.{0,200}?\$([\d,]+\.\d{2})", re.S)
 EXPIRING = re.compile(r"Expiring ([A-Z][a-z]{2} \d{1,2}, \d{4})")
 # ⛔ NOT `BROKER`: that name is already taken further down by the reprobe
 # guard's /inbound URL, and the later binding wins at import. The alert
@@ -71,6 +76,10 @@ def figures(page):
     credit now being spent runs out."""
     m = BALANCE.search(page)
     bal = (float(m.group(1).replace(",", "")), float(m.group(2).replace(",", ""))) if m else (None, None)
+    if m is None:
+        p = PLAIN_BALANCE.search(page)
+        if p:
+            bal = (float(p.group(1).replace(",", "")), None)
     dates = []
     for e in EXPIRING.finditer(page):
         try:
