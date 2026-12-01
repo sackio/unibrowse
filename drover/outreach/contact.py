@@ -665,10 +665,14 @@ CHECKBOX_TARGET = r"""(sel => {
   if (!cb) return sel;
   const r = cb.getBoundingClientRect(), cs = getComputedStyle(cb);
   const ok = cs.pointerEvents !== 'none' && cs.display !== 'none' &&
-    cs.visibility !== 'hidden' && r.width >= 6 && r.height >= 6;
+    cs.visibility !== 'hidden' && r.width >= 6 && r.height >= 6 &&
+    // Off-canvas (left:-9999px) styled checkbox: BHGRE r62f 11-30 aimed at x=-9325, no pointer lands.
+    r.right + scrollX > 0 && r.left + scrollX < document.documentElement.scrollWidth;
   if (ok) return sel;
+  const nx = cb.nextElementSibling;
   const lbl = cb.closest('label') ||
-    (cb.id && document.querySelector('label[for="' + CSS.escape(cb.id) + '"]'));
+    (cb.id && document.querySelector('label[for="' + CSS.escape(cb.id) + '"]')) ||
+    (nx && nx.tagName === 'LABEL' ? nx : null);
   if (!lbl) return sel;
   const i = (sel.match(/box(\d+)/) || [, ''])[1];
   lbl.setAttribute('data-ub-f', 'box' + i + 'l');
