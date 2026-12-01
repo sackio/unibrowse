@@ -252,5 +252,29 @@
   "egress": "pinned",
   "vpn_host": "us6828.nordvpn.com",
   "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-solar": {
+  "kind": "service",
+  "site": "Persona solar / diy electrical: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us11700.nordvpn.com",
+  "_why": "own exit, used by no other account; created on us11700 (83.229.26.139) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-algotrading": {
+  "kind": "service",
+  "site": "Persona algo trading: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us5833.nordvpn.com",
+  "_why": "own exit, used by no other account; created on us5833 (45.144.113.104) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-predictionmarkets": {
+  "kind": "service",
+  "site": "Persona prediction markets: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us11695.nordvpn.com",
+  "_why": "own exit, used by no other account; created on us11695 (83.229.26.13) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
  }
 }
