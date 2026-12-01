@@ -11,6 +11,9 @@ import json, os, random, re, sys, time, urllib.request
 # Captcha widgets a hand can press, by the frame they render in, with where
 # the checkbox sits inside it (fractions of the frame's box), and the field a
 # solved widget writes its token into.
+# A visible hCaptcha image challenge (Shopify's invisible widget escalated after a press).
+SHOP_CHALLENGE = ("[...document.querySelectorAll(\"iframe[src*='hcaptcha.com'][src*='challenge']\")]"
+                  ".some(f => { const r = f.getBoundingClientRect(); return r.top > -1000 && r.height > 100 && r.width > 100; })")
 WIDGETS = [
     ("recaptcha", "iframe[src*='recaptcha/api2/anchor'],iframe[src*='recaptcha/enterprise/anchor']", 0.10, 0.5, "g-recaptcha-response"),
     ("hcaptcha", "iframe[src*='hcaptcha.com'][src*='frame=checkbox']", 0.10, 0.5, "h-captcha-response"),
@@ -1163,10 +1166,6 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # Score-only reCAPTCHA (v3): no widget, nothing to press or buy;
             # the page mints its own token on submit. Signups never buy one.
             kind += "+v3"
-        if not token and row.get("nobuy") and kind != "none" and not kind.endswith("+v3"):
-            # business-2 11-23 (Ben #business 09:39, solver $60/month): a retry of a row that failed for a
-            # non-captcha reason never buys a solve; the lane marks those rows nobuy=1.
-            return done("blocked", f"{kind}: retry row, solve not bought")
         if not token and kind != "none" and not kind.endswith("+v3"):
             # business 11-23: on Shopify the hCaptcha is invisible and Shopify's own submit handler
             # re-runs it, so a bought token is never used (12/12 Shopify rows 11-23 graded
@@ -1187,10 +1186,21 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 # submit the form NATIVELY (HTMLFormElement.prototype.submit skips Shopify's submit
                 # listener, which is what re-ran the invisible hCaptcha and discarded the bought token).
                 shop_native = True
+            elif shop and kind == "hcaptcha" and os.environ.get("SHOPIFY_FREE", "1") == "1":
+                # thread-business-2 12-01 (Ben #unibrowse 10-23: visible captchas get our own XTEST input):
+                # the checkbox loop above already pressed any visible box. Shopify's hCaptcha is invisible
+                # and its own submit handler runs it, so press submit by hand and let it score us. Never
+                # bought. A challenge served after the press ends the row "skip-shopify" with no "|", so
+                # the lane retries it once (two tries), then it stays blocked.
+                kind = "hcaptcha+shopx"
             elif shop:
                 return done("blocked", f"{kind}: shopify contact form, solve not bought")
             if tn:
                 return done("blocked", f"{kind}: tiendanube form, solve not bought")
+        if not token and row.get("nobuy") and kind != "none" and not kind.endswith(("+v3", "+shopx")):
+            # business-2 11-23 (Ben #business 09:39, solver $60/month): a retry of a row that failed for a
+            # non-captcha reason never buys a solve; the lane marks those rows nobuy=1.
+            return done("blocked", f"{kind}: retry row, solve not bought")
         if not token and not signup and not dry and kind != "none" and not kind.endswith("+v3"):
             # 11-23 (r40 Gem County): a solve was bought, then "no submit control found". Look first.
             try:
@@ -1273,7 +1283,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                     time.sleep(random.uniform(0.6, 1.2))
                 else:
                     w.xdo("key", "Escape")
-        if not token and not kind.endswith("+v3"):
+        if not token and not kind.endswith(("+v3", "+shopx")):
             served = b.eval("[...document.querySelectorAll(\"iframe[src*='bframe'],iframe[src*='hcaptcha.com'][src*='challenge']\")]"
                             ".some(f => { const r = f.getBoundingClientRect(); return r.top > -1000 && r.height > 100; })")
             return done("blocked", f"{kind}: " + ("challenge served — did not submit" if served
@@ -1369,6 +1379,8 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             if time.time() < deadline:
                 continue                                # mid-navigation: re-read
             break                                       # never readable in-window
+        if kind.endswith("+shopx") and b.eval(SHOP_CHALLENGE):
+            return done("blocked", "skip-shopify: hcaptcha challenge served after the press, nothing sent")
         bad = fail_rx.search(after)
         if bad and not fail_rx.search(before):          # only a NEW refusal counts
             return done("blocked", f"{kind}|{s}|rejected: {bad.group(0)!r}")
@@ -1393,6 +1405,8 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     # redraw cannot trip it: innerText changed with no confirmation phrase or nav.
     if after != before:
         return done("submitted", f"{kind}|{s}|page-changed")
+    if kind.endswith("+shopx") and b.eval(SHOP_CHALLENGE):
+        return done("blocked", "skip-shopify: hcaptcha challenge served after the press, nothing sent")
     g = net_grade(b)
     if g:
         return done(g[0], f"{kind}|{s}|{g[1]}")
