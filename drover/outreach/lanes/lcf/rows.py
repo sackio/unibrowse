@@ -27,9 +27,10 @@ FORM = re.compile(r'form_type"? value="contact"|contact\[email\]|id="ContactForm
 NF = f"{P}/data/lcf-noform.tsv"
 cut = str(datetime.date.today() - datetime.timedelta(days=30))
 nof = {l.split("\t")[0] for l in (open(NF).read().splitlines() if os.path.exists(NF) else []) if l.count("\t") and l.split("\t")[1] >= cut}
-def probe(d):
+def probe(d, fu=""):
     unknown = False
-    for pth in PATHS:
+    fp = re.sub(r"^https?://[^/]+", "", fu or "")
+    for pth in ([fp] if fp.startswith("/") and fp not in PATHS else []) + PATHS:
         try:
             q = urllib.request.Request(f"https://{d}{pth}", headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"})
             with urllib.request.urlopen(q, timeout=8) as r:
@@ -45,12 +46,12 @@ for f in sorted(glob.glob(f"{P}/leads/landedcost-stores-*.csv")):  # all files (
         d = (r.get("domain") or "").strip().lower()
         if not d or d in seen or d in emailed or d in formed or d in nof: continue
         if EM.search(r.get("emails") or "") and d not in skipped: continue  # email still queued: that goes first
-        seen.add(d); cands.append((d, " ".join((r.get("name") or d).split())))
+        seen.add(d); cands.append((d, " ".join((r.get("name") or d).split()), r.get("form_url") or ""))
         if len(cands) >= MAX * 2: break
     if len(cands) >= MAX * 2: break
 n, out, miss = 0, [], []
 with ThreadPoolExecutor(32) as ex:
-    for (d, org), url in zip(cands, ex.map(probe, [c[0] for c in cands])):
+    for (d, org, _), url in zip(cands, ex.map(lambda c: probe(c[0], c[2]), cands)):
         if n >= MAX: break
         if not url: miss.append(d); continue
         if url[0] == "?":
