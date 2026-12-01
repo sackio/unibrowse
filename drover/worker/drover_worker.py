@@ -951,8 +951,13 @@ FIND_JS = """(spec=>{
   // every existing locator resolves exactly as before (Impact's login form
   // lives in a shadow root, 2026-11-18).
   const deep=(r,q,o)=>{for(const e of r.querySelectorAll('*'))if(e.shadowRoot){o.push(...e.shadowRoot.querySelectorAll(q));deep(e.shadowRoot,q,o);}return o;};
-  let list=[...document.querySelectorAll(spec.sel||'*')]; const n=spec.nth||0;
-  if(!list.length&&spec.sel)list=deep(document,spec.sel,[]);
+  // `FRAME >>> INNER` resolves INNER inside a SAME-ORIGIN iframe (Apple's
+  // idmsa sign-in widget, 2026-12-01). Cross-origin frames stay clickxy-only.
+  let D=document, q=spec.sel;
+  if(q&&q.includes(' >>> ')){const [fs,is]=q.split(' >>> ');const f=document.querySelector(fs);
+    try{D=f&&f.contentDocument}catch(_){D=null} if(!D)return null; q=is;}
+  let list=[...D.querySelectorAll(q||'*')]; const n=spec.nth||0;
+  if(!list.length&&q)list=deep(D,q,[]);
   const sized=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1;};
   if(!spec.text){ const v=list.filter(sized); return (v.length?v:list)[n]||null; }
   // ⚠️ textContent is the fallback, not the other way round: innerText needs
@@ -1265,7 +1270,7 @@ class Hands:
         # plan's arrow keys: scrolling on to the next field silently changed the
         # option just picked (measured 2026-11-22: Banana went back to Apple).
         # With such focus the key gestures become wheel ones.
-        eats = self.b.eval("""(() => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+        eats = self.b.eval("""(() => { let a = document.activeElement; while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}
           return !!a && a !== document.body && (a.isContentEditable || /^(SELECT|INPUT|TEXTAREA|IFRAME|VIDEO|AUDIO)$/.test(a.tagName)
             || !!a.closest('[role=listbox],[role=combobox],[role=menu],[role=menubar],[role=slider],[role=spinbutton],[role=radiogroup],[role=tablist],[role=grid],[role=tree]')); })()""")
         for op in hm.scroll_plan(notches, CFG):
@@ -2031,7 +2036,7 @@ def job_session(b, url, steps, out, shot):
                         if has_loc:
                             loc, m = target(tloc)
                             chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
-                                   "return {a:(a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e,f:document.hasFocus(),"
+                                   "return {a:(a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e,f:document.hasFocus(),"
                                    "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
                         elif canary:
                             note(i, st, "refused", {"why": "secret env type needs sel"})
@@ -2079,7 +2084,7 @@ def job_session(b, url, steps, out, shot):
                         # the value to type, not a locator filter: locate by sel.
                         loc, m = target({"sel": st["sel"]})
                         fchk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
-                                "return {a:(a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e}})()" % el(loc))
+                                "return {a:(a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e}})()" % el(loc))
                         f0 = b.eval(fchk)
                         if not f0 or not f0.get("a"):
                             note(i, st, "not-focused", {"state": f0})
@@ -2118,7 +2123,7 @@ def job_session(b, url, steps, out, shot):
                             note(i, st, "no-match", {"text": st.get("text")})
                             break
                         if not b.eval("(()=>{const e=%s;if(!e)return false;e.focus();"
-                                      "return (a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e})()" % el(loc)):
+                                      "return (a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e})()" % el(loc)):
                             note(i, st, "not-focused", {"key": st.get("key", "Enter")})
                             break
                         # Same probe as a secret type: an Enter that lands in the
@@ -2325,7 +2330,7 @@ def job_session(b, url, steps, out, shot):
                         break
                     h.ensure_focus()
                     ok = b.eval("(()=>{const e=%s;if(!e)return false;"
-                                "e.focus();return (a=>{while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return a})(document.activeElement)===e})()"
+                                "e.focus();return (a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e})()"
                                 % el(loc))
                     if not note(i, st, "ok" if ok else "not-focused"):
                         break
