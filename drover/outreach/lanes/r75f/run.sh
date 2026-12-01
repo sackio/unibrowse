@@ -28,7 +28,8 @@ for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r75-forms.tsv'), delim
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
-    print('\t'.join([u, 'hello@pushbuild.com', 'Sam', 'Ortiz', f"r75|{r['org']}|{u}", r['org'], r['subject'], r['message']]))
+    who = ['hello@getsharpest.com', 'Drew', 'Ellis'] if r['org'].startswith('sh:') else ['hello@pushbuild.com', 'Sam', 'Ortiz']  # sh: = Sharpest awards forms (Ben a1k 11-30 22:34)
+    print('\t'.join([u] + who + [f"r75|{r['org']}|{u}", r['org'], r['subject'], r['message']]))
 PY
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
 python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
