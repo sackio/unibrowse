@@ -327,7 +327,9 @@ def _drive(path, name, steps, seat, egress, timeout):
         if proxy_set:
             os.environ.pop("DROVER_PROXY", None)
             os.environ.pop("DROVER_NETWORK", None)
-        if pinned:
+        # DROVER_KEEP_EXIT=1 leaves the exit up for a follow-on run (read pass, then post),
+        # which then reuses it instead of a second Nord login. The follow-on run stops it.
+        if pinned and os.environ.get("DROVER_KEEP_EXIT") != "1":
             _vpn("stop", pinned, env={"VPN_REASON": "drover run ended"}, timeout=60)
         if not held_before:
             _lock.release(name, seat=seat)
