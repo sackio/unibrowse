@@ -23,6 +23,11 @@ input[type=file]{margin:6px 0 10px;max-width:100%}
 <h2>Search one title</h2>
 <p><input id=q placeholder="Title (required)" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--fg);font:14px system-ui"></p>
 <p><input id=qy inputmode=numeric placeholder="Year" size=6> <input id=qs inputmode=numeric placeholder="Season" size=6> <input id=qe inputmode=numeric placeholder="Episode" size=6> <button id=qgo>Search</button></p>
+<div id=status></div>
+<div id=viewer></div>
+<h2>Results</h2>
+<p class=m>Every finished search, newest first. Tap one to see it here; Download gets the CSV.</p>
+<div id=past><p class=m>Loading…</p></div>
 <h2>1 · Upload, paste, or link a CSV</h2>
 <input type=file id=file accept=".csv,text/csv,text/plain">
 <textarea id=text placeholder="…or paste CSV here"></textarea>
@@ -33,7 +38,7 @@ input[type=file]{margin:6px 0 10px;max-width:100%}
 <p class=m style="margin-top:18px">…or paste a link to a CSV. A Google Sheets link works if the sheet is shared as "Anyone with the link"; Dropbox and OneDrive share links work too. The file is checked when it is fetched; if it can't be read you'll be told why.</p>
 <input type=url id=url placeholder="https://…" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--fg);font:14px system-ui">
 <p><button id=sendurl>Submit link</button></p>
-<div id=status></div>
+
 
 <h2>2 · CSV format</h2>
 <p>The first line must be a header. Only <code>query</code> is required; columns can be in any order, and any column you don't need can be left out entirely or left blank.</p>
@@ -131,6 +136,32 @@ $("qgo").addEventListener("click",()=>{const q=$("q").value.trim(),y=$("qy").val
   const c=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
   $("qgo").disabled=true;$("status").textContent="Sending…";
   window.atc.record("csv_batch",{sid:newSid(),csv:"query,year,season,episode\r\n"+[q,y,se,ep].map(c).join(",")+"\r\n",rows:1,filename:"search-"+q.replace(/[^\w-]+/g,"-").slice(0,40)+".csv"})});
+function base(p){return (p||"").split("/").pop()}
+async function view(url,label){
+  const v=$("viewer");v.innerHTML='<p class=m>Loading '+esc(label)+'…</p>';
+  try{const t=await (await fetch(url,{cache:"no-store"})).text();const rows=parse(t);const head=(rows.shift()||[]).map(h=>h.trim());
+    const ix=n=>head.indexOf(n),COLV=["query","name","size_gb","seeders","leechers","verdict","score"].filter(c=>ix(c)>=0);
+    const data=rows.filter(r=>r.length>1);
+    v.innerHTML='<h2>'+esc(label)+'</h2><p><input id=vf placeholder="Filter by name or query" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--fg);font:14px system-ui"></p>'+
+      '<p class=m><span id=vn></span> · <a href="'+esc(url)+'" download>Download CSV</a> · <a href="#" id=vx>Close</a></p><div class=wrap id=vt></div>';
+    const draw=()=>{const f=$("vf").value.toLowerCase();const sh=data.filter(r=>!f||((r[ix("name")]||"")+" "+(r[ix("query")]||"")).toLowerCase().includes(f));
+      $("vn").textContent=sh.length+" of "+data.length+" rows"+(sh.length>1000?" (first 1000 shown)":"");
+      $("vt").innerHTML="<table><tr>"+COLV.map(c=>"<th>"+c+"</th>").join("")+"<th>magnet</th></tr>"+sh.slice(0,1000).map(r=>"<tr>"+COLV.map(c=>"<td>"+esc(r[ix(c)]||"")+"</td>").join("")+
+        '<td><button class=ghost data-m="'+esc(r[ix("magnet")]||"")+'">Copy</button></td></tr>').join("")+"</table>"};
+    $("vf").addEventListener("input",draw);$("vx").addEventListener("click",e=>{e.preventDefault();v.innerHTML=""});
+    $("vt").addEventListener("click",e=>{const m=e.target.dataset&&e.target.dataset.m;if(!m)return;navigator.clipboard.writeText(m).then(()=>{e.target.textContent="Copied"})});
+    draw();v.scrollIntoView({behavior:"smooth"});
+  }catch(e){v.innerHTML='<p class=err>Could not load that file.</p>'}
+}
+async function refreshPast(){
+  try{const d=await (await fetch(DATA,{cache:"no-store"})).json();const by={};
+    (d.records||[]).forEach(r=>{if(!r.data||!r.data.sid||!["result","result_file"].includes(r.event))return;by[r.data.sid]=Object.assign(by[r.data.sid]||{at:r.at},r.data)});
+    const list=Object.values(by).filter(x=>!x.error).sort((a,b)=>a.at<b.at?1:-1);
+    $("past").innerHTML=list.length?"<table>"+list.map((x,i)=>"<tr><td>"+esc(x.at.slice(0,16).replace("T"," "))+"</td><td>"+esc(base(x.path))+"</td><td>"+x.rows+" rows</td><td>"+
+      (x.file?'<button class=ghost data-i="'+i+'">View</button>':'<span class=m>on NAS only</span>')+"</td></tr>").join("")+"</table>":'<p class=m>None yet.</p>';
+    $("past").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i!=null)view(list[+i].file,base(list[+i].path))};
+  }catch(e){}
+}
 const DATA=location.pathname.replace(/^\/f\/([^/]+)\/.*$/,"/artifact/$1/data");
 let pending=null,timer=null;
 function newSid(){const a=new Uint8Array(8);crypto.getRandomValues(a);return pending=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")}
@@ -140,9 +171,11 @@ async function poll(){
     if(hit){clearInterval(timer);const x=hit.data;
       $("status").innerHTML=x.error?'<span class=err>'+esc(x.error)+'</span>':
         '<span class=ok>Done: '+x.rows+' result'+(x.rows==1?"":"s")+' saved to</span><br><code>'+esc(x.path)+'</code>';
+      if(x.file)view(x.file,base(x.path));refreshPast();$("qgo").disabled=false;
       $("send").disabled=!ready;$("sendurl").disabled=false}}catch(e){}
 }
 document.addEventListener("atc:recorded",e=>{if(!["csv_batch","csv_url"].includes(e.detail.event))return;
   $("status").innerHTML='<span class=ok>Submitted. Checking now; this usually takes one to five minutes. Keep this page open to see where the results are saved.</span>';
   clearInterval(timer);timer=setInterval(poll,10000)});
+refreshPast();
 </script>

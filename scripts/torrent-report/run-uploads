@@ -84,7 +84,11 @@ for c in "$work"/*.csv; do
   if (cd "$work" && "$here/find-magnets" --csv "/out/$(basename "$c")" --csv-out "/out/$(basename "${c%.csv}").out.csv" >/dev/null 2>"${c%.csv}.log"); then
     cp "${c%.csv}.out.csv" "$dest"
     rows=$(( $(wc -l < "$dest") - 1 ))
-    post "$(python3 -I -c 'import json,sys;print(json.dumps({"sid":sys.argv[1],"path":sys.argv[2],"rows":int(sys.argv[3])}))' "$sid" "$dest" "$rows")"
+    # 12-02 (Ben #scripts "see and browse the csv from the artifact"): a copy goes to the ATC file store so the
+    # page can fetch it same-origin and show it as a table. Failure here still reports the NAS path.
+    file=$(curl -sS --max-time 60 -T "$dest" "http://192.168.1.168:3031/upload/$(basename "$dest")" \
+           | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("https://atc.sack.io/f/%s/%s" % (d["id"], d["name"]))' 2>/dev/null || true)
+    post "$(python3 -I -c 'import json,sys;print(json.dumps({"sid":sys.argv[1],"path":sys.argv[2],"rows":int(sys.argv[3]),"file":sys.argv[4]}))' "$sid" "$dest" "$rows" "$file")"
     echo "$at $dest ($rows rows)"
   else
     msg=$(tail -1 "${c%.csv}.log" | sed "s#^/out/[0-9]*\.csv: ##" | cut -c1-200)
