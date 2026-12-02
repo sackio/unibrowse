@@ -290,7 +290,7 @@
   "site": "Persona maps and towns: Proton Mail + Reddit (business.seo)",
   "url": "https://old.reddit.com/",
   "egress": "pinned",
-  "vpn_host": "auto",
+  "vpn_host": "us5844",
   "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
  },
  "persona-flashfiction": {
@@ -298,7 +298,7 @@
   "site": "Persona flash fiction: Proton Mail + Reddit (business.seo)",
   "url": "https://old.reddit.com/",
   "egress": "pinned",
-  "vpn_host": "auto",
+  "vpn_host": "us8360",
   "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
  }
 }
