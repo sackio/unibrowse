@@ -29,7 +29,7 @@ trap unclaim EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\tnote\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
-python3 - "$O/drover-signups.tsv" "$L" "$O/drover-signups-retry.keys" > "$W/queue.tsv" <<'EOF'
+python3 - "$O/drover-signups.tsv" "$L" "$O/drover-signups-retry.keys" "$W/skipnf" > "$W/queue.tsv" <<'EOF'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # Round-robin across brands so no brand starves. The old jf-first-then-file-order
@@ -68,6 +68,16 @@ done = {l.split("\t", 1)[0] for l in open(sys.argv[2])}
 # keys were filtered out here, so pick --keys found 0 rows and the loop exited "queue empty").
 try: done -= set(open(sys.argv[3]).read().split())
 except OSError: pass
+SUBD = {k.split("|")[1] for k, _, st in (l.split("\t")[:3] for l in open(sys.argv[2]) if l.count("\t") >= 2) if st == "submitted" and k.count("|") == 2}
+OTSD = {r["domain"] for r in rows if r["brand"] == "ots"}
+FC = {}
+try:
+    for f in csv.DictReader(open(f"{O}/data/drover-formcheck.tsv"), delimiter="\t"):
+        if f["domain"] in OTSD: FC[f["domain"]] = "1" if f.get("has_form") == "1" else (f.get("evidence") or "")
+except OSError: OTSD = set(); SUBD = {r["domain"] for r in rows}  # no formcheck file: gate off rather than skip every ots row
+SKIPNF = []
+import re as _re
+NLW = _re.compile(r"newsletter|subscri|e-?news|sign-?up|mailing|email-?list|notify", _re.I)
 out = []
 for r in rows:
     if W.get(r["brand"], 0) <= 0: continue
@@ -85,7 +95,15 @@ for r in rows:
     u6 = r.get("url") or (r.get(None) or [""])[0]
     if u6.startswith("http"): url = u6
     key = f"{brand}|{r['domain']}|{r['address']}"
-    if key not in done: out.append((r["brand"], [url, r["address"], first, last, key, ""]))
+    if key in done: continue
+    # OTS FORM GATE (thread-business-2 12-02 09:01: ots noform 31% vs 20% cap). An ots row runs only when the crawl or an
+    # earlier visit found a signup form: a crawler newsletter_url, a crawl-signup row, a 6th-column url that names a newsletter,
+    # formcheck has_form=1 / email-form, or a submitted signup on that domain. Measured 12-01..02: crawl-contact-civic rows (a
+    # contact/join page in col 6) went 518 noform / 11 submitted, ssl rows 95 / 0; crawl-signup-civic 8 / 17. The rest: skip-noform.
+    if r["brand"] == "ots" and not (r["domain"] in NL or r["domain"] in SUBD or FC.get(r["domain"]) in ("1", "email-form") or NLW.search(u6)
+                                    or r["last_status"].startswith(("crawl-signup", "captcha"))):  # captcha rows: solver-cap question, not noform (capskip.py)
+        SKIPNF.append(f"{key}\t{r['address']}\tskip-noform\tots form gate: no signup form on record\n"); continue
+    out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
 for b, _ in out: n[b] = n.get(b, 0) + 1
 # WEIGHTED MIX (business-2 11-21 18:01, replaces the strict order: 11-21 signups were all toy, 6,490, because
@@ -131,7 +149,9 @@ while cur:
 out = head + mixed + [x for b, l in by.items() if b not in MIX for x in l[0] + l[1]]
 print("url\taddress\tfirst\tlast\tkey\ttown")
 for _, f in out: print("\t".join(f))
+open(sys.argv[4], "w").writelines(SKIPNF)
 EOF
+[ -s "$W/skipnf" ] && [ -z "${DRY:-}" ] && ( flock 9; cat "$W/skipnf" >> "$L" ) 9>"$LK"  # skip-noform keys join the results so no run re-picks them
 python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
