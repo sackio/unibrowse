@@ -7,7 +7,17 @@ post() { python3 -c 'import json,sys;print(json.dumps({"from":"thread-unibrowse-
   curl -sS -m 20 -X POST http://192.168.1.168:3030/messages -H 'Content-Type: application/json' -d @- >/dev/null; }
 mkdir -p $S/rv-cron
 # unibrowse 11-21: run.sh is read whole into memory (bash -c, $0 = its real path) so an edit during a run cannot corrupt it (11-20 09:19 ots: "unexpected EOF").
+# BARN HOLD (thread-business-2 12-01 20:13 ET; Ben #quantum-navigator 21:59Z "P20 5-day run only"): while $S/BARN-HOLD holds a
+# future epoch, no lane dispatches to barn. Lanes listed in $S/BARN-HOLD.office run on office docker instead; all others skip silently.
+HOLD_UNTIL=$(head -1 $S/BARN-HOLD 2>/dev/null | tr -dc 0-9)
 for l in "$@"; do
+  if [ -n "$HOLD_UNTIL" ] && [ "$(date +%s)" -lt "$HOLD_UNTIL" ]; then
+    grep -qx "$l" $S/BARN-HOLD.office 2>/dev/null || { echo "$(date '+%m-%d %H:%M') $l skipped: BARN-HOLD" >> $S/rv-cron/barn-hold.log; continue; }
+    o=$S/rv-cron/$l-$(date +%m%d-%H%M).out
+    ( cd $S && flock -n 9 || { echo "lane busy"; exit 0; }; LANE_K=office KL_MAX_SHARDS=${HOLD_SHARDS:-2} bash -c "$(cat $S/$l/run.sh)" $S/$l/run.sh ) 9>$S/rv-cron/$l.lock > $o 2>&1; rc=$?
+    [ $rc -ne 0 ] && post unibrowse.v2 "lanecron $l (office, BARN-HOLD) FAILED rc=$rc, see $o: $(tail -2 $o | tr '\n' ' ' | cut -c1-300)"
+    continue
+  fi
   o=$S/rv-cron/$l-$(date +%m%d-%H%M).out
   ( cd $S && flock -n 9 || { echo "lane busy"; exit 0; }; LANE_K=barn bash -c "$(cat $S/$l/run.sh)" $S/$l/run.sh ) 9>$S/rv-cron/$l.lock > $o 2>&1; rc=$?
   # unibrowse 11-20: barn unschedulable -> rerun the same lane on office docker (1 shard, 3g) rather than lose the day (r82f too: business-2 11-22 13:44)

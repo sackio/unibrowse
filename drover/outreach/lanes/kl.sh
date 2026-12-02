@@ -40,6 +40,9 @@ case "$1 $2" in
   # giving a URL with a space (every office-fallback solve "unreachable"). Rewrite only for a RUNNING local broker.
   bip=$(docker inspect drover-solve-broker -f '{{if .State.Running}}{{.NetworkSettings.Networks.bridge.IPAddress}}{{end}}' 2>/dev/null)
   [[ "$bip" =~ ^[0-9]+(\.[0-9]+){3}$ ]] && sed -i "s#^DROVER_SOLVER_URL=.*#DROVER_SOLVER_URL=http://$bip:18791/solve#" "$j/env"
+  # unibrowse 12-01: the job yaml's env is not carried here, so a lane's SOLVE_LANE (e.g. lcf's $0.50/day reserve, /solve/lcf) was lost on office
+  sl=$(grep -m1 -oE 'SOLVE_LANE, value: [a-z0-9]+' <<<"$y" | awk '{print $NF}')
+  [ -n "$sl" ] && { echo "SOLVE_LANE=$sl" >> "$j/env"; sed -i "s#^\(DROVER_SOLVER_URL=.*/solve\)/*\$#\1/$sl#" "$j/env"; }
   for i in $(seq 0 $((n-1))); do
     docker run -d --init --name "$name-l$i" --memory=3g --cpus=2 --shm-size=512m --security-opt seccomp=unconfined \
       -v "$ST/cm-$cm:/lane:ro" --env-file "$j/env" -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$n \
