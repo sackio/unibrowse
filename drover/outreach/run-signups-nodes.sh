@@ -9,6 +9,9 @@ for p in any::0 any::1 any::2 any::3 any::4 any::5 any::6 w16:worker16:7 w16:wor
   t=${p%%:*}; r=${p#*:}; n=${r%%:*}; s=${r#*:}
   # hold-<node> holds an epoch: no NEW pods on that node until then (running pods finish). quantum-library 11-25 14:01.
   h=/tmp/drover-signups-hold-${n:-any}; [ -s "$h" ] && [ "$(date +%s)" -lt "$(cat "$h")" ] && continue
+  # business-2 12-02: skip a pinned node that is cordoned or carries a taint we don't tolerate (worker16 p20-leg 12-01: w16-s8 sat Pending 34m)
+  if [ -n "$n" ]; then tt=$(kubectl get node "$n" -o jsonpath='{.spec.unschedulable}{range .spec.taints[*]} {.key}{end}' 2>/dev/null) || continue
+    case " $tt " in *true*) continue;; esac; for k in $tt; do [ "$k" = qlib-build ] || continue 2; done; fi
   mem=2Gi  # request 2Gi / limit 3Gi all shards 12-01 (unibrowse: heavy pages spike past 2Gi; s2 + w16-s8 OOM 11-30 22:20)
   NODE=$n SLOT=$s POD_MEM=$mem POD_MEM_LIMIT=3Gi flock -n /tmp/drover-signups-$t-$s.lock timeout 3h ./run-signups.sh 40 1 >> /tmp/drover-signups-cron.log 2>&1 &
   sleep 5
