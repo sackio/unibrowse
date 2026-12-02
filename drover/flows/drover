@@ -182,9 +182,11 @@ def pinned_exit_up(name, host, seat, country="us"):
         except Exception:
             time.sleep(5)
     if not ip:
-        tail = subprocess.run(["docker", "logs", "--tail", "15", "vpn-" + exit_name],
+        tail = subprocess.run(["docker", "logs", "--tail", "400", "vpn-" + exit_name],
                               capture_output=True, text=True)
-        print("gluetun tail:\n" + (tail.stdout + tail.stderr)[-1500:], flush=True)
+        keep = [l for l in (tail.stdout + tail.stderr).splitlines()
+                if re.search(r"ERROR|WARN|AUTH|openvpn|wireguard|healthcheck", l)]
+        print("gluetun log (errors/vpn lines):\n" + "\n".join(keep[-25:]), flush=True)
         _vpn("stop", exit_name, timeout=60)
         raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 360s -- not running on "
                          "the house IP instead." % (exit_name, host))
