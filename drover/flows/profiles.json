@@ -276,5 +276,29 @@
   "egress": "pinned",
   "vpn_host": "us11695.nordvpn.com",
   "_why": "own exit, used by no other account; created on us11695 (83.229.26.13) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+ },
+ "persona-drones": {
+  "kind": "service",
+  "site": "Persona drones: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "us8358",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
+ },
+ "persona-mapstowns": {
+  "kind": "service",
+  "site": "Persona maps and towns: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
+ },
+ "persona-flashfiction": {
+  "kind": "service",
+  "site": "Persona flash fiction: Proton Mail + Reddit (business.seo)",
+  "url": "https://old.reddit.com/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
  }
 }

@@ -808,6 +808,19 @@ class Browser:
             raise RuntimeError("eval: " + r["exceptionDetails"].get("text", "exception"))
         return r["result"].get("value")
 
+    def child_frame(self, url_part):
+        """Frame id of the first descendant frame whose URL contains url_part, from
+        the page's own frame tree (in-process frames only; OOPIFs are targets)."""
+        def walk(node):
+            for ch in node.get("childFrames") or []:
+                if url_part in ch["frame"].get("url", ""):
+                    return ch["frame"]["id"]
+                hit = walk(ch)
+                if hit:
+                    return hit
+            return None
+        return walk(self.send("Page.getFrameTree")["frameTree"])
+
     def eval_main(self, expr, timeout=30):
         """Evaluate in the PAGE's own world. Only for what must touch the
         page's globals (a captcha widget's registered callback); everything
@@ -952,7 +965,10 @@ FIND_JS = """(spec=>{
   // lives in a shadow root, 2026-11-18).
   const deep=(r,q,o)=>{for(const e of r.querySelectorAll('*'))if(e.shadowRoot){o.push(...e.shadowRoot.querySelectorAll(q));deep(e.shadowRoot,q,o);}return o;};
   // `FRAME >>> INNER` resolves INNER inside a SAME-ORIGIN iframe (Apple's
-  // idmsa sign-in widget, 2026-12-01). Cross-origin frames stay clickxy-only.
+  // idmsa sign-in widget, 2026-12-01) -- and inside a cross-origin frame that
+  // shares the page's process (same SITE: account.apple.com hosting
+  // appleid.apple.com, 2026-12-02) contentDocument is refused all the same, even
+  // to a universal-access world (measured): use frame_eval + click_at there.
   let D=document, q=spec.sel;
   if(q&&q.includes(' >>> ')){const [fs,is]=q.split(' >>> ');const f=document.querySelector(fs);
     try{D=f&&f.contentDocument}catch(_){D=null} if(!D)return null; q=is;}
@@ -1171,9 +1187,14 @@ class Hands:
         # hydration (ups.com, 2026-12-01) drops the node `waitfor` just saw,
         # and one miss read as "no element" right after waitfor said ok.
         for _ in range(10):
+            # An element inside an iframe (`FRAME >>> sel`) measures against the
+            # frame's viewport; add the frame's own box so the hand aims in the
+            # top window's coordinates (Apple's account widget, 2026-12-02).
             r = self.b.eval(f"(() => {{ const e = {el(selector)}; if (!e) return null;"
-                            f" const r = e.getBoundingClientRect();"
-                            f" return [r.left, r.top, r.width, r.height, devicePixelRatio, innerHeight]; }})()")
+                            f" const r = e.getBoundingClientRect(); let ox = 0, oy = 0;"
+                            f" if (e.ownerDocument !== document) {{ const f = [...document.querySelectorAll('iframe')].find(f => {{ try {{ return f.contentDocument === e.ownerDocument; }} catch (_) {{ return false; }} }});"
+                            f" if (f) {{ const q = f.getBoundingClientRect(); ox = q.left + f.clientLeft; oy = q.top + f.clientTop; }} }}"
+                            f" return [r.left + ox, r.top + oy, r.width, r.height, devicePixelRatio, innerHeight]; }})()")
             if r:
                 break
             time.sleep(0.5)
@@ -1203,8 +1224,8 @@ class Hands:
                 # (live chunk 2026-10-24: "pointer would not land", page saw
                 # the pointer exactly on target). Ask what is on top first.
                 if self.b.eval(f"(() => {{ const t = {el(selector)}; if (!t) return false; const r = t.getBoundingClientRect(),"
-                               f" e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2);"
-                               f" return !!(e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
+                               f" e = ((x, y) => {{ let d = document.elementFromPoint(x, y); for (let k = 0; d && k < 8; k++) {{ if (d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; continue; }} let cd = null; if (d.tagName === 'IFRAME') {{ try {{ cd = d.contentDocument; }} catch (_) {{}} }} if (!cd) break; const q = d.getBoundingClientRect(); x -= q.left + d.clientLeft; y -= q.top + d.clientTop; const i = cd.elementFromPoint(x, y); if (!i) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2);"
+                               f" return !!(e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host || (n.nodeType === 9 && n.defaultView ? n.defaultView.frameElement : null)) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
                     return left, top, w, h, dpr
                 # Covered: bring it to the upper middle, clear of bottom bars.
                 want = (top + h / 2 - vh * 0.4) / 100.0
@@ -1213,7 +1234,7 @@ class Hands:
                     # chat widget, sticky header): the data a dismissal rule needs.
                     who = self.b.eval(
                         f"(() => {{ const t = {el(selector)}; if (!t) return '?'; const r = t.getBoundingClientRect();"
-                        f" const e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2); if (!e) return 'nothing';"
+                        f" const e = ((x, y) => {{ let d = document.elementFromPoint(x, y); for (let k = 0; d && k < 8; k++) {{ if (d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; continue; }} let cd = null; if (d.tagName === 'IFRAME') {{ try {{ cd = d.contentDocument; }} catch (_) {{}} }} if (!cd) break; const q = d.getBoundingClientRect(); x -= q.left + d.clientLeft; y -= q.top + d.clientTop; const i = cd.elementFromPoint(x, y); if (!i) break; d = i; }} return d; }})(r.left + r.width / 2, r.top + r.height / 2); if (!e) return 'nothing';"
                         f" const c = (typeof e.className === 'string' && e.className.trim()) ? '.' + e.className.trim().split(/\\s+/).join('.') : '';"
                         f" return (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + c).slice(0, 80) + ' pos=' + getComputedStyle(e).position; }})()") or '?'
                     raise RuntimeError(f"{locname(selector)} is covered by {who}")
@@ -1416,8 +1437,8 @@ class Hands:
             # Continue was refused. So the hit also counts when the target's
             # nearest clickable ancestor contains what the pointer is over.
             hit = got and self.b.eval(
-                f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({got[0]}, {got[1]});"
-                f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()")
+                f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); for (let k = 0; d && k < 8; k++) {{ if (d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; continue; }} let cd = null; if (d.tagName === 'IFRAME') {{ try {{ cd = d.contentDocument; }} catch (_) {{}} }} if (!cd) break; const q = d.getBoundingClientRect(); x -= q.left + d.clientLeft; y -= q.top + d.clientTop; const i = cd.elementFromPoint(x, y); if (!i) break; d = i; }} return d; }})({got[0]}, {got[1]});"
+                f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host || (n.nodeType === 9 && n.defaultView ? n.defaultView.frameElement : null)) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()")
             if hit:
                 break
             if not got:
@@ -1427,8 +1448,8 @@ class Hands:
                 # page, so ask what is there instead of refusing the click.
                 g = self.geometry()
                 if g and abs(g[0] - self.dx) < 4 and abs(g[1] - self.dy) < 4 and self.b.eval(
-                        f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({tx}, {ty});"
-                        f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
+                        f"(() => {{ const t = {el(selector)}, e = ((x, y) => {{ let d = document.elementFromPoint(x, y); for (let k = 0; d && k < 8; k++) {{ if (d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; continue; }} let cd = null; if (d.tagName === 'IFRAME') {{ try {{ cd = d.contentDocument; }} catch (_) {{}} }} if (!cd) break; const q = d.getBoundingClientRect(); x -= q.left + d.clientLeft; y -= q.top + d.clientTop; const i = cd.elementFromPoint(x, y); if (!i) break; d = i; }} return d; }})({tx}, {ty});"
+                        f" return !!(t && e && (t === e || ((n) => {{ for (; n; n = n.parentNode || n.host || (n.nodeType === 9 && n.defaultView ? n.defaultView.frameElement : null)) if (n === t) return true; return false; }})(e) || e.control === t || ((c => !!c && c.contains(e))(t.closest('a,button,label,summary,[role=button],[role=link],[role=checkbox],[role=option],.a-button,.a-declarative'))))); }})()"):
                     break
                 if g:
                     self.dx, self.dy = g
@@ -1442,7 +1463,7 @@ class Hands:
             # WHY (p92: aim == sighting, hit-test false -> something covers it).
             try:
                 under = got and self.b.eval(
-                    f"(e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 3).join('.') : '') + (getComputedStyle(e).pointerEvents === 'none' ? '[pe:none]' : '') : null)(((x, y) => {{ let d = document.elementFromPoint(x, y); while (d && d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; }} return d; }})({got[0]}, {got[1]}))")
+                    f"(e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).slice(0, 3).join('.') : '') + (getComputedStyle(e).pointerEvents === 'none' ? '[pe:none]' : '') : null)(((x, y) => {{ let d = document.elementFromPoint(x, y); for (let k = 0; d && k < 8; k++) {{ if (d.shadowRoot) {{ const i = d.shadowRoot.elementFromPoint(x, y); if (!i || i === d) break; d = i; continue; }} let cd = null; if (d.tagName === 'IFRAME') {{ try {{ cd = d.contentDocument; }} catch (_) {{}} }} if (!cd) break; const q = d.getBoundingClientRect(); x -= q.left + d.clientLeft; y -= q.top + d.clientTop; const i = cd.elementFromPoint(x, y); if (!i) break; d = i; }} return d; }})({got[0]}, {got[1]}))")
             except RuntimeError:
                 under = None
             raise RuntimeError(f"pointer would not land (pointer {self.where()}, page saw {got}, under it: {under}) on {locname(selector)} (aim {tx:.0f},{ty:.0f} offset {self.dx:.0f},{self.dy:.0f}"
@@ -3159,7 +3180,20 @@ def job_serve(b, port, outdir):
             ts = [t for t in b.cdp.call("Target.getTargets")["targetInfos"]
                   if t["type"] == "iframe" and c["url"] in t.get("url", "")]
             if not ts:
-                return {"error": "no such frame"}
+                # A cross-ORIGIN but same-SITE frame (account.apple.com hosting
+                # appleid.apple.com, 2026-12-02) stays in the page's process: no
+                # iframe target exists, yet contentDocument is still refused. Its
+                # frame id is in the page's own frame tree; an isolated world made
+                # there reads it directly.
+                fid = b.child_frame(c["url"])
+                if not fid:
+                    return {"error": "no such frame"}
+                ctx = b.send("Page.createIsolatedWorld", {"frameId": fid, "worldName": "d"})["executionContextId"]
+                r = b.send("Runtime.evaluate", {"expression": c["expr"], "contextId": ctx,
+                                                "returnByValue": True, "awaitPromise": True})
+                if "exceptionDetails" in r:
+                    return {"error": str(r["exceptionDetails"].get("exception", {}).get("description", r["exceptionDetails"]))[:300]}
+                return {"value": r.get("result", {}).get("value")}
             sid = b.cdp.call("Target.attachToTarget", {"targetId": ts[-1]["targetId"], "flatten": True})["sessionId"]
             try:
                 fid = b.cdp.call("Page.getFrameTree", session=sid)["frameTree"]["frame"]["id"]
