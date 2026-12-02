@@ -5,6 +5,9 @@ Slots come from the `## <date> batch` section of warmup-drafts.md. Each slot hea
     ### <user> → r/<sub>/<id> at HH:MM              (top-level comment on a thread)
     ### <user> → r/<sub>/comments/<id> at HH:MM     (same)
     ### <user> → NEW POST in r/<sub> at HH:MM       (text post: first line title, rest body)
+    ### <user> → reply to t1_<c> (r/<sub>, on our t1_<ours>) on <date> at HH:MM
+                                                     (reply to comment c; its thread is the one our
+                                                      t1_<ours> was POSTED in, found from this file)
 and its text is the lines under it, up to the first `- ` log line or next heading.
 The text is taken verbatim from the file, never retyped.
 
@@ -41,7 +44,21 @@ PROFILES = {  # reddit username -> drover profile
 }
 TZ = ZoneInfo('America/New_York')
 HEAD = re.compile(r'^### (\S+) → (?:NEW POST in )?r/(\w+)(?:/(?:comments/)?(\w+))? at (\d{1,2}):(\d{2})\b')
+REPLY = re.compile(r'^### (\S+) → reply to t1_(\w+) \(r/(\w+), on our (t1_\w+)\)(?: on (\d{4}-\d{2}-\d{2}))? at (\d{1,2}):(\d{2})\b')
 ME = "(document.querySelector('span.user > a')||{}).innerText"
+
+
+def thread_of(ours, lines):
+    """The thread id our comment `ours` was POSTED in: the slot heading above its log line."""
+    for i, l in enumerate(lines):
+        if 'POSTED' in l and ours in l:
+            for h in reversed(lines[:i]):
+                m = HEAD.match(h)
+                if m:
+                    return m.group(3)
+                if h.startswith('### '):
+                    break
+    sys.exit(f'cannot find the thread our {ours} was posted in')
 
 
 def slots(date):
@@ -54,17 +71,23 @@ def slots(date):
     for i in range(start + 1, len(lines)):
         if lines[i].startswith('## '):
             break
-        m = HEAD.match(lines[i])
-        if not m:
+        m, r = HEAD.match(lines[i]), REPLY.match(lines[i])
+        if not (m or r):
             continue
         body, logs = [], []
         for l in lines[i + 1:]:
             if l.startswith(('### ', '## ')):
                 break
             (logs if l.startswith('- ') else body).append(l)
-        user, sub, tid, hh, mm = m.groups()
-        out.append(dict(n=len(out) + 1, head=lines[i], user=user, prof=PROFILES.get(user), sub=sub, tid=tid,
-                        at=datetime.datetime.combine(datetime.date.fromisoformat(date),
+        parent = None
+        if r:
+            user, parent, sub, ours, day, hh, mm = r.groups()
+            tid = thread_of(ours, lines)
+        else:
+            user, sub, tid, hh, mm = m.groups()
+            day = None
+        out.append(dict(n=len(out) + 1, head=lines[i], user=user, prof=PROFILES.get(user), sub=sub, tid=tid, parent=parent,
+                        at=datetime.datetime.combine(datetime.date.fromisoformat(day or date),
                                                      datetime.time(int(hh), int(mm)), TZ),
                         text='\n'.join(body).strip(), done=any(re.search(r'POSTED|SKIPPED', l) for l in logs)))
     return out
@@ -72,6 +95,24 @@ def slots(date):
 
 def steps_for(s, mode):
     user, text = s['user'], s['text']
+    if s.get('parent'):
+        c = s['parent']
+        url = f"https://old.reddit.com/r/{s['sub']}/comments/{s['tid']}/_/{c}/"
+        if mode == 'read':
+            js = ("(()=>{const p=document.querySelector('#thing_t1_%s');"
+                  "const r=p?[...p.querySelectorAll(':scope > .child div.comment')].map(c=>c.dataset.author+': '+(c.querySelector('.md')||{}).innerText):[];"
+                  "return JSON.stringify({parent:p?p.dataset.author+': '+(p.querySelector('.md')||{}).innerText.slice(0,600):null,me:%s,replies:r})})()" % (c, ME))
+            return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3}, {"do": "eval", "js": js, "as": "t", "write": "/out/read.txt"}]
+        ta = "#thing_t1_%s > .child form.usertext textarea[name=text]" % c
+        return [{"do": "nav", "url": url}, {"do": "wait", "seconds": 3},
+                {"do": "expect", "sel": "span.user > a", "value": user},
+                {"do": "click", "sel": "#thing_t1_%s > .entry ul.flat-list a[onclick*=reply]" % c}, {"do": "wait", "seconds": 1},
+                {"do": "click", "sel": ta},
+                {"do": "type", "text": text, "sel": ta}, {"do": "expect", "sel": ta, "value": text},
+                {"do": "click", "sel": "#thing_t1_%s > .child form.usertext button[type=submit]" % c}, {"do": "wait", "seconds": 6},
+                {"do": "eval", "js": "(()=>{const c=[...document.querySelectorAll('#thing_t1_%s > .child div.comment')].filter(d=>d.dataset.author==='%s');return c.length?c[c.length-1].dataset.fullname:null})()" % (c, user),
+                 "as": "id", "write": "/out/id.txt"},
+                {"do": "shot", "path": "/out/post.png"}]
     if s['tid']:
         url = f"https://old.reddit.com/r/{s['sub']}/comments/{s['tid']}/"
         if mode == 'read':
