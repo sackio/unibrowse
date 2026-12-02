@@ -121,7 +121,23 @@ def pinned_exit_up(name, host, seat, country="us"):
     not come up, the run does not start.
     """
     exit_name = "drv-" + _lock.profile_name(name)
-    _vpn("stop", exit_name, timeout=60)        # a leftover from a crashed run
+    import urllib.request
+    # Reuse this profile's own exit if it is already up and carrying traffic. A
+    # stop+relaunch is a Nord login, and logins are what draw AUTH_FAILED storms
+    # (network/p21, 2026-12-02: the guard had recovered this exit and the run
+    # tore it down and relaunched it into a dead tunnel).
+    g = _vpn("get", exit_name, timeout=30)
+    url = next((w.split("=", 1)[1].strip("'\"") for w in g.stdout.split()
+                if "://" in w and "=" in w), None) if g.returncode == 0 else None
+    if url:
+        try:
+            op = urllib.request.build_opener(urllib.request.ProxyHandler({"http": url, "https": url}))
+            ip = op.open("https://api.ipify.org", timeout=15).read().decode().strip()
+            print("pinned exit IP:", ip, "(reused live exit %s)" % exit_name, flush=True)
+            return exit_name, _container_url(url)
+        except Exception:
+            pass
+    _vpn("stop", exit_name, timeout=60)        # a leftover from a crashed run, or a dead one
     # vpn-proxy throttles Nord launches fleet-wide (3 per 600s; a burst draws
     # AUTH_FAILED for everyone) and says "retry in Ns". Wait it out, bounded.
     import re
@@ -166,17 +182,25 @@ def pinned_exit_up(name, host, seat, country="us"):
         except Exception:
             time.sleep(5)
     if not ip:
+        tail = subprocess.run(["docker", "logs", "--tail", "15", "vpn-" + exit_name],
+                              capture_output=True, text=True)
+        print("gluetun tail:\n" + (tail.stdout + tail.stderr)[-1500:], flush=True)
         _vpn("stop", exit_name, timeout=60)
         raise SystemExit("⛔ pinned exit %s (%s) carried no traffic in 360s -- not running on "
                          "the house IP instead." % (exit_name, host))
     landed = subprocess.run(["docker", "logs", "vpn-" + exit_name], capture_output=True, text=True)
     hosts = re.findall(r"\[(\w+\.nordvpn\.com)\] Peer Connection Initiated", landed.stdout + landed.stderr)
     print("pinned exit IP:", ip, "server:", hosts[-1] if hosts else "?")
+    return exit_name, _container_url(url)
+
+
+def _container_url(url):
+    """127.0.0.1 is unreachable from a container; publish via the docker0 gateway."""
     u = urlsplit(url)
     if (u.hostname or "") in ("127.0.0.1", "localhost", "::1"):
         creds = (("%s:%s@" % (u.username, u.password)) if u.username else "")
         url = urlunsplit((u.scheme, "%s%s:%s" % (creds, DOCKER_GW, u.port), u.path, u.query, u.fragment))
-    return exit_name, url
+    return url
 
 
 # ---- commands -----------------------------------------------------------
