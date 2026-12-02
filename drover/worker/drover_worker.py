@@ -1313,6 +1313,21 @@ class Hands:
         chain += ["sleep", f"{plan['hold']:.3f}", "mouseup", "1"]
         xdo(*chain)
 
+    def drag_xy(self, cx0, cy0, cx1, cy1):
+        """drag() between two CLIENT points (CSS px) instead of two elements:
+        for a target inside a cross-origin iframe (an hCaptcha drag puzzle)
+        that no selector can name. Same XTEST drag model as drag()."""
+        dpr = float(self.b.eval("devicePixelRatio") or 1)
+        x0, y0 = round(self.dx + cx0 * dpr), round(self.dy + cy0 * dpr)
+        x1, y1 = round(self.dx + cx1 * dpr), round(self.dy + cy1 * dpr)
+        self.move_screen(x0, y0, width=30 * dpr)
+        plan = hm.drag_steps(x0, y0, x1, y1, CFG, target_width=30 * dpr)
+        chain = ["mousedown", "1", "sleep", f"{plan['grab']:.3f}"]
+        for px, py, dt in plan["steps"]:
+            chain += ["mousemove", *on_screen(px, py), "sleep", f"{dt:.3f}"]
+        chain += ["sleep", f"{plan['hold']:.3f}", "mouseup", "1"]
+        xdo(*chain)
+
     def click(self, selector):
         """Aim, look, correct, press. ⛔ The page-to-screen offset can go stale
         after calibration (measured 2026-10-24: dx came out -236 on one run in
@@ -1995,6 +2010,19 @@ def job_session(b, url, steps, out, shot):
                         calibrated[0] = True
                     h.drag(st["from"], st["to"])
                     note(i, st, "ok", {"from": st["from"], "to": st["to"]})
+                elif do == "dragxy":
+                    # XTEST drag between two client points (CSS px). `xyjs` is an
+                    # expression returning [x0,y0,x1,y1]; or give x0,y0,x1,y1 literally.
+                    if not calibrated[0]:
+                        h.ensure_focus()
+                        h.calibrate()
+                        calibrated[0] = True
+                    pts = h.b.eval(st["xyjs"]) if st.get("xyjs") else [st["x0"], st["y0"], st["x1"], st["y1"]]
+                    if not pts or len(pts) < 4:
+                        note(i, st, "no-element", {"xyjs": True})
+                        break
+                    h.drag_xy(*[float(v) for v in pts[:4]])
+                    note(i, st, "ok", {"xy": [round(float(v)) for v in pts[:4]]})
                 elif do == "type":
                     # ⛔ A credential passed on the command line is world-readable
                     # through `ps` for every user on the box, which is why
@@ -3233,6 +3261,10 @@ def job_serve(b, port, outdir):
             # cross-origin iframe (an identity/captcha frame). Real XTEST click.
             ready(); hands.click_point(float(c["x"]), float(c["y"])); time.sleep(c.get("after", 0.8))
             return {"ok": True, "url": b.eval("location.href")}
+        if op == "drag_at":
+            # XTEST drag between two CLIENT points: a drag puzzle in a cross-origin frame.
+            ready(); hands.drag_xy(float(c["x0"]), float(c["y0"]), float(c["x1"]), float(c["y1"])); time.sleep(c.get("after", 0.8))
+            return {"ok": True}
         if op == "scroll":
             ready()
             if c.get("over"):                         # an inner scroller: the wheel scrolls what is under the pointer
