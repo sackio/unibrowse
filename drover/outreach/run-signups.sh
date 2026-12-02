@@ -100,8 +100,9 @@ for r in rows:
     # earlier visit found a signup form: a crawler newsletter_url, a crawl-signup row, a 6th-column url that names a newsletter,
     # formcheck has_form=1 / email-form, or a submitted signup on that domain. Measured 12-01..02: crawl-contact-civic rows (a
     # contact/join page in col 6) went 518 noform / 11 submitted, ssl rows 95 / 0; crawl-signup-civic 8 / 17. The rest: skip-noform.
-    if r["brand"] == "ots" and not (r["domain"] in NL or r["domain"] in SUBD or FC.get(r["domain"]) in ("1", "email-form") or NLW.search(u6)
-                                    or r["last_status"].startswith(("crawl-signup", "captcha"))):  # captcha rows: solver-cap question, not noform (capskip.py)
+    fcv = FC.get(r["domain"])
+    if r["brand"] == "ots" and not (r["last_status"].startswith(("crawl-signup", "captcha")) or r["domain"] in SUBD or fcv in ("1", "email-form")
+                                    or (fcv != "no-email-form" and (r["domain"] in NL or NLW.search(u6)))):  # no-email-form overrides url/NL hints: 14 noform vs 1 submitted 12-02 09:40-10:00  # captcha rows: solver-cap question, not noform (capskip.py)
         SKIPNF.append(f"{key}\t{r['address']}\tskip-noform\tots form gate: no signup form on record\n"); continue
     out.append((r["brand"], [url, r["address"], first, last, key, ""]))
 n = {}
