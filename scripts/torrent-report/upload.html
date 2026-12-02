@@ -20,6 +20,9 @@ input[type=file]{margin:6px 0 10px;max-width:100%}
 <h1>Takedown list submission</h1>
 <p class=m>Submit a list of titles to be checked for unauthorized copies, for copyright takedown reports. One title per row. When the check finishes, this page shows where the results file was saved; nothing else is sent anywhere.</p>
 
+<h2>Search one title</h2>
+<p><input id=q placeholder="Title (required)" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:6px;background:transparent;color:var(--fg);font:14px system-ui"></p>
+<p><input id=qy inputmode=numeric placeholder="Year" size=6> <input id=qs inputmode=numeric placeholder="Season" size=6> <input id=qe inputmode=numeric placeholder="Episode" size=6> <button id=qgo>Search</button></p>
 <h2>1 · Upload, paste, or link a CSV</h2>
 <input type=file id=file accept=".csv,text/csv,text/plain">
 <textarea id=text placeholder="…or paste CSV here"></textarea>
@@ -120,6 +123,14 @@ $("send").addEventListener("click",()=>{if(!ready)return;
   const f=$("file").files[0];ready.filename=f?f.name:"pasted.csv";
   $("send").disabled=true;$("status").textContent="Sending…";
   window.atc.record("csv_batch",Object.assign({sid:newSid()},ready))});
+$("qgo").addEventListener("click",()=>{const q=$("q").value.trim(),y=$("qy").value.trim(),se=$("qs").value.trim(),ep=$("qe").value.trim();
+  const bad=[["Year",y],["Season",se],["Episode",ep]].filter(([,v])=>v&&!/^\d+$/.test(v)).map(([k])=>k);
+  if(!q){$("status").innerHTML='<span class=err>Enter a title to search.</span>';return}
+  if(bad.length){$("status").innerHTML='<span class=err>'+bad.join(", ")+' must be a whole number.</span>';return}
+  if(ep&&!se){$("status").innerHTML='<span class=err>An episode needs a season.</span>';return}
+  const c=v=>/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+  $("qgo").disabled=true;$("status").textContent="Sending…";
+  window.atc.record("csv_batch",{sid:newSid(),csv:"query,year,season,episode\r\n"+[q,y,se,ep].map(c).join(",")+"\r\n",rows:1,filename:"search-"+q.replace(/[^\w-]+/g,"-").slice(0,40)+".csv"})});
 const DATA=location.pathname.replace(/^\/f\/([^/]+)\/.*$/,"/artifact/$1/data");
 let pending=null,timer=null;
 function newSid(){const a=new Uint8Array(8);crypto.getRandomValues(a);return pending=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("")}
