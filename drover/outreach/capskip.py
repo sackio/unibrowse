@@ -17,7 +17,8 @@ CAP = "spend cap reached"
 # Ben #business-outreach 2026-11-20 10:14 (via business-2): no more paid solving; the human-mode checkbox
 # press stays, and a captcha it could not clear is SKIPPED for a later retry, not counted blocked.
 # 12-01: the broker now says "daily cap reached" ($3/day); 459 signup rows logged blocked instead of skipped 10:00-12:00.
-CAP_RE = re.compile(r"spend cap reached|daily cap reached|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,40}: (?:no token and nothing solved|challenge served)")
+CAP_RE = re.compile(r"spend cap reached|daily cap reached|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,40}: (?:no token and nothing solved|challenge served)|(?:recaptcha|hcaptcha|turnstile|captcha)[^\"]{0,60}solve not bought")
+# 12-03: "hcaptcha: shopify contact form, solve not bought" fell through as blocked -- 198 re rows 06-08, re-picked daily (4,348 repeat domains).
 
 
 def keys():
