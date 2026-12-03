@@ -45,10 +45,11 @@ $K delete job drover-r75 --ignore-not-found --wait=true >/dev/null; $K delete co
 $K create configmap drover-r75 --from-file=rows.tsv="$D/rows.tsv" --from-file=contact-config.json="$D/config.json" >/dev/null
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)  # per-exit block-rate ledger (business 11-08 10:32)
 $K create secret generic drover-proxy-r75 --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
+# 12-03: 2Gi/3Gi as lcf (12-01) after drover-r75-0 OOMKilled at 1536Mi.
 sed -e "s#name: drover-outreach#name: drover-r75#g; s#name: drover-proxy}#name: drover-proxy-r75}#" \
     -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-24cb9#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
-    -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
+    -e "s#requests: {cpu: \"1\", memory: 1536Mi}#requests: {cpu: \"1\", memory: 2Gi}#; s#limits: {cpu: \"1\", memory: 1536Mi}#limits: {cpu: \"1\", memory: 3Gi}#; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
     -e "s#^  completions:#  activeDeadlineSeconds: $(python3 /mnt/nas/data/code/drover/drover/outreach/lanes/winend.py America/New_York America/Los_Angeles)\n  completions:#" \
     /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml | $K apply -f - >/dev/null || exit 1
