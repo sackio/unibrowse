@@ -111,7 +111,7 @@ for b, _ in out: n[b] = n.get(b, 0) + 1
 # strict order never reached the others). A smooth weighted round-robin over each brand's rows in file order,
 # so every first-N pick is ~toy 50%, ink/pb/ots/jf/re 10% each. ifta (8 rows) still goes first. A brand
 # that runs dry drops out and the rest share its slots.
-MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 1, "re": 1}  # jf out 12-01: Trip at Hand parked (Ben #journeyfolio 09:10)
+MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 0, "re": 1}  # jf out 12-01: Trip at Hand parked (Ben #journeyfolio 09:10)  # ots 0 (business-2 12-03 09:01: ots 594/660 noform 12-02); 0 = never queued
 # Captcha-held keys leave BEFORE the interleave: capskip.py drop runs after this and removed 5,346 toy keys
 # sitting at the head of toy's rows, which emptied toy (and ink) out of the first picks (11-21 18:05-20:05).
 try: HELD = {l.split("\t", 1)[0] for l in open(f"{O}/data/captcha-skipped.keys") if l.strip()}
@@ -134,6 +134,7 @@ by = {}
 for x in out:
     if x[1][4] not in HELD: by.setdefault(x[0], ([], []))[dom(x[1][0]) in CAPPED].append(x)
 head = [x for l in by.pop("ifta", ([], [])) for x in l]
+for b in [b for b in by if MIX.get(b) == 0]: by.pop(b)  # weight 0 = off; else the tail below would still queue it
 q = {b: (collections.deque(by[b][0]), collections.deque(by[b][1])) for b in by if b in MIX}
 cur = {b: 0.0 for b in q}
 mixed, ncap = [], 0
