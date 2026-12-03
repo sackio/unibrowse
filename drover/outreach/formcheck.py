@@ -69,12 +69,19 @@ def check(d):
 
 def run(doms, brand, plat, sink=None):
     """sink(row) is called as each domain finishes, so a killed run keeps what it checked."""
-    rows = {}
+    rows, held = {}, []
     with ThreadPoolExecutor(int(os.environ.get("THREADS", "24"))) as ex:
         for d, (hf, ev) in zip(doms, ex.map(check, doms)):
             p = plat.get(d, "")
             rows[d] = [d, hf, ev, p, ("A" if p in TIER_A else "B") if hf == "1" else "C" if hf == "0" else "", brand.get(d, ""), time.strftime("%F")]
-            if sink: sink(rows[d])
+            if not sink: continue
+            if ev == "unreachable":  # 12-03: a dead proxy made 5.3k of 17.3k rows 'unreachable'; hold them until a reachable row proves egress works
+                held.append(rows[d])
+                if len(held) >= 100: print(f"ABORT: 100 unreachable in a row, egress dead; {len(held)} held rows dropped", file=sys.stderr); sys.stdout.flush(); os._exit(3)
+                continue
+            for r in held + [rows[d]]: sink(r)
+            held = []
+    for r in held: sink(r)
     return rows
 
 
