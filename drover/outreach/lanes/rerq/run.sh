@@ -35,7 +35,8 @@ sed -e "s#name: drover-outreach#name: drover-rerq#g; s#name: drover-proxy}#name:
     -e "s#^  completions:#  activeDeadlineSeconds: 7200\n  completions:#" \
     /mnt/nas/data/code/drover/drover/k8s/outreach-job.yaml > "$D/job.yaml"
 grep -q 'name: drover-solver' "$D/job.yaml" && { echo "solver secret still referenced: refusing (free captcha only)"; exit 1; }
-LEASE_HOLDER=thread-unibrowse-2 VPN_FRESH=1 vpn-proxy lease us 150 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
+LEASE_HOLDER=thread-unibrowse-2 VPN_FRESH=1 vpn-proxy lease us 150 > "$D/url" 2> "$D/err" ||  # 12-03: office at local exit cap refuses FRESH -> share a live US exit
+  LEASE_HOLDER=thread-unibrowse-2 vpn-proxy lease us 150 > "$D/url" 2>> "$D/err" || { echo "no lease"; exit 1; }
 LID=$(grep -oE 'lease [0-9a-f]{8}' "$D/err" | grep -oE '[0-9a-f]{8}$' | tail -1)
 $K delete job drover-rerq --ignore-not-found --wait=true >/dev/null; $K delete configmap drover-rerq --ignore-not-found >/dev/null; $K delete secret drover-proxy-rerq --ignore-not-found >/dev/null
 $K create configmap drover-rerq --from-file=rows.tsv="$D/rows.tsv" --from-file=contact-config.json="$D/config.json" >/dev/null
