@@ -324,5 +324,12 @@
   "egress": "pinned",
   "vpn_host": "auto",
   "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
+ },
+ "uber": {
+  "kind": "standing",
+  "site": "Uber (Ben; shopping refund claims)",
+  "url": "https://riders.uber.com/trips",
+  "expect": "Past|Upcoming|Trips",
+  "egress": "house"
  }
 }
