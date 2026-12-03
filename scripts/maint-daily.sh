@@ -59,6 +59,7 @@ done
 for dir in /tmp/drover-*/; do
   dir=${dir%/}; [ -d "$dir" ] || continue
   [ -n "${live[$dir]:-}" ] && continue
+  [ "$dir" = /tmp/drover-slots ] && continue   # host_slot lock dir (drover _lock.py), not a profile
   echo "(4) orphan profile dir $dir ($(du -sh "$dir" 2>/dev/null | cut -f1), no live Chrome)"
 done
 
