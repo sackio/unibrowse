@@ -1903,6 +1903,10 @@ def job_session(b, url, steps, out, shot):
         if isinstance(sel, dict) and sel.get("from"):
             sel = reads[sel["from"]]
         if not st.get("text"):
+            # `nth` with no `text` still picks the Nth visible match (a Zoom
+            # radio is an unlabelled div; 2026-12-03 every nth click hit nth 0).
+            if st.get("nth") and isinstance(sel, str):
+                return {"sel": sel, "nth": int(st["nth"])}, None
             return sel, None
         loc = {"sel": sel or "button,a,input,[role=button]",
                "text": st["text"], "nth": int(st.get("nth", 0))}
