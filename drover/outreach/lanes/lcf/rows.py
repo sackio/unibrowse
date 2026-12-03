@@ -17,7 +17,7 @@ skipped = {l[1] for l in log if l[5].startswith("SKIP") and l[4] != "form" and l
 fl = [l[1] for l in log if l[4] == "form"]
 retry = {x for x in fl if fl.count(x) == 1 and any(l[1] == x and l[4] == "form" and l[5] == "SKIP form:blocked-retry" for l in log)}
 formed = set(fl) - retry
-nfr = {x for x in set(fl) if all(l[5] == "SKIP form:noform" for l in log if l[1] == x and l[4] == "form")} - {l.split("\t")[0] for l in (open(f"{P}/data/lcf-noform.tsv").read().splitlines() if os.path.exists(f"{P}/data/lcf-noform.tsv") else [])}
+nfr = {x for x in set(fl) if fl.count(x) == 1 and all(l[5] == "SKIP form:noform" for l in log if l[1] == x and l[4] == "form")}  # ONE re-probe: a 2nd noform row ends it (12-03: 53/110 noform were 2nd-4th tries) - {l.split("\t")[0] for l in (open(f"{P}/data/lcf-noform.tsv").read().splitlines() if os.path.exists(f"{P}/data/lcf-noform.tsv") else [])}
 formed -= nfr  # noform at /pages/contact only: one re-probe of the other paths (12-01); kept only if a form is found elsewhere  # one more run for a solver-capacity block (post.py, thread-business-2 11-30)
 # Contact-page precheck (freelance-12 12-01: 97/116 noform; most stores 404 on /pages/contact). Probe the usual Shopify paths and keep
 # the first that serves a contact form; 403/429/timeouts stay "unknown" and go to the browser at /pages/contact. A store with no form
