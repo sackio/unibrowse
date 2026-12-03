@@ -101,14 +101,15 @@ def main():
         if "Authenticate" in where:
             print("vultr: device code required (%s)" % where, file=sys.stderr)
             sys.exit(3)
-        lr = run_session(PROFILE, LOGIN)
-        after = (lr.get("reads") or {}).get("after") or ""
-        if "Authenticate" in after:
-            print("vultr: device code required after login (%s)" % after, file=sys.stderr)
-            sys.exit(3)
-        r = run_session(PROFILE, READ)
+        # Read in the SAME Chrome as the login: a fresh container started right after
+        # the login one came up logged out on alternate days (11-26..12-02 rc=2),
+        # consistent with the new session cookie not yet flushed to the profile.
+        r = run_session(PROFILE, LOGIN + READ)
         reads = r.get("reads") or {}
         where = reads.get("where") or ""
+        if "Authenticate" in (reads.get("after") or ""):
+            print("vultr: device code required after login (%s)" % reads.get("after"), file=sys.stderr)
+            sys.exit(3)
         if logged_out(where):
             print("vultr: login failed (%s)" % where, file=sys.stderr)
             sys.exit(2)
