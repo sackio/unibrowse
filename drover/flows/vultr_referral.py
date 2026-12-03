@@ -77,6 +77,10 @@ LOGIN = [
     {"do": "press", "sel": "input[name=password]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=password]", "env": "PASSWORD"},
     {"do": "press", "key": "Return"}, {"do": "wait", "ms": 10000},
     {"do": "eval", "js": "location.href+' | '+document.title", "as": "after"},
+    # Diagnostics for a failed login: the page's own error text and a picture, so a
+    # failure is diagnosed without spending another password attempt (cap: 2/24h).
+    {"do": "eval", "js": "[...document.querySelectorAll('[role=alert],.alert,.error,.form-error,.invalid-feedback,iframe[src*=captcha],iframe[src*=turnstile]')].map(e=>e.tagName=='IFRAME'?'iframe:'+e.src.split('?')[0]:e.innerText.trim()).filter(Boolean).join(' / ').slice(0,300)", "as": "login_err"},
+    {"do": "shot", "path": "/out/after-login.png"},
 ]
 
 
@@ -104,14 +108,17 @@ def main():
         # Read in the SAME Chrome as the login: a fresh container started right after
         # the login one came up logged out on alternate days (11-26..12-02 rc=2),
         # consistent with the new session cookie not yet flushed to the profile.
-        r = run_session(PROFILE, LOGIN + READ)
+        shots = pathlib.Path(PROFILE + "-shots")
+        shots.mkdir(mode=0o700, exist_ok=True)
+        r = run_session(PROFILE, LOGIN + READ, out=str(shots))
         reads = r.get("reads") or {}
         where = reads.get("where") or ""
         if "Authenticate" in (reads.get("after") or ""):
             print("vultr: device code required after login (%s)" % reads.get("after"), file=sys.stderr)
             sys.exit(3)
         if logged_out(where):
-            print("vultr: login failed (%s)" % where, file=sys.stderr)
+            print("vultr: login failed (%s) after=%r err=%r shot=%s/after-login.png"
+                  % (where, reads.get("after"), reads.get("login_err"), shots), file=sys.stderr)
             sys.exit(2)
     try:
         st = json.loads(reads["stats"])
