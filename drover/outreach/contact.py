@@ -861,6 +861,19 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         b.navigate(row["url"], settle=2.0)
     except Exception as e:
         return done("error", f"navigate: {e}")
+    # Chrome's own error page (TLS/connection failure) has no form, and was graded noform: 12-02 signup
+    # noform re-check, 276 of 660 "missed" forms were https ERR_SSL_PROTOCOL_ERROR / ERR_CONNECTION_CLOSED
+    # sites that serve the form over http. Try http once; still an error page -> blocked, not noform.
+    NAVERR = "(location.href.startsWith('chrome-error:') ? (document.body.innerText.match(/ERR_[A-Z_]+/) || ['ERR'])[0] : '')"
+    try:
+        nerr = b.eval(NAVERR)
+        if nerr and row["url"].startswith("https://"):
+            b.navigate("http://" + row["url"][8:], settle=2.0)
+            nerr = b.eval(NAVERR)
+        if nerr:
+            return done("blocked", f"net: {nerr} over https and http")
+    except Exception:
+        pass
     # Forms render late (JS builders, consent walls): ask again for ~20 s.
     def discover(polls=10):
         f = {}; revealed = []  # one reveal attempt per page
@@ -965,6 +978,12 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             title = ""
         if CHALLENGE.search(title):
             return done("blocked", f"challenge: {title[:60]}")
+        try:   # an HTTP error page is not "no form" either (12-02 re-check: 205 noform rows were 5xx)
+            st = int(b.eval("(performance.getEntriesByType('navigation')[0] || {}).responseStatus || 0") or 0)
+        except Exception:
+            st = 0
+        if st >= 400 and signup:   # signup only: a contact lane ends on a guessed /contact path that may 404
+            return done("blocked", f"http {st}: {found.get('why', 'no form')}")
         if cfg.get("SIGNUP_RX"):   # records lane: a login/account wall is needs-signup, not noform (never sign up)
             try:
                 pw = b.eval("!!document.querySelector('input[type=password]')")
