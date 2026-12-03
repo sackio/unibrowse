@@ -53,6 +53,7 @@ n, out, miss = 0, [], []
 with ThreadPoolExecutor(32) as ex:
     for (d, org, _), url in zip(cands, ex.map(lambda c: probe(c[0], c[2]), cands)):
         if n >= MAX: break
+        if d in nfr and url.lstrip("?") in {l[2] for l in log if l[1] == d and l[4] == "form"}: url = None  # re-probe found the same page the browser already graded noform
         if not url: miss.append(d); continue
         if url[0] == "?":
             if d in nfr: continue  # unconfirmed re-probe: skip this run, do not cache
