@@ -266,6 +266,53 @@ def pace_env(profile):
     return ["-e", "DROVER_PACE=%s,%s" % (pace, cap)]
 
 
+# ⛔ HARD CAP ON REAL PASSWORD ATTEMPTS, per profile per window. Banks lock an
+# account after 3-5 bad tries and a lockout costs Ben a phone call. On
+# 2026-11-30 a seat made a 3rd U.S. Bank attempt on a wrong diagnosis of a stall
+# (MISTAKE unibrowse/mc). The count is taken BEFORE the container starts, so a
+# run that dies mid-login still counts. There is no override flag on purpose:
+# raising the cap means editing PW_CAP here, in a commit someone can read.
+PW_CAP, PW_WINDOW = 2, 24 * 3600
+PW_LEDGER = pathlib.Path("/mnt/nas/data/.secrets/drover-profiles/.password-attempts.jsonl")
+_PW_ENV = re.compile(r"PASS|PIN\b|PIN_|PASSCODE|SECRET", re.I)
+_PW_SEL = re.compile(r"password|passwd|passcode", re.I)
+
+
+def password_steps(steps):
+    return [st for st in steps if st.get("do") == "type" and st.get("env")
+            and (_PW_ENV.search(st["env"]) or _PW_SEL.search(st.get("sel") or ""))]
+
+
+def password_gate(profile, steps, now=None):
+    """Refuse a run that would type a password into `profile` more than PW_CAP
+    times in PW_WINDOW; otherwise record the attempt. Raises SystemExit."""
+    n = len(password_steps(steps))
+    if not n:
+        return
+    now = now or time.time()
+    name = pathlib.Path(profile).name
+    recent = []
+    try:
+        for line in PW_LEDGER.read_text().splitlines():
+            e = json.loads(line)
+            if e.get("profile") == name and now - e.get("t", 0) < PW_WINDOW:
+                recent.append(e)
+    except (OSError, ValueError):
+        pass
+    if len(recent) + n > PW_CAP:
+        raise SystemExit(
+            "password cap: %s already has %d real password attempt(s) in the last %dh (cap %d). "
+            "Diagnose from screenshots/reads without typing the password; a human decides any further try. "
+            "Ledger: %s" % (name, len(recent), PW_WINDOW // 3600, PW_CAP, PW_LEDGER))
+    old = os.umask(0o177)
+    try:
+        with PW_LEDGER.open("a") as f:
+            for _ in range(n):
+                f.write(json.dumps({"profile": name, "t": now, "pid": os.getpid()}) + "\n")
+    finally:
+        os.umask(old)
+
+
 def run_session(profile, steps, timeout=420, share=None, out=None, background=False):
     """Run one `session` container. `share` is mounted rw at /share -- the
     orchestrator drops the emailed code there mid-run -- and `out` rw at /out
@@ -275,6 +322,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     """
     # Pacing adds waits the caller's timeout never budgeted for: give each nav its
     # longest possible wait back, so a run that fit before still fits.
+    password_gate(profile, steps)
     pace = pace_env(profile)
     if pace:
         timeout += sum(st.get("do") == "nav" for st in steps) * float(pace[1].split("=")[1].split(",")[1])
