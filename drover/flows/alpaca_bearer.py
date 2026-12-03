@@ -261,6 +261,10 @@ def main():
         os.chmod(d, 0o700)
     plan = STEPS + (TOKEN_STEPS if a.probe_token else []) + NAME_PROBE
     (steps / "steps.json").write_text(json.dumps(plan))
+    # ⛔ The profile is a fresh temp dir each run, so the password cap is keyed
+    # on the ACCOUNT (the secrets file), not the profile. Same 2-per-24h ledger
+    # as run_session (MISTAKE unibrowse/mc).
+    _drover.password_gate("alpaca-dashboard:" + pathlib.Path(SECRETS).stem, plan)
     try:
         cmd = ["docker", "run", "--rm", "--init", "--shm-size=512m", *_drover.bounds(),
                # ⛔ Without this Chrome dies at startup and the only symptom is
