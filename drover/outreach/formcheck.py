@@ -5,7 +5,7 @@ Same rule as smbdb/requests/drover_formcheck.py (a <form> with an email input, n
 subscribe wording = has_form 1), plus the evidence Drover's "no-signup-form" note cannot give:
 HTTP status, bot walls, and JS-only newsletter vendors. One GET of / per domain (robots.txt honoured).
 
-  formcheck.py queue  [--brands pb,re,ink] [--limit N]   check unchecked pickable signup rows, append to formcheck.tsv
+  formcheck.py queue  [--brands pb,re,ink] [--limit N]   check unchecked pickable signup rows, append each to formcheck.tsv as it finishes
   formcheck.py split  YYYY-MM-DD                          re-check that day's signup noform domains, print the split
 
 Egress: $PROXY (e.g. a `vpn-proxy lease us` URL, passed by env, never argv); unset = direct.
@@ -67,12 +67,14 @@ def check(d):
     return "0", "vendor-js" if VENDOR.search(h) else "no-email-form"
 
 
-def run(doms, brand, plat):
+def run(doms, brand, plat, sink=None):
+    """sink(row) is called as each domain finishes, so a killed run keeps what it checked."""
     rows = {}
     with ThreadPoolExecutor(int(os.environ.get("THREADS", "24"))) as ex:
         for d, (hf, ev) in zip(doms, ex.map(check, doms)):
             p = plat.get(d, "")
             rows[d] = [d, hf, ev, p, ("A" if p in TIER_A else "B") if hf == "1" else "C" if hf == "0" else "", brand.get(d, ""), time.strftime("%F")]
+            if sink: sink(rows[d])
     return rows
 
 
@@ -100,10 +102,9 @@ def main():
                 brand[d] = r["brand"]
         doms = list(brand)[:lim]
         plat = platforms(doms)
-        with open(OUT, "a", newline="") as f:
+        with open(OUT, "a", newline="") as f:  # 12-03: rows append as checked (a run killed at 85 min lost everything)
             w = csv.writer(f, delimiter="\t")
-            res = run(doms, brand, plat)
-            for d in doms: w.writerow(res[d])
+            res = run(doms, brand, plat, sink=lambda r: (w.writerow(r), f.flush()))
         print("checked", len(doms), collections.Counter((r[5], r[1], r[2]) for r in res.values()).most_common())
     elif mode == "split":
         day = sys.argv[2]
