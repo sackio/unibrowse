@@ -1209,6 +1209,18 @@ class Hands:
         by page and the plan mixes wheel, arrow keys and over-scroll."""
         self._tame_scroll()
         last = None
+        # ⛔ The wheel only moves the page vertically. A field to the right of the
+        # viewport (r75 11-27..12-03: 16 rows "aim 2113,545", pointer clamped at
+        # x=1919, page saw None) can never be reached by it: bring it in on the
+        # inline axis once, and if it is still off-screen say so plainly.
+        left, top, w, h, dpr, vh = self.rect(selector)
+        vw = self.b.eval("innerWidth")
+        if left + w / 2 < 0 or left + w / 2 > vw:
+            self.b.eval("(() => { const e = " + el(selector) + "; if (e) e.scrollIntoView({block:'nearest', inline:'center'}); })()")
+            time.sleep(0.6)
+            left, top, w, h, dpr, vh = self.rect(selector)
+            if left + w / 2 < 0 or left + w / 2 > vw:
+                raise RuntimeError(f"{locname(selector)} is off-screen horizontally (x={left:.0f}, viewport {vw}): off-canvas or hidden panel")
         for _ in range(tries):
             left, top, w, h, dpr, vh = self.rect(selector)
             if top >= vh * 0.12 and top + h <= vh * 0.88:
