@@ -45,7 +45,7 @@ case "$1 $2" in
   [ -n "$sl" ] && { echo "SOLVE_LANE=$sl" >> "$j/env"; sed -i "s#^\(DROVER_SOLVER_URL=.*/solve\)/*\$#\1/$sl#" "$j/env"; }
   for i in $(seq 0 $((n-1))); do
     docker run -d --init --name "$name-l$i" --memory=3g --cpus=2 --shm-size=512m --security-opt seccomp=unconfined \
-      -v "$ST/cm-$cm:/lane:ro" --env-file "$j/env" -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$n \
+      -v "$ST/cm-$cm:/lane:ro" -v /mnt/nas/data/code/business/outreach/bin:/gate:ro --env-file "$j/env" -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$n \
       --entrypoint sh "$img" -c "$cmd" >/dev/null || exit 1
   done
   echo "job.batch/$name local x$n" ;;

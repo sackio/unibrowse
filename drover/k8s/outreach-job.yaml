@@ -75,9 +75,11 @@ spec:
         - {name: lane, configMap: {name: drover-outreach}}
         - {name: shm, emptyDir: {medium: Memory, sizeLimit: 128Mi}}
         - {name: ledger, nfs: {server: 192.168.1.207, path: /volume1/nas/data/code/business/outreach/data/drover-ledger}}
+        # business's base-domain gate (sendgate.py), loaded live by contact.py; read-only (business-2 12-03)
+        - {name: gate, nfs: {server: 192.168.1.207, path: /volume1/nas/data/code/business/outreach/bin, readOnly: true}}
       containers:
         - name: worker
-          image: 192.168.1.168:32000/drover/worker:2026-12-03nf
+          image: 192.168.1.168:32000/drover/worker:2026-12-04bd
           # drover-solver: DROVER_SOLVER_URL + DROVER_SOLVER_TOKEN for the host's solve broker
           # (outreach/solve_broker.py). Absent, a captcha the hand cannot clear ends the row blocked.
           envFrom: [{secretRef: {name: drover-proxy}}, {secretRef: {name: drover-solver, optional: true}}]
@@ -122,6 +124,7 @@ spec:
           volumeMounts:
             - {name: lane, mountPath: /lane}
             - {name: ledger, mountPath: /ledger}
+            - {name: gate, mountPath: /gate, readOnly: true}
             - {name: shm, mountPath: /dev/shm}
           # Memory sizing is the scheduling lever: batch-cpu is persistently full
           # (cluster seat, 2026-10-26: ~448Gi requested of ~448, won't evict other

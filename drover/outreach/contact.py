@@ -8,6 +8,26 @@ hand (w.Hands), the X input (w.xdo) and the motion model (w.CFG, w.hm).
 """
 import json, os, random, re, sys, time, urllib.request
 
+# Base-domain gate (Ben #business 2026-12-03 21:20: no outreach form note may name a brand's main
+# site; business-2 ASSIGN 12-03). business owns the rule and its BASE list, so sendgate.py is loaded
+# live from business/outreach/bin, never copied into the image: /gate is that dir mounted read-only
+# (k8s/outreach-job.yaml, lanes/kl.sh). ⛔ FAILS CLOSED: if it cannot load, every contact row is
+# skipped (skip-basedomain), never sent unscreened.
+def _load_gate():
+    import importlib.util
+    for f in (os.environ.get("SENDGATE") or "", "/gate/sendgate.py",
+              "/mnt/nas/data/code/business/outreach/bin/sendgate.py"):
+        if f and os.path.exists(f):
+            try:
+                spec = importlib.util.spec_from_file_location("sendgate", f)
+                m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+                if callable(getattr(m, "screen", None)):
+                    return m
+            except Exception as e:
+                print(f"sendgate load failed {f}: {type(e).__name__}: {e}", file=sys.stderr)
+    return None
+GATE = _load_gate()
+
 # Captcha widgets a hand can press, by the frame they render in, with where
 # the checkbox sits inside it (fractions of the frame's box), and the field a
 # solved widget writes its token into.
@@ -1038,6 +1058,15 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                                                               else row["address"].rsplit("@", 1)[-1], "Pushbuild"),
               "address": "2885 Sanford Ave SW #13488", "city": "Grandville", "state": "MI",
               "state_name": "Michigan", "zip": "49418"}
+    if not signup:   # base-domain gate on everything we write into the form
+        if GATE is None:
+            return done("skip-basedomain", "sendgate unavailable (no /gate/sendgate.py); not sent unscreened")
+        left = []
+        for k in ("subject", "message"):
+            values[k], h = GATE.screen(values[k], row["address"])
+            left += h
+        if left:
+            return done("skip-basedomain", "base domain left after fix: " + ",".join(sorted(set(left))))
     # WPForms math captcha (see MATHCAPTCHA): a required arithmetic field drover
     # otherwise leaves empty -> "This field is required". Contact lane only.
     if not signup:
