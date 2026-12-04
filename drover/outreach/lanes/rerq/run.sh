@@ -28,7 +28,7 @@ echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
 [ "$(wc -l < "$D/rows.tsv")" -le 1 ] && exit 0
 sed -e "s#name: drover-outreach#name: drover-rerq#g; s#name: drover-proxy}#name: drover-proxy-rerq}#" \
     -e "s#, {secretRef: {name: drover-solver, optional: true}}##" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-11-30gd7#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04ci#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 2#; s#parallelism: 4#parallelism: 2#; s#maxFailedIndexes: 4#maxFailedIndexes: 2#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"2\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 900#" \

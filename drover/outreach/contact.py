@@ -361,7 +361,9 @@ DISCOVER_SIGNUP = r"""(() => {
   const NEWS = /subscribe|newsletter|list-manage|klaviyo|ctct|convertkit|mailerlite|sendinblue|brevo|mailchimp|omnisend|sign ?up|join|updates|email list|mailing list|stay in (touch|the loop)|inbox/i;
   // "message" alone matched SMS consent copy ("message and data rates may apply") and dropped
   // obama.org's list form (ots-signups 11-22); a contact form says it as a field or a verb.
-  const BAD = /log ?in|sign ?in|password|register|create (an )?account|checkout|search|comment|contact us|get a quote|request a quote|your message|leave (us )?a message|send (us )?a message/i;
+  // CINC IDX "Free Access" modal (js-signupform, "Continue to Photos >"): a buyer-lead account whose phone is the
+  // password, with telemarketing consent -- not a list. re 12-03/04: 314 sites, every one net:no-request.
+  const BAD = /js-signupform|continue to photos|log ?in|sign ?in|password|register|create (an )?account|checkout|search|comment|contact us|get a quote|request a quote|your message|leave (us )?a message|send (us )?a message/i;
   const SUB = "button[type=submit],input[type=submit],input[type=image],button:not([type]),button[type=button],[role=button],a[class*=button i],a[class*=btn i]";
   const scopeOf = em => em.closest('form') || em.closest('*:has(button),*:has(input[type=submit]),*:has([role=button])') || null;
   const cands = [];
