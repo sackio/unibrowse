@@ -117,6 +117,19 @@ resolve_display() {
     [ "$own" = "$me" ] || [ "$own" = "$(id -u)" ] || continue
     echo ":${sock##*/X}"; return 0
   done
+  # ⛔ /tmp/.X11-unix itself can VANISH while X keeps running (MEASURED 2026-12-04:
+  #    the dir was gone from 11-30 19:25, Xorg still listened on the ABSTRACT socket
+  #    @/tmp/.X11-unix/X0, and this cron exited 3 for four days, so claudelogin never
+  #    came up and login-chain-check reported no host browser). X clients reach the
+  #    abstract socket fine. Accept it only when the LISTENING PROCESS is ours —
+  #    same fail-closed rule as above: a greeter's Xorg runs as gdm and is skipped.
+  local line pid
+  while read -r line; do
+    sock="$(grep -oE '@/tmp/\.X11-unix/X[0-9]+' <<<"$line")" || continue
+    pid="$(grep -oE 'pid=[0-9]+' <<<"$line" | head -1)"; pid="${pid#pid=}"
+    [ -n "$pid" ] && [ "$(stat -c '%U' "/proc/$pid" 2>/dev/null)" = "$me" ] || continue
+    echo ":${sock##*/X}"; return 0
+  done < <(ss -xlpH 2>/dev/null)
   return 1
 }
 
