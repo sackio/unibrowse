@@ -346,7 +346,12 @@ def cmd_run(args):
         raise SystemExit("⛔ could not read --steps %s: %s" % (args.steps, e))
     if not isinstance(steps, list):
         raise SystemExit("⛔ --steps must be a JSON array of step objects.")
-    _drive(path, args.name, steps, args.seat, args.egress, args.timeout)
+    r = _drive(path, args.name, steps, args.seat, args.egress, args.timeout)
+    if args.reads_json:
+        # READ[...] lines on stdout stop at 600 chars; the full values land here (12-04).
+        with open(args.reads_json, "w") as fh:
+            json.dump((r or {}).get("reads") or {}, fh, indent=1)
+        print("reads ->", args.reads_json)
 
 
 def cmd_open(args):
@@ -426,6 +431,8 @@ def main():
         p.add_argument("name"); p.add_argument("--seat", required=True)
         if verb == "run":
             p.add_argument("--steps", required=True, help="JSON file: array of step objects")
+            p.add_argument("--reads-json", help="write every read/eval value IN FULL to this JSON file "
+                                               "(stdout READ lines are cut at 600 chars)")
         else:
             p.add_argument("--url", help="override the registry url")
         p.add_argument("--egress", choices=["house", "us-vpn", "pinned"], default=None,
