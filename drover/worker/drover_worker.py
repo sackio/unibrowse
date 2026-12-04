@@ -2525,7 +2525,8 @@ def job_session(b, url, steps, out, shot):
                     # It exists because diagnosing a failed click took three runs
                     # of adding temporary code to this file: "what is actually
                     # under that point" is a question a flow should be able to ask.
-                    reads[st.get("as", "eval%d" % i)] = v = b.eval(st["js"])
+                    # `timeout` (s, default 30): a paced multi-page read (await + sleeps) outlives 30 s.
+                    reads[st.get("as", "eval%d" % i)] = v = b.eval(st["js"], timeout=float(st.get("timeout", 30)))
                     # ⭐ `write` sends the value OUT to the orchestrator mid-run,
                     # the same way `await` brings one in. That closes the loop: a
                     # flow can report what it is looking at and be told what to do
