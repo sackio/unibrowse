@@ -8,8 +8,8 @@ Ben, #freelance-bids 2026-12-04 10:49: log the plan holders of every bid we down
 for bid-prep outreach. Profile `bidnet-pushbuild` (account bids@pushbuild.com), house IP.
 
 stdout is one JSON object:
-  --id   {id, title, org, count, rows:[{org, contact, email, phone, fax, city, state,
-          address, website, downloaded}]}   or   {id, title, org, planholders: false}
+  --id   {id, number, title, short_title, org, closing (ISO), closing_raw, count, rows:[{org, contact, email, phone, fax, city, state,
+          address, website, downloaded}]}   or   {id, number, title, short_title, org, closing, closing_raw, planholders: false}
   --mine {pages, count, rows:[{id, number, title, type, status}]}   (Reports > Requested
           Documents: every solicitation this account downloaded, newest first)
 Exit codes: 0 ok; 1 run or parse failed; 2 logged out and the password login did not
@@ -49,7 +49,7 @@ const lab=k=>{const L=t.split('\n').map(s=>s.trim());const i=L.indexOf(k);if(i<0
 const h=[...document.querySelectorAll('h1,h2,.solicitation-title,.mets-title')].map(e=>e.innerText.trim()).find(s=>/ - /.test(s))||lab('Title');
 const tab=document.querySelector('a[href*="innerTabId=docs-request"]');
 return JSON.stringify({login:/^idp\./.test(location.host)||!!document.querySelector('#j_username'),url:location.href,
- title:h||null,org:lab('Owner Organization')||lab('Issuing Organization'),tab:!!tab,tabText:tab?tab.innerText.replace(/\s+/g,' ').trim():null})})()"""
+ title:h||null,org:lab('Owner Organization')||lab('Issuing Organization'),number:lab('Solicitation Number')||lab('Sol. Number'),closing:lab('Closing Date')||lab('Closing Date & Time')||lab('Bid Due Date'),tab:!!tab,tabText:tab?tab.innerText.replace(/\s+/g,' ').trim():null})})()"""
 
 # Async: drover's eval awaits a promise. Reads only (GET of the pager's own URL).
 PAGES_JS = r"""(async()=>{
@@ -159,6 +159,23 @@ def session(body, login=False):
     return r.get("reads") or {}
 
 
+TZ = {"EST": "-05:00", "EDT": "-04:00", "CST": "-06:00", "CDT": "-05:00", "MST": "-07:00", "MDT": "-06:00",
+      "PST": "-08:00", "PDT": "-07:00", "AKST": "-09:00", "AKDT": "-08:00", "HST": "-10:00", "UTC": "+00:00", "GMT": "+00:00"}
+
+
+def iso_closing(raw):
+    """'12/18/2026 02:00 PM MST' -> '2026-12-18T14:00:00-07:00'; None if it does not parse."""
+    import datetime, re
+    m = re.match(r"\s*(\d{1,2}/\d{1,2}/\d{4})(?:\s+(\d{1,2}:\d{2})\s*([AP]M))?\s*([A-Z]{2,4})?", raw or "")
+    if not m:
+        return None
+    d, t, ap, tz = m.groups()
+    dt = datetime.datetime.strptime(d + " " + (t or "12:00") + " " + (ap or "PM"), "%m/%d/%Y %I:%M %p")
+    if not t:
+        return dt.date().isoformat()
+    return dt.isoformat() + TZ.get(tz or "", "")
+
+
 def read_bid(sid, max_pages):
     body = [{"do": "nav", "url": "%s/private/solicitations/%s/abstract" % (BASE, sid)}, jitter(4, 7),
             {"do": "eval", "js": STATE_JS, "as": "state"},
@@ -177,7 +194,11 @@ def read_bid(sid, max_pages):
         print("bidnet: no page read for %s (state=%r)" % (sid, st), file=sys.stderr)
         sys.exit(1)
     pg = json.loads(reads["pages"])
-    out = {"id": str(sid), "title": st.get("title"), "org": st.get("org")}
+    title = st.get("title") or ""
+    number = (st.get("number") or "").strip() or (title.split(" - ", 1)[0] if " - " in title else None)
+    short = title[len(number) + 3:] if number and title.startswith(number + " - ") else title or None
+    out = {"id": str(sid), "number": number, "title": title or None, "short_title": short,
+           "org": st.get("org"), "closing": iso_closing(st.get("closing")), "closing_raw": st.get("closing")}
     if not pg.get("planholders"):
         out["planholders"] = False
         return out
