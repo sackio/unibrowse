@@ -933,6 +933,17 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             b.navigate("http://" + row["url"][8:], settle=2.0)
             nerr = b.eval(NAVERR)
         if nerr:
+            # ⛔ Canary before blaming the site: when the VPN exit dies mid-run (auth-storm guard
+            # stops it; the proxy then answers ERR_EMPTY_RESPONSE to everything), every row read
+            # `blocked` and was never retried (r40/r75/r75intl 12-04..05, ~550 rows). A canary
+            # that also fails = egress dead: status `egress`, which lane.py turns into no ROW + shard exit.
+            try:
+                b.navigate("https://www.google.com/generate_204", settle=1.0)
+                cerr = b.eval(NAVERR)
+            except Exception as e:
+                cerr = f"canary navigate: {e}"[:80]
+            if cerr:
+                return done("egress", f"egress dead: {nerr} on site, {cerr} on canary")
             return done("blocked", f"net: {nerr} over https and http")
     except Exception:
         pass

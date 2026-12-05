@@ -155,6 +155,9 @@ def run(a):
         except subprocess.TimeoutExpired as e:
             err = e.stderr.decode() if isinstance(e.stderr, bytes) else (e.stderr or "")
             out = died(err, f"row wall {a.row_wall}s")
+        if out.get("status") == "egress":   # proxy/VPN exit dead: no ROW (row stays undone), stop the shard
+            print(f"EGRESS-DEAD {r['key']}: {out.get('note', '')}", file=sys.stderr, flush=True)
+            sys.exit(4)
         out.update(key=r["key"], address=r["address"], seconds=out.get("seconds", round(time.time() - t0, 1)))
         print("ROW " + json.dumps(out), flush=True)
 
