@@ -660,6 +660,43 @@ SHOPIFY_NATIVE_SUBMIT = r"""(() => {
   return JSON.stringify({ok: true, n: t.length});
 })()"""
 
+# ⛔ TWO FORMS, MESSAGE IN THE WRONG ONE. DISCOVER_CONTACT marks the FIRST visible
+# email input and, when that form has no textarea, falls back to ANY textarea in the
+# document. On a page with a header quick-form (name/email/phone/"Service Needed")
+# plus a full contact form, it filled the header email, typed the message into the
+# OTHER form's textarea, and SUBMIT_CONTACT pressed the header form's button: the
+# recipient got the select and no message (balanac.com r75f, thread-business-2
+# 2026-12-05). When the marked message is not inside the marked email's form, pick
+# the form that holds both a visible textarea and an email-like input, clear the
+# marks, and re-run discovery with its email search scoped to that form.
+# Returns {rescope: bool, why}.
+MSG_FORM_SCOPE = r"""(() => {
+  const em = document.querySelector("[data-ub-f='email']"), ta = document.querySelector("[data-ub-f='message']");
+  const ef = em && em.closest('form');
+  if (!em || !ta || !ef || ef.contains(ta)) return JSON.stringify({rescope: false});
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 &&
+    getComputedStyle(e).visibility !== 'hidden' && !e.disabled; };
+  const best = [...document.querySelectorAll('form')].find(f =>
+    [...f.querySelectorAll('textarea')].some(vis) &&
+    [...f.querySelectorAll("input[type=email],input[name*=mail i],input[id*=mail i],input[placeholder*=mail i]")].some(vis));
+  if (!best) return JSON.stringify({rescope: false, why: 'no form holds both email and textarea'});
+  document.querySelectorAll('[data-ub-f]').forEach(e => e.removeAttribute('data-ub-f'));
+  window.__ubScope = best;
+  return JSON.stringify({rescope: true});
+})()"""
+
+# Pre-press gate: the message must be non-empty AND inside the form whose button is
+# about to be pressed. Without it the lane logged "submitted" for a blank message.
+MSG_LANDED = r"""(() => {
+  const ta = document.querySelector("[data-ub-f='message']"), sb = document.querySelector("[data-ub-f='submit']");
+  if (!ta) return JSON.stringify({ok: false, why: 'message field not marked'});
+  const n = (ta.value || '').trim().length;
+  if (!n) return JSON.stringify({ok: false, why: 'message field empty'});
+  const sf = sb && sb.closest('form');
+  if (sf && !sf.contains(ta)) return JSON.stringify({ok: false, why: 'message is outside the submitted form'});
+  return JSON.stringify({ok: true, n});
+})()"""
+
 SUBMIT_CONTACT = r"""(() => {
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const SUB = "button[type=submit],input[type=submit],input[type=image],button:not([type]),button[type=button],[role=button],a[class*=button i],a[class*=btn i]";
@@ -907,6 +944,21 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                 f = json.loads(b.eval(DISCOVER_SIGNUP if signup else cfg["DISCOVER_CONTACT"]) or "{}")
             except Exception as e:
                 f = {"ok": False, "why": f"discover failed: {e}"}
+            if f.get("ok") and not signup:
+                try:
+                    sc = json.loads(b.eval(MSG_FORM_SCOPE) or "{}")
+                except Exception:
+                    sc = {}
+                if sc.get("rescope"):
+                    src = cfg["DISCOVER_CONTACT"]
+                    pat = "const em = [...document.querySelectorAll("
+                    if pat in src:
+                        try:
+                            f = json.loads(b.eval(src.replace(pat, "const em = [...(window.__ubScope || document).querySelectorAll(", 1)) or "{}")
+                        except Exception as e:
+                            f = {"ok": False, "why": f"rescoped discover failed: {e}"}
+                    else:
+                        f = {"ok": False, "why": "message landed outside the email's form; rescope pattern missing"}
             if f.get("ok"):
                 break
             if f.get("why") in ("no-email-input", "no-signup-form") and len(revealed) < 2 and (not revealed or revealed[-1] == "opener"):
@@ -1367,17 +1419,34 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     if dry:
         # Dry stops short of the press, so say whether the press could land: reach()
         # the submit control the way the press would, without clicking (11-23: action-bar forms filled but clipped the button).
+        # SUBMIT_CONTACT marks the button; it ran only after this branch, so every contact
+        # dry read "no element [data-ub-f='submit']" (12-05). Mark it, then run the message gate.
+        ms = ""
+        if not signup:
+            try:
+                b.eval(SUBMIT_CONTACT)
+                m = json.loads(b.eval(MSG_LANDED) or "{}")
+                ms = f", message {'ok ' + str(m.get('n')) + ' chars' if m.get('ok') else 'BAD: ' + str(m.get('why'))}"
+            except Exception as e:
+                ms = f", message check failed: {str(e)[:60]}"
         try:
             hands.reach("[data-ub-f='submit']"); sv = "reachable"
         except (RuntimeError, TimeoutError) as e:
             sv = f"unreachable: {str(e)[:80]}"
-        return done("dry", f"{kind}: filled, not sent (submit {sv})")
+        return done("dry", f"{kind}: filled, not sent (submit {sv}{ms})")
     before = b.eval(cfg["BODY"]) or ""
     url0 = b.eval("location.href")
     # Signup discovery already marked the button inside the signup form itself.
     sub = {"ok": True, "label": found.get("label", "")} if signup else json.loads(b.eval(SUBMIT_CONTACT) or "{}")
     if not sub.get("ok"):
         return done("blocked", f"{kind}: no submit control found")
+    if not signup:
+        try:
+            ml = json.loads(b.eval(MSG_LANDED) or "{}")
+        except Exception as e:
+            ml = {"ok": False, "why": f"check failed: {e}"}
+        if not ml.get("ok"):
+            return done("blocked", f"{kind}: not pressed, {ml.get('why')}")
     # A form with target=_blank (Mailchimp's embed code) posts into a NEW tab, which the
     # network watch never sees, so every such press graded net:no-request (signup lane
     # 11-20: 23 of 40 sampled no-request sites). Submit in this tab instead.
