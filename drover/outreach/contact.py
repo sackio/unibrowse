@@ -385,6 +385,9 @@ DISCOVER_SIGNUP = r"""(() => {
     // A required extra (phone, zip, company...) no longer disqualifies: FILL_REQUIRED fills it with the
     // approved brand values, as on contact forms (business-2 11-09: such forms were most jf signup noforms).
     const blob = (sc.getAttribute('action') || '') + ' ' + (sc.className || '') + ' ' + (sc.id || '') + ' ' + (sc.innerText || '').slice(0, 600);
+    // CINC is rejected outright: its modal copy also matches NEWS ("sign up", "updates"), which let it
+    // through BAD (re 12-04 19:34 on image 12-04ci: 11 more net:no-request).
+    if (/js-signupform|continue to photos/i.test(blob)) continue;
     if (BAD.test(blob) && !NEWS.test(blob)) continue;
     const btn = [...sc.querySelectorAll(SUB)].filter(vis)
       .sort((a, b) => /subscribe|sign ?up|join|submit|go|send|→|›|»/i.test(b.innerText || b.value || b.getAttribute('aria-label') || '') -

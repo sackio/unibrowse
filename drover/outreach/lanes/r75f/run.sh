@@ -47,7 +47,7 @@ EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)
 $K create secret generic drover-proxy-r75 --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 # 12-03: 2Gi/3Gi as lcf (12-01) after drover-r75-0 OOMKilled at 1536Mi.
 sed -e "s#name: drover-outreach#name: drover-r75#g; s#name: drover-proxy}#name: drover-proxy-r75}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04ci#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04cj#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#requests: {cpu: \"1\", memory: 1536Mi}#requests: {cpu: \"1\", memory: 2Gi}#; s#limits: {cpu: \"1\", memory: 1536Mi}#limits: {cpu: \"1\", memory: 3Gi}#; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \

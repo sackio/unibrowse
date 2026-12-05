@@ -32,7 +32,7 @@ $K create configmap drover-r75i --from-file=rows.tsv="$D/rows.tsv" --from-file=c
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)
 $K create secret generic drover-proxy-r75i --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-r75i#g; s#name: drover-proxy}#name: drover-proxy-r75i}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04ci#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04cj#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#; s#memory: 2Gi}#memory: 1536Mi}#g" \
     -e "s#completions: 4#completions: 3#; s#parallelism: 4#parallelism: 1#; s#maxFailedIndexes: 4#maxFailedIndexes: 3#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"3\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
