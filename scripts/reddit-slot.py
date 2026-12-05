@@ -175,6 +175,13 @@ def do(s, mode):
     try:
         r = subprocess.run([DROVER, 'run', s['prof'], '--seat', 'unibrowse', '--steps', f.name, '--timeout', str(budget)],
                            capture_output=True, text=True, timeout=budget + 420)  # + drover's up-to-300s slot wait and exit start
+    except subprocess.TimeoutExpired as e:
+        # 12-05 slot 1 hung 1569s and the uncaught timeout killed `run`, so slots 2-10 never fired.
+        # Report it and let the caller move to the next slot. No log line: the slot stays open for a retry.
+        out = (e.stdout or b'')[-1500:] if isinstance(e.stdout, bytes) else (e.stdout or '')[-1500:]
+        err = (e.stderr or b'')[-800:] if isinstance(e.stderr, bytes) else (e.stderr or '')[-800:]
+        print('TIMEOUT', s['user'], out, err, flush=True)
+        return ''
     finally:
         pathlib.Path(f.name).unlink(missing_ok=True)
     print(r.stdout[-1500:], r.stderr[-800:])
