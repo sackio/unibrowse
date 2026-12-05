@@ -260,6 +260,50 @@ def cmd_whoami(args):
     print("%s holds: %s" % (args.seat, ", ".join(held) if held else "(nothing)"))
 
 
+RELAUNCH_MAX = 3            # launches of one profile ...
+RELAUNCH_WINDOW_S = 15 * 60  # ... per this window
+LOAD_MAX_PER_CPU = 4.0       # refuse to start a Chrome above this 1-min load per core
+
+
+def _launch_gate(path, name):
+    """Refuse a launch that repeats a failing one too fast, or that would start
+    yet another Chrome on a host that is already drowning.
+
+    unibrowse/mj (2026-12-02): reddit-individualgrape was launched 5x in 16 min --
+    a timed-out read pass, killed and retried by hand while office sat at load 40.
+    Each launch of a pinned profile is a Nord login, and the burst drew the Nord
+    auth throttle fleet-wide. The gate is per PROFILE, so it catches the retry
+    whoever the caller is. Overrides, for a person who knows why:
+    DROVER_RELAUNCH_OK=1 (backoff) and DROVER_IGNORE_LOAD=1 (load).
+    """
+    now = time.time()
+    if os.environ.get("DROVER_IGNORE_LOAD") != "1":
+        load, cpus = os.getloadavg()[0], os.cpu_count() or 1
+        if load > LOAD_MAX_PER_CPU * cpus:
+            raise SystemExit("⛔ load %.1f on %d cores (> %.0f): not starting another Chrome for %s. "
+                             "Wait for the host to settle; DROVER_IGNORE_LOAD=1 to override."
+                             % (load, cpus, LOAD_MAX_PER_CPU * cpus, name))
+    log = path + ".launches"
+    try:
+        with open(log) as f:
+            stamps = [float(x) for x in f.read().split() if x.strip()]
+    except (OSError, ValueError):
+        stamps = []
+    recent = [t for t in stamps if now - t < RELAUNCH_WINDOW_S]
+    if len(recent) >= RELAUNCH_MAX and os.environ.get("DROVER_RELAUNCH_OK") != "1":
+        wait = int(RELAUNCH_WINDOW_S - (now - min(recent))) + 1
+        raise SystemExit("⛔ %s was launched %d times in the last %d min. A retry loop on a pinned "
+                         "profile is a Nord login storm (unibrowse/mj). Find out why the last run "
+                         "failed; next launch allowed in %ds (DROVER_RELAUNCH_OK=1 to override)."
+                         % (name, len(recent), RELAUNCH_WINDOW_S // 60, wait))
+    try:
+        fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write("\n".join("%.0f" % t for t in recent + [now]) + "\n")
+    except OSError:
+        pass
+
+
 def _drive(path, name, steps, seat, egress, timeout):
     """Reserve for the run (refreshing if the seat already holds it), route the
     egress, run the container (which takes the Chrome lock itself), print the
@@ -269,6 +313,7 @@ def _drive(path, name, steps, seat, egress, timeout):
         rec = _lock.reservation(name)
         raise SystemExit("⛔ %s is reserved by %s -- not yours. `drover release %s --steal` "
                          "only if abandoned." % (name, rec.get("seat"), name))
+    _launch_gate(path, name)
     pre = _lock.reservation(name)
     held_before = bool(pre) and pre.get("seat") == seat
     ttl = max(int(timeout / 60) + 2, 5)
