@@ -20,7 +20,7 @@ $K create secret generic drover-proxy-lcf --from-literal=DROVER_PROXY="$(cat "$D
 # 12-01 (business-2): lcf solves go to /solve/lcf, so the broker counts them against lcf's $0.50/day reserve.
 # 12-01: 2Gi/3Gi + the base yaml mem guard after drover-lcf OOMKilled at 1536Mi. SHOPIFY_PAID stays (Ben freelance/am4; business-2 11:32).
 sed -e "s#name: drover-outreach#name: drover-lcf#g; s#name: drover-proxy}#name: drover-proxy-lcf}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-04cj#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-05ck#" \
     -e "s#- {name: NOPAID_BRANDS#- {name: SHOPIFY_PAID, value: \"1\"}\n            - {name: NOPAID_BRANDS#" \
     -e "s#- {name: NOPAID_BRANDS#- {name: SOLVE_LANE, value: lcf}\n            - {name: DROVER_SOLVER_URL, value: \"$($K get secret drover-solver -o jsonpath='{.data.DROVER_SOLVER_URL}' | base64 -d)/lcf\"}\n            - {name: NOPAID_BRANDS#" \
     -e "s#requests: {cpu: \"1\", memory: 1536Mi}#requests: {cpu: \"1\", memory: 2Gi}#; s#limits: {cpu: \"1\", memory: 1536Mi}#limits: {cpu: \"1\", memory: 3Gi}#; s#completions: 4#completions: 6#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \

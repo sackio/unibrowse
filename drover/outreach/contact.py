@@ -1017,6 +1017,17 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             except Exception:
                 pass
         return done("noform", found.get("why", "no form"))
+    # Edlio "secure messages" (/apps/contact/): mousedown on any field opens
+    # #authentication_modal, "verify your identity ... Sign in with" Google or
+    # Microsoft, and the send needs that OAuth token. Not a dismissable popup:
+    # r40 12-05 read it as "covered by header.cf / p.modal-message /
+    # div.modal-content". We never sign in, so it is a login wall.
+    if not signup:
+        try:
+            if b.eval("!!(document.querySelector('#authentication_modal') && document.querySelector('#auth_id,[name=auth_id]'))"):
+                return done("noform", "login-required: Edlio secure messages (Google/Microsoft sign-in)")
+        except Exception:
+            pass
     if not signup:
         try:
             why = b.eval(NOT_CONTACT)
