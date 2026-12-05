@@ -12,8 +12,9 @@ dl=list(open(f'{sys.argv[1]}/r82intl-forms-done.tsv'))[1:]
 RK=os.environ.get('RETRY_KEYS',''); RT=set(open(RK).read().split()) if RK and os.path.exists(RK) else set(); skip={l.split('\t')[1] for l in dl}-RT;  # RETRY_KEYS: errored orgs re-run after a fix (Ben #unibrowse-v2 11-03 15:00)
 left=200-sum(l.startswith(time.strftime('%Y-%m-%d')) for l in dl); seen=set()
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcountry\tregion')
+SKN={s.strip() for s in skip}
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r82intl-forms.tsv'), delimiter='\t')):
-    if r['org'] in skip or r['org'] in seen or (left<=0 and r['org'] not in RT): continue  # dedupe on org; 200/day (business-2 11-04 10:50, Ben 10:46)
+    if r['org'].replace('\u2019',"'").replace('\u2018',"'").split('|')[0].strip() in SKN or r['org'] in seen or (left<=0 and r['org'] not in RT): continue  # dedupe on org; 200/day (business-2 11-04 10:50, Ben 10:46)
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass

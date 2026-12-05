@@ -11,8 +11,9 @@ import time
 dl=list(open(f'{sys.argv[1]}/r82-forms-done.tsv'))[1:]
 skip={l.split('\t')[1] for l in dl}; left=150-sum(l.startswith(time.strftime('%Y-%m-%d')) for l in dl); seen=set()
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
+SKN={s.strip() for s in skip}
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r82-forms.tsv'), delimiter='\t')):
-    if r['org'] in skip or r['org'] in seen or left<=0: continue  # dedupe on org; 150/day
+    if r['org'].replace('\u2019',"'").replace('\u2018',"'").split('|')[0].strip() in SKN or r['org'] in seen or left<=0: continue  # dedupe on org; 150/day
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
