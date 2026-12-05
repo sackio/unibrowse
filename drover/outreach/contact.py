@@ -926,6 +926,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     # Chrome's own error page (TLS/connection failure) has no form, and was graded noform: 12-02 signup
     # noform re-check, 276 of 660 "missed" forms were https ERR_SSL_PROTOCOL_ERROR / ERR_CONNECTION_CLOSED
     # sites that serve the form over http. Try http once; still an error page -> blocked, not noform.
+    def egress_canary():
+        """'' when the proxy carries a known-good page; else what failed. A dead VPN exit shows as
+        ERR_EMPTY_RESPONSE or as HTTP 500 on every site (12-05: 815 blocked rows, then 38 'http 500')."""
+        try:
+            b.navigate("https://www.google.com/generate_204", settle=1.0)
+            e = b.eval(NAVERR)
+            if e:
+                return e
+            cs = int(b.eval("(performance.getEntriesByType('navigation')[0] || {}).responseStatus || 0") or 0)
+            return "" if cs in (0, 204) else f"canary http {cs}"
+        except Exception as e:
+            return f"canary navigate: {e}"[:80]
     NAVERR = "(location.href.startsWith('chrome-error:') ? (document.body.innerText.match(/ERR_[A-Z_]+/) || ['ERR'])[0] : '')"
     try:
         nerr = b.eval(NAVERR)
@@ -937,11 +949,7 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             # stops it; the proxy then answers ERR_EMPTY_RESPONSE to everything), every row read
             # `blocked` and was never retried (r40/r75/r75intl 12-04..05, ~550 rows). A canary
             # that also fails = egress dead: status `egress`, which lane.py turns into no ROW + shard exit.
-            try:
-                b.navigate("https://www.google.com/generate_204", settle=1.0)
-                cerr = b.eval(NAVERR)
-            except Exception as e:
-                cerr = f"canary navigate: {e}"[:80]
+            cerr = egress_canary()
             if cerr:
                 return done("egress", f"egress dead: {nerr} on site, {cerr} on canary")
             return done("blocked", f"net: {nerr} over https and http")
@@ -1070,6 +1078,10 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             st = int(b.eval("(performance.getEntriesByType('navigation')[0] || {}).responseStatus || 0") or 0)
         except Exception:
             st = 0
+        if st >= 500:
+            cerr = egress_canary()
+            if cerr:
+                return done("egress", f"egress dead: http {st} on site, {cerr} on canary")
         if st >= 400 and signup:   # signup only: a contact lane ends on a guessed /contact path that may 404
             return done("blocked", f"http {st}: {found.get('why', 'no form')}")
         if cfg.get("SIGNUP_RX"):   # records lane: a login/account wall is needs-signup, not noform (never sign up)
