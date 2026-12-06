@@ -314,8 +314,8 @@
   "site": "Persona entrepreneurship: Proton Mail + Reddit (business.seo)",
   "url": "https://old.reddit.com/",
   "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
+  "vpn_host": "us5846.nordvpn.com",
+  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP | pinned to us5846 (45.144.113.153), the exit in business-16 _egress.map, 2026-12-06"
  },
  "persona-seo": {
   "kind": "service",
@@ -331,5 +331,29 @@
   "url": "https://riders.uber.com/trips",
   "expect": "Past|Upcoming|Trips",
   "egress": "house"
+ },
+ "persona-civic1": {
+  "kind": "service",
+  "site": "Persona civic 1: Proton Mail, read-only newsletters (business.seo)",
+  "url": "https://account.proton.me/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
+ },
+ "persona-civic2": {
+  "kind": "service",
+  "site": "Persona civic 2: Proton Mail, read-only newsletters (business.seo)",
+  "url": "https://account.proton.me/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
+ },
+ "persona-civic3": {
+  "kind": "service",
+  "site": "Persona civic 3: Proton Mail, read-only newsletters (business.seo)",
+  "url": "https://account.proton.me/",
+  "egress": "pinned",
+  "vpn_host": "auto",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
  }
 }
