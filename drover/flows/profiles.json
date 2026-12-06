@@ -337,23 +337,23 @@
   "site": "Persona civic 1: Proton Mail, read-only newsletters (business.seo)",
   "url": "https://account.proton.me/",
   "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
+  "vpn_host": "us8666.nordvpn.com",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8666 (187.14.50.146) 2026-12-06, pinned"
  },
  "persona-civic2": {
   "kind": "service",
   "site": "Persona civic 2: Proton Mail, read-only newsletters (business.seo)",
   "url": "https://account.proton.me/",
   "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
+  "vpn_host": "us5825.nordvpn.com",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us5825 (185.195.59.109) 2026-12-06, pinned"
  },
  "persona-civic3": {
   "kind": "service",
   "site": "Persona civic 3: Proton Mail, read-only newsletters (business.seo)",
   "url": "https://account.proton.me/",
   "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit"
+  "vpn_host": "us8667.nordvpn.com",
+  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8667 (62.182.98.253) 2026-12-06, pinned"
  }
 }
