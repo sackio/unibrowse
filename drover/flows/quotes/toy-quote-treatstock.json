@@ -1,0 +1,55 @@
+{
+ "_profile": "treatstock-quote",
+ "_ext": "zip",
+ "_note": "Treatstock marketplace, no login. Uploads OBJ+MTL+PNG zip (accepts stl/ply/obj/3mf/step/zip), Next, picks material group Full-Color Sandstone, reads vendor offers (price + delivery to the browser's geo location, house IP = Randolph US; set Location to change). Quote only; never clicks Buy.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.treatstock.com/upload"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.zip"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "click",
+   "sel": "button,a",
+   "text": "^Next$"
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "click",
+   "sel": "a,li,span,div,button",
+   "text": "^Full-Color Sandstone$"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "eval",
+   "as": "mat",
+   "js": "[...document.querySelectorAll('select')].filter(s=>s.offsetParent).map(s=>[...s.options].map(o=>o.text).join(',').slice(0,200)).join(' ## ')"
+  },
+  {
+   "do": "eval",
+   "as": "offers",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Sort by');return t.slice(i,i+2500)})()"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-treatstock.png"
+  }
+ ]
+}

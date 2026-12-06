@@ -1,0 +1,89 @@
+{
+ "_profile": "sculpteo-pushbuild",
+ "_ext": "zip",
+ "_note": "Sculpteo quote-only, anonymous (no login needed for the configurator; revisiting the /print/ URL later DOES redirect to login, so upload+read in one run). Upload accepts zip of OBJ+MTL+PNG. Reads default (SLS PA12), Polyjet (VeroWhite only) and MJF (PA12 dyed) prices. As of 2026-12-06 Sculpteo lists NO full-colour process online. Shipping is not shown before cart/login. If a cookie banner blocks, add {do:click,text:'^Allow all cookies$'} (it no-matches and aborts when cookies are already set).",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.sculpteo.com/en/upload/"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.zip"
+  },
+  {
+   "do": "wait",
+   "seconds": 75
+  },
+  {
+   "do": "click",
+   "sel": "button,a,input",
+   "text": "^Next$"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "eval",
+   "as": "url",
+   "js": "location.href"
+  },
+  {
+   "do": "eval",
+   "as": "url",
+   "js": "location.href+' '+(document.body.innerText.match(/\\$ ?[\\d.]+/g)||[]).slice(0,4).join(',')"
+  },
+  {
+   "do": "click",
+   "sel": "li,a,div,span,button",
+   "text": "^Polyjet \\(Resin\\)$"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "eval",
+   "as": "polyjet",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Production mode');const j=t.lastIndexOf('Material');return t.slice(i,i+500)+' ### '+t.slice(j,j+900)})()"
+  },
+  {
+   "do": "eval",
+   "as": "pjmat",
+   "js": "[...document.querySelectorAll('select')].map(x=>[...x.options].map(o=>o.textContent.trim()).join('/')).join(' || ')+' ## '+[...document.querySelectorAll('li,[class*=material] *')].filter(e=>e.children.length==0&&/vero|color|colour|multi|full/i.test(e.textContent)).map(e=>e.tagName+':'+e.textContent.trim().slice(0,40)).slice(0,30).join(' | ')"
+  },
+  {
+   "do": "click",
+   "sel": "li,a,div,span,button",
+   "text": "^Multijet Fusion \\(Plastic\\)$"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "eval",
+   "as": "mjf",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Production mode');const j=t.lastIndexOf('Material');return t.slice(i,i+500)+' ### '+t.slice(j,j+900)})()"
+  },
+  {
+   "do": "eval",
+   "as": "mjfmat",
+   "js": "[...document.querySelectorAll('select')].slice(1,5).map(x=>[...x.options].map(o=>o.textContent.trim()).join('/')).join(' || ')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-sculpteo.png"
+  }
+ ],
+ "_egress": "house"
+}

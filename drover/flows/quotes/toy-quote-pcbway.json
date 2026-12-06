@@ -1,0 +1,44 @@
+{
+ "_profile": "pcbway-pushbuild",
+ "_ext": "obj",
+ "_note": "PCBWay 3D printing (Pushbuild account, logged in). Rejects ZIP: pass the bare .obj (toy-quote stages it as /out/model.obj; colour texture is NOT carried). Instant form has no full-colour material (Resin/Nylon/PLA... only); 3D-printing price and lead time show RFQ (manual review). Reads the row, resin types and price/shipping block. Quote only.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.pcbway.com/rapid-prototyping/manufacture/?type=2"
+  },
+  {
+   "do": "wait",
+   "seconds": 10,
+   "path": "/out/model.obj"
+  },
+  {
+   "do": "upload",
+   "sel": "input[type=file][accept*=obj][multiple]",
+   "path": "/out/model.obj"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "eval",
+   "as": "row",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('model.obj');return t.slice(i,i+300)})()"
+  },
+  {
+   "do": "eval",
+   "as": "resin",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Type of Resin');return t.slice(i,i+900)})()"
+  },
+  {
+   "do": "eval",
+   "as": "price",
+   "js": "(document.body.innerText.replace(/\\s+/g,' ').match(/[^$]{0,60}\\$\\s?[\\d,.]+[^$]{0,40}/g)||[]).slice(0,10).join(' | ')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-pcbway.png"
+  }
+ ]
+}

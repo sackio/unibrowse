@@ -1,0 +1,49 @@
+{
+ "_profile": "materialise-quote",
+ "_ext": "zip",
+ "_vault": "/mnt/nas/data/.secrets/materialise-thingsofyou.env",
+ "_note": "UNVERIFIED STUB 2026-12-06. i.materialise merged into Materialise OnSite (onsite.materialise.com): login required for any quote. Account registration for hello@thingsofyou.com NOT completed (state autocomplete selector failed; drover password cap 2/24h then exhausted). Vault file holds the intended password. Steps: login + find upload input; upload/material/price steps still to be built. Source the vault env before running. Contains a password step (counts toward the cap).",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://onsite.materialise.com/en/account/login"
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "type",
+   "sel": "#UserName",
+   "env": "LOGIN"
+  },
+  {
+   "do": "type",
+   "sel": "#Password",
+   "env": "PASSWORD"
+  },
+  {
+   "do": "click",
+   "sel": "button,input[type=submit]",
+   "text": "^Submit$"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "eval",
+   "as": "home",
+   "js": "location.href+' || '+document.body.innerText.replace(/\\s+/g,' ').slice(0,900)"
+  },
+  {
+   "do": "eval",
+   "as": "inputs",
+   "js": "[...document.querySelectorAll('input[type=file]')].map(i=>(i.accept||'')+'/'+(i.id||i.name)).join(' ; ')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-materialise.png"
+  }
+ ]
+}

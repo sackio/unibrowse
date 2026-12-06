@@ -1,0 +1,115 @@
+{
+ "_profile": "sw-fresh1",
+ "_egress": "us-vpn",
+ "_ext": "zip",
+ "_note": "Shapeways (order.shapeways.com, Pushbuild account ops@pushbuild.com, vault shapeways-pushbuild.env, profile sw-fresh1 logged in, use us-vpn). Quote only. Creates a NEW draft quote each run, uploads, picks Millimeters (clickxy: plain click lands ~143px off on this profile), Add Part, reads the default SLS PA12 White price, then lists processes and Material Jetting materials. As of 2026-12-06 no full-colour material is offered (Material Jetting = MJP VisiJet M2R CL/CST/TN only). Shipping needs an address on the quote (not set). Use press(Enter) for buttons; mouse clicks miss on this profile. Relaunch guard: space runs >=5 min.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://order.shapeways.com/quotes"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^New Quote$"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "eval",
+   "as": "quote_url",
+   "js": "location.href"
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.zip"
+  },
+  {
+   "do": "wait",
+   "seconds": 90
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^Millimeters/.test(b.textContent.trim()));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height,devicePixelRatio,innerHeight]})()"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "press",
+   "sel": "button",
+   "text": "^Add Part$",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "eval",
+   "as": "default_price",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').replace(/^.*?Change Materials/,'').slice(0,400)"
+  },
+  {
+   "do": "press",
+   "sel": "button",
+   "text": "^Change Specifications$",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "press",
+   "sel": "button,[role=combobox],[role=button]",
+   "text": "^SLS \\(Selective",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "eval",
+   "as": "processes",
+   "js": "[...new Set([...document.querySelectorAll('button,[role=option],li')].filter(e=>e.offsetParent).map(e=>e.innerText.split('\\n')[0].trim()).filter(t=>t&&t.length<60))].join(' | ').slice(0,800)"
+  },
+  {
+   "do": "press",
+   "sel": "button,[role=option],li",
+   "text": "^Material Jetting",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "press",
+   "sel": "button,[role=combobox],[role=button]",
+   "text": "^Select a material",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "eval",
+   "as": "mj_materials",
+   "js": "[...new Set([...document.querySelectorAll('button,[role=option],li')].filter(e=>e.offsetParent).map(e=>e.innerText.split('\\n')[0].trim()).filter(t=>/MJP|Visijet|Colou?r|Vivid/i.test(t)))].join(' | ').slice(0,800)"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-shapeways.png"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# toy-quote <supplier> <model.zip|stl|obj> [--seat S]
+# Re-runs the saved quote flow quotes/toy-quote-<supplier>.json against a model file.
+# The model is staged into the supplier's drover profile shots dir as /out/model.<ext>;
+# each flow's "upload" step reads /out/model.zip (or model.<ext> as noted in the flow's
+# "_profile"/"_ext" header). Quote only: no flow places an order or enters payment.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+sup=${1:?supplier}; model=${2:?model file}; seat=${3:-${ATC_SUBSCRIBER_ID:-toy-quote}}
+flow="$here/toy-quote-$sup.json"; [ -f "$flow" ] || { echo "no flow $flow" >&2; ls "$here" >&2; exit 2; }
+prof=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["_profile"])' "$flow")
+egress=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("_egress","house"))' "$flow")
+ext=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("_ext","zip"))' "$flow")
+shots=/mnt/nas/data/.secrets/drover-profiles/$prof-shots
+mkdir -p "$shots"
+if [ "$ext" != zip ] && [[ "$model" == *.zip ]]; then   # flow wants a bare mesh (e.g. PCBWay rejects zips)
+  t=$(mktemp -d); unzip -o -j -q "$model" "*.$ext" -d "$t"; mv "$t"/*."$ext" "$shots/model.$ext"; rm -rf "$t"
+else cp "$model" "$shots/model.$ext"; fi
+chmod 644 "$shots/model.$ext"
+steps=$(mktemp); python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1]))["steps"]))' "$flow" > "$steps"
+timeout 900 "$here/../drover" run "$prof" --seat "$seat" --steps "$steps" --egress "$egress" --timeout 840
+rm -f "$steps"

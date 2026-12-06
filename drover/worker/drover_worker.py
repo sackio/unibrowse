@@ -1972,6 +1972,9 @@ def job_session(b, url, steps, out, shot):
                 elif do == "click":
                     loc, m = target(st)
                     if st.get("text") and m is None:
+                        if st.get("optional"):   # a dialog that is there or not (Craftcloud settings, 12-06)
+                            note(i, st, "skipped", {"text": st.get("text")})
+                            continue
                         note(i, st, "no-match", {"text": st.get("text")})
                         break
                     # ⛔ Hands.click RETURNS NONE ON SUCCESS -- it has no return

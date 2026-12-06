@@ -1,0 +1,97 @@
+{
+ "_profile": "jlc-thingsofyou",
+ "_ext": "zip",
+ "_note": "JLC3DP WJP Full Color Resin, no finish, qty 1. Account hello@thingsofyou.com (vault jlc3dp-thingsofyou.env), profile logged in via transplant. Upload does not survive a reload: one run. Ends on the quote page; never clicks Submit Order / Save to Cart.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://jlc3dp.com/3d-printing-quote"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.zip"
+  },
+  {
+   "do": "wait",
+   "seconds": 120
+  },
+  {
+   "do": "eval",
+   "as": "item",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').match(/\\d[\\d.]*×[\\d.×]+ cm, Volume: [\\d.]+ cm³/)?.[0]||'NOITEM'"
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "Edit Specifications"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "click",
+   "sel": ".el-dialog__body *",
+   "text": "^WJP\\(Resin\\)$"
+  },
+  {
+   "do": "wait",
+   "seconds": 6
+  },
+  {
+   "do": "click",
+   "sel": ".el-dialog__body *",
+   "text": "^Full Color Resin$"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "click",
+   "sel": ".el-dialog__body button",
+   "text": "^No$"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "eval",
+   "as": "dlg_btns",
+   "js": "[...document.querySelectorAll('.el-dialog')].filter(d=>d.offsetParent&&/Edit Specifications/.test(d.innerText)).map(d=>[...d.querySelectorAll('button')].filter(b=>/^(Yes|No|Save)$/.test(b.textContent.trim())).map(b=>b.textContent.trim()+'['+b.className+']').join(' | ')+' :: '+(d.innerText.replace(/\\s+/g,' ').match(/Surface Finish.{0,160}/)||[''])[0]).join('')"
+  },
+  {
+   "do": "eval",
+   "as": "part_price",
+   "js": "[...document.querySelectorAll('.el-dialog')].filter(d=>d.offsetParent&&/Edit Specifications/.test(d.innerText)).map(d=>{const t=d.innerText.replace(/\\s+/g,' ');return (t.match(/Price \\$[\\d.]+/)||[''])[0]}).join('')"
+  },
+  {
+   "do": "click",
+   "sel": ".el-dialog__body button",
+   "text": "^Save$"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "eval",
+   "as": "warnings",
+   "js": "[...document.querySelectorAll('.el-message,.el-alert,.el-notification,[class*=risk],[class*=warn]')].filter(e=>e.offsetParent).map(e=>e.innerText.replace(/\\s+/g,' ').slice(0,200)).join(' | ')||'none shown'"
+  },
+  {
+   "do": "eval",
+   "as": "order_summary",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const j=t.indexOf('Build Time');return t.slice(Math.max(0,j-450),j+200)})()"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote.png"
+  }
+ ]
+}

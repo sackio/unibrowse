@@ -1,0 +1,129 @@
+{
+ "_profile": "craftcloud-thingsofyou",
+ "_ext": "zip",
+ "_note": "Craftcloud quote, full colour. Uploads /out/model.zip (OBJ+MTL+PNG zip accepted), deletes earlier uploads first (they persist in site storage and would add to the price) (check the 'model' READ shows 1 model), lists colour materials (search 'color'), then reads all offers for High Definition Full Color PolyJet (the only texture full-colour material Craftcloud offered US, 2026-12-06; no sandstone/MJF colour). Prices are for country US (Craftcloud prices by country, not ZIP). Material IDs in the offer URL are Craftcloud catalogue ids; if the offer page is empty, re-find them via search 'polyjet' > Select material > Select finish > See offers. Quote only: never clicks Add to cart.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://craftcloud3d.com/en/upload"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "delcookies",
+   "domain": "craftcloud3d.com"
+  },
+  {
+   "do": "nav",
+   "url": "https://craftcloud3d.com/en/upload"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Delete$",
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "click",
+   "sel": "[role=dialog] button,[class*=modal i] button,[class*=dialog i] button",
+   "text": "^(Delete|Yes|Confirm|OK)",
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "eval",
+   "as": "before",
+   "js": "(document.body.innerText.match(/\\d+ models? (uploaded|selected)/)||['0 models'])[0]"
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.zip"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Confirm & continue$",
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "eval",
+   "as": "model",
+   "js": "(document.body.innerText.replace(/\\s+/g,' ').match(/\\d+ models? (uploaded|selected)|[\\w-]+ \\.\\w+ [\\d.]+ \u00d7 [\\d.]+ \u00d7 [\\d.]+ mm [\\d,.]+ mm\u00b3/g)||['NO MODEL']).join(' | ')"
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^See Materials & Prices$"
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "click",
+   "sel": "input[placeholder='Search\u2026']"
+  },
+  {
+   "do": "type",
+   "sel": "input[placeholder='Search\u2026']",
+   "text": "color"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "eval",
+   "as": "colour_materials",
+   "js": "(()=>{const out=[];document.querySelectorAll('button').forEach(b=>{if(!/^Select material$/.test(b.textContent.trim()))return;let c=b;for(let k=0;k<8&&c&&!/Best offer/.test(c.innerText)||(c&&!c.querySelector('h2,h3,h4,[class*=title i]')&&k<8);k++)c=c.parentElement;if(!c)return;const t=c.innerText.replace(/\\s+/g,' ');const name=(c.querySelector('h2,h3,h4')||{}).textContent||t.slice(0,40);const m=t.match(/Best offer \\$[\\d,.]+ \\+ \\$[\\d,.]+ shipping Delivery from [^S]{0,20}/);const o=t.match(/\\d+ offers? available/);const w=t.match(/Min\\. wall thickness: [\\d.]+ mm/);out.push(name.trim()+' :: '+(m?m[0]:'?')+' :: '+(o?o[0]:'')+' :: '+(w?w[0]:''))});return [...new Set(out)].join(' || ')})()"
+  },
+  {
+   "do": "nav",
+   "url": "https://craftcloud3d.com/en/material/offer?materialId=dad96756-d2aa-5b72-80a7-7b594c63eb82&finishGroupId=753cd6ac-461f-5f2b-bd5c-e44d0243cd96&materialConfigId=a69b05d8-39b9-5f3e-bd47-9df42b4b84c3"
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "eval",
+   "as": "polyjet_offers_1_4",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Price Est');return t.slice(i+40).split('Add to cart').slice(0,4).map(c=>{const tot=(c.match(/\\$([\\d,.]+)/)||[])[1];const sh=/Free shipping/.test(c)?'free':((c.match(/\\$([\\d.]+) - Shipping/)||[])[1]);const d=(c.match(/([A-Z][a-z]{2}\\. \\d+ - (?:[A-Z][a-z]{2}\\. )?\\d+)/)||[])[1];const sp=(c.match(/(Economy|Express|Standard|Priority)/)||[])[1]||'';const v=(c.match(/([A-Z][\\w ]+?) by (.+?) \\d\\.\\d\\d/)||[]);return '$'+tot+' ship:'+sh+' '+sp+' '+d+' '+(v[1]||'')+'/'+(v[2]||'')}).join(' | ')})()"
+  },
+  {
+   "do": "eval",
+   "as": "polyjet_offers_5_8",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Price Est');return t.slice(i+40).split('Add to cart').slice(4,8).map(c=>{const tot=(c.match(/\\$([\\d,.]+)/)||[])[1];const sh=/Free shipping/.test(c)?'free':((c.match(/\\$([\\d.]+) - Shipping/)||[])[1]);const d=(c.match(/([A-Z][a-z]{2}\\. \\d+ - (?:[A-Z][a-z]{2}\\. )?\\d+)/)||[])[1];const sp=(c.match(/(Economy|Express|Standard|Priority)/)||[])[1]||'';const v=(c.match(/([A-Z][\\w ]+?) by (.+?) \\d\\.\\d\\d/)||[]);return '$'+tot+' ship:'+sh+' '+sp+' '+d+' '+(v[1]||'')+'/'+(v[2]||'')}).join(' | ')})()"
+  },
+  {
+   "do": "eval",
+   "as": "warnings",
+   "js": "(document.body.innerText.replace(/\\s+/g,' ').match(/[^.]{0,80}(thin|wall thickness|printab|not printable|warning)[^.]{0,100}/gi)||['none']).slice(0,5).join(' | ')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-craftcloud.png"
+  }
+ ]
+}
