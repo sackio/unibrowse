@@ -930,12 +930,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
         """'' when the proxy carries a known-good page; else what failed. A dead VPN exit shows as
         ERR_EMPTY_RESPONSE or as HTTP 500 on every site (12-05: 815 blocked rows, then 38 'http 500')."""
         try:
-            b.navigate("https://www.google.com/generate_204", settle=1.0)
+            # Not generate_204: Chrome does not commit a 204 navigation, so the tab kept the site's
+            # error/5xx page and every canary read as dead (12-05 17:00-23:40, signups 0 rows). about:blank
+            # first, then a page that answers 200, and the URL must actually be the canary's.
+            b.navigate("about:blank", settle=0.3)
+            b.navigate("https://www.google.com/robots.txt", settle=1.0)
             e = b.eval(NAVERR)
             if e:
                 return e
+            if "google.com/robots.txt" not in (b.eval("location.href") or ""):
+                return "canary did not load"
             cs = int(b.eval("(performance.getEntriesByType('navigation')[0] || {}).responseStatus || 0") or 0)
-            return "" if cs in (0, 204) else f"canary http {cs}"
+            return "" if cs in (0, 200) else f"canary http {cs}"
         except Exception as e:
             return f"canary navigate: {e}"[:80]
     NAVERR = "(location.href.startsWith('chrome-error:') ? (document.body.innerText.match(/ERR_[A-Z_]+/) || ['ERR'])[0] : '')"
