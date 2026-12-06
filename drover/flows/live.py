@@ -26,7 +26,7 @@ call into it.
 import json, os, socket, subprocess, sys, time, urllib.request, pathlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import _drover, _lock  # noqa: E402
+import _drover, _lock, navpolicy  # noqa: E402
 
 PROFILES_DIR = _lock.PROFILES_DIR
 
@@ -175,6 +175,10 @@ class Live:
         return r
 
     def _op(self, op, timeout=120, **kw):
+        if op == "navigate":
+            why = navpolicy.refuse(kw.get("url"))
+            if why:
+                return {"ok": False, "error": why}
         req = urllib.request.Request(f"http://127.0.0.1:{self.port}/", json.dumps({"op": op, **kw}).encode(),
                                      {"Content-Type": "application/json"})
         try:

@@ -33,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import _drover            # noqa: E402
 import _lock              # noqa: E402
+import navpolicy          # noqa: E402
 
 REGISTRY = os.path.join(HERE, "profiles.json")
 VPN_PROXY = "/mnt/nas/data/code/scripts/vpn-proxy"
@@ -391,6 +392,10 @@ def cmd_run(args):
         raise SystemExit("⛔ could not read --steps %s: %s" % (args.steps, e))
     if not isinstance(steps, list):
         raise SystemExit("⛔ --steps must be a JSON array of step objects.")
+    for st in steps:
+        why = isinstance(st, dict) and st.get("do") in ("nav", "navigate") and navpolicy.refuse(st.get("url"))
+        if why:
+            raise SystemExit(why)
     r = _drive(path, args.name, steps, args.seat, args.egress, args.timeout)
     if args.reads_json:
         # READ[...] lines on stdout stop at 600 chars; the full values land here (12-04).
@@ -404,6 +409,9 @@ def cmd_open(args):
     url = args.url or (registry().get(args.name) or {}).get("url")
     if not url:
         raise SystemExit("⛔ %s has no url in the registry; pass --url." % args.name)
+    why = navpolicy.refuse(url)
+    if why:
+        raise SystemExit(why)
     out = path + "-shots"
     os.makedirs(out, exist_ok=True)
     try:
