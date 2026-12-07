@@ -792,6 +792,24 @@ BRAND_NAME = {"pushbuild.com": "Pushbuild", "tripathand.app": "Trip at Hand", "o
               "inklingbook.com": "Inkling", "returnedequity.com": "Returned Equity", "journeyfolio.app": "JourneyFolio",
               "katamacreek.com": "Katama Creek",
               "getthingsofyou.com": "Things of You", "thingsofyouhq.com": "Things of You"}
+VSELECT_OPEN = r"""(() => {
+  const i = [...document.querySelectorAll("input.vs__search")].find(i =>
+    (i.required || i.getAttribute('aria-required') === 'true') && i.getBoundingClientRect().width > 0
+    && !(i.closest('.v-select') && i.closest('.v-select').querySelector('.vs__selected'))
+    && !i.dataset.ubVsTried);
+  if (!i) return false;
+  i.dataset.ubVsTried = '1'; i.focus(); i.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+  return true;
+})()"""
+VSELECT_PICK = r"""((prefer) => {
+  const os = [...document.querySelectorAll('.vs__dropdown-option')].filter(o => !o.classList.contains('vs__dropdown-option--disabled'));
+  if (!os.length) return '';
+  let o = null;   // prefer is '|'-separated, tried IN ORDER (first alternative wins, not first option)
+  for (const p of (prefer || '').split('|').filter(Boolean)) { const rx = new RegExp(p, 'i'); o = os.find(x => rx.test(x.textContent)); if (o) break; }
+  o = o || os[0];
+  o.click(); return o.textContent.trim();
+})"""
+
 FILL_REQUIRED = r"""((vals) => {
   const seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
@@ -839,6 +857,13 @@ FILL_REQUIRED = r"""((vals) => {
     "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]),textarea,select")];
   for (const e of ctrls) {
     if (!req(e) || e.disabled || e.readOnly || !seen(e)) continue;
+    // vue-select (NextRequest "Department", rerq 12-07): the search input stays '' after a pick; the
+    // choice lives in .vs__selected. VSELECT_PICK below makes the pick; here only judge it.
+    if (e.classList.contains('vs__search')) {
+      const vs = e.closest('.v-select');
+      if (!(vs && vs.querySelector('.vs__selected'))) remaining.push({t: 'vselect', label: (e.id || '').slice(0, 40)});
+      continue;
+    }
     const t = (e.type || e.tagName).toLowerCase();
     if (t === 'radio') {                        // which option is right is ambiguous: leave it, let the skip fire
       if (!form.querySelector('input[type=radio][name="' + CSS.escape(e.name || '') + '"]:checked'))
@@ -1270,6 +1295,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
     # required" (business 2026-11-03); a required phone has no persona value, so
     # such a form ends here instead of at a paid-and-failed submit.
     if True:  # signups too (11-09)
+        # Required vue-select dropdowns first (NextRequest records portals: St. Louis MO, Tangipahoa LA,
+        # Suwannee FL ended noform-required on an empty "Department", rerq 12-07). Open in one eval, pick
+        # in the next: the options render on Vue's next tick. Prefer cfg SELECT_PREFER, else the first.
+        for _ in range(4):
+            try:
+                if not b.eval(VSELECT_OPEN):
+                    break
+                time.sleep(0.6)
+                b.eval(VSELECT_PICK + "(" + json.dumps(cfg.get("SELECT_PREFER") or "") + ")")
+                time.sleep(0.4)
+            except Exception:
+                break
         try:
             req_fill = json.loads(b.eval(FILL_REQUIRED + "(" + json.dumps(values) + ")") or "{}")
         except Exception:

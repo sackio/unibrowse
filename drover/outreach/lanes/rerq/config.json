@@ -13,5 +13,6 @@
 "REF_RX": "(?:request|reference|confirmation|tracking|ticket|case|submission)\\s*(?:number|no\\.?|#|id)?\\s*(?:is)?\\s*[:#]?\\s*([A-Z]{0,8}-?\\d[A-Z0-9-]{1,20})",
 "FEE_RX": "payment (is )?required|pay (now|online|the fee)|proceed to (payment|checkout)|amount due|total due|balance due|fee of \\$\\s?\\d|\\$\\s?\\d[\\d,.]* (fee|deposit|prepayment) (is )?required|prepayment (is )?required|add to cart|checkout",
 "SIGNUP_RX": "(create|register for|sign up for) an? (free )?account|(sign|log) ?in to (submit|continue|make|file)|must (be logged in|have an account|register)|you must (sign|log) ?in",
-"FOLLOW_RX": "(make|submit|file|start|new|place)\\s+(an?\\s+)?(open\\s+)?(public\\s+)?(records?\\s+)?request|request\\s+(form|online)|online\\s+(request|form)|records?\\s+request\\s+form|/FormCenter/|/requests/new|fill\\s+(out|in)\\s+(the|our|a)\\s+(online\\s+)?form"
+"FOLLOW_RX": "(make|submit|file|start|new|place)\\s+(an?\\s+)?(open\\s+)?(public\\s+)?(records?\\s+)?request|request\\s+(form|online)|online\\s+(request|form)|records?\\s+request\\s+form|/FormCenter/|/requests/new|fill\\s+(out|in)\\s+(the|our|a)\\s+(online\\s+)?form",
+"SELECT_PREFER": "tax|treasur|financ|surplus|excess|clerk|other public|public records|general|records"
 }
