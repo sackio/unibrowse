@@ -291,10 +291,15 @@ def password_gate(profile, steps, now=None):
         return
     now = now or time.time()
     name = pathlib.Path(profile).name
-    recent, waived = [], 0
+    recent, waived, voided = [], 0, set()
     try:
-        for line in PW_LEDGER.read_text().splitlines():
-            e = json.loads(line)
+        lines = [json.loads(x) for x in PW_LEDGER.read_text().splitlines()]
+        # {"profile":..,"void_pid":N,"reason":..}: an entry whose launch never
+        # started a container (no password typed) -- it does not count.
+        voided = {e["void_pid"] for e in lines if e.get("profile") == name and e.get("void_pid")}
+        for e in lines:
+            if e.get("void_pid") or (e.get("pid") in voided and not e.get("waiver")):
+                continue
             if e.get("profile") == name and now - e.get("t", 0) < PW_WINDOW:
                 # A human-approved waiver line cancels one attempt in the window:
                 # {"profile":..,"t":..,"waiver":1,"by":"slack:U0NGEHS2J","ask":"<seat>/<id>"}.
@@ -329,6 +334,9 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     """
     # Pacing adds waits the caller's timeout never budgeted for: give each nav its
     # longest possible wait back, so a run that fit before still fits.
+    # Wait for a host slot BEFORE recording a password attempt: a launch that
+    # dies on the host cap never typed anything (shop3d, 2026-12-06, pid 809802).
+    slot = bounds()
     password_gate(profile, steps)
     pace = pace_env(profile)
     if pace:
@@ -345,7 +353,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
             "--security-opt", "seccomp=unconfined",
             "-e", "DROVER_PROFILE=/prof",
             "-v", f"{profile}:/prof", "-v", f"{td}:/steps:ro",
-        ] + bounds() + pace
+        ] + slot + pace
         # A pinned VPN exit on THIS host publishes on 172.17.0.1, which a
         # container on the default bridge cannot use: its traffic arrives
         # un-masqueraded from 172.17.0.x and gluetun drops it. From a
