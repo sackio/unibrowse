@@ -395,15 +395,17 @@
     "site": "Persona 5: Proton Mail, read-only town newsletters (business.civic)",
     "url": "https://account.proton.me/",
     "egress": "pinned",
-    "vpn_host": "auto",
-    "_why": "civic persona MA-Essex for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server"
+    "vpn_host": "us-nyc-wg-803",
+    "_why": "civic persona MA-Essex for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server | 12-07 19:1xZ pinned to Mullvad us-nyc-wg-803 from the start (CivicPlus resets Nord exits, as civic2/civic4)",
+    "vpn_provider": "mullvad"
   },
   "persona-civic6": {
     "kind": "service",
     "site": "Persona 6: Proton Mail, read-only town newsletters (business.civic)",
     "url": "https://account.proton.me/",
     "egress": "pinned",
-    "vpn_host": "auto",
-    "_why": "civic persona NH-Cheshire for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server"
+    "vpn_host": "us-nyc-wg-805",
+    "_why": "civic persona NH-Cheshire for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server | 12-07 19:1xZ pinned to Mullvad us-nyc-wg-805 from the start (804 does not exist) (CivicPlus resets Nord exits, as civic2/civic4)",
+    "vpn_provider": "mullvad"
   }
 }
