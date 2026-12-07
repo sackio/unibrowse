@@ -364,6 +364,13 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
         if share:
             cmd += ["-v", f"{share}:/share"]
         if out:
+            # Create it ourselves: a missing bind source is made by dockerd as
+            # root 755, and every later shot from uid 1000 fails EACCES.
+            os.makedirs(out, exist_ok=True)
+            try:
+                os.chmod(out, 0o777)
+            except OSError:
+                pass
             cmd += ["-v", f"{out}:/out"]
         # ⛔ MOUNT THE REPO'S WORKER OVER THE IMAGE'S. The published tag lags
         # the repo, and `session` does not exist in 2026-10-25r at all -- the

@@ -442,6 +442,8 @@ def cmd_new(args):
     if os.path.exists(path):
         raise SystemExit("⛔ %s already exists at %s -- use it, or pick a new name." % (args.name, path))
     os.makedirs(path, mode=0o700)
+    os.makedirs(path + "-shots", exist_ok=True)
+    os.chmod(path + "-shots", 0o777)
     print("created %s (logged out) for %s: %s" % (args.name, args.seat, path))
 
 
