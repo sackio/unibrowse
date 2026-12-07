@@ -55,7 +55,11 @@ def main():
                 if re.search(rx, t):
                     return t
                 time.sleep(2)
-            raise SystemExit("timed out waiting for /%s/; page: %s" % (rx, (ev("document.body.innerText") or "")[:300]))
+            try:
+                shot = s.shot("proton-timeout-%d.png" % int(time.time()))
+            except Exception as e:
+                shot = "shot failed: %s" % e
+            raise SystemExit("timed out waiting for /%s/; shot %s; page: %s" % (rx, shot, (ev("document.body.innerText") or "")[:300]))
 
         def click_text(txt):
             r = s.act("click", {"sel": "button", "text": txt})
@@ -82,7 +86,14 @@ def main():
         s.act("click", "#email")
         s.act("type", "#email", value=V["VERIFY_EMAIL_ALIAS"], clear=True)
         click_text("Get verification code")
-        t = wait_text(r"Enter the verification code|Too many|try again later", 40)
+        try:
+            t = wait_text(r"Enter the verification code|Too many|try again later", 25)
+        except SystemExit:
+            # 12-07 energysaving x3: the click landed but the modal never advanced (button idle,
+            # email filled). Submit from the field instead.
+            s.act("click", "#email")
+            s.op("key", key="Return")
+            t = wait_text(r"Enter the verification code|Too many|try again later", 40)
         if not re.search(r"Enter the verification code", t):
             raise SystemExit("Proton refused to send a code (vary the alias domain): " + t[:200])
         open(need, "w").write(V["VERIFY_EMAIL_ALIAS"] + "\n")
