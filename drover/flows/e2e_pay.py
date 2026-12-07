@@ -114,16 +114,23 @@ def ftype(css, text, chunk=0):
     fclick(q, 0.5); typ(text, chunk); return True
 
 
-def card_number():
-    """Stripe drops a digit now and then (11-17, and 11-30 on Inkling): verify, clear, retype."""
-    q = "document.querySelector('#payment-numberInput')"
-    ftype("payment-numberInput", "4242424242424242", chunk=4)
+def vtype(fid, text, chunk=0):
+    """Type into Stripe field #<fid> and VERIFY the digits landed; clear and retype if not.
+    Stripe drops keystrokes under host load: card number 11-17/11-30, expiry "12 / 0" 12-07
+    (thread-business-17, office load ~25). Compares digits only, since Stripe inserts " / " and spaces."""
+    q = f"document.querySelector('#{fid}')"
+    want = "".join(c for c in text if c.isdigit())
+    ftype(fid, text, chunk=chunk)
     for _ in range(3):
-        if (fev(f"{q}.value") or "").replace(" ", "") == "4242424242424242":
+        if "".join(c for c in (fev(f"{q}&&{q}.value") or "") if c.isdigit()) == want:
             return
         fclick(q, 0.4); op(op="key", key="ctrl+a"); op(op="key", key="BackSpace"); time.sleep(0.4)
-        typ("4242424242424242", chunk=2)
-    raise RuntimeError("card number would not take")
+        typ(text, chunk=2)
+    raise RuntimeError(f"{fid} would not take")
+
+
+def card_number():
+    vtype("payment-numberInput", "4242424242424242", chunk=4)
 
 
 CARD_PICKS = [                                                          # 12-07: payment methods became an accordion, Card unselected
@@ -165,10 +172,11 @@ def stripe_form(email, shipping):
         typ("Illinois"); op(op="key", key="Return"); time.sleep(0.5)
     select_card()
     card_number()
-    ftype("payment-expiryInput", "1230")
-    ftype("payment-cvcInput", "123")
+    vtype("payment-expiryInput", "1230")
+    vtype("payment-cvcInput", "123")
     ftype("#payment-billingNameInput, input[placeholder='First and last name'], input[autocomplete=cc-name]", "Drover Test")
-    ftype("payment-postalCodeInput", "62701")
+    if fev("!!document.querySelector('#payment-postalCodeInput')"):
+        vtype("payment-postalCodeInput", "62701")
     if STOP == "card":
         raise RuntimeError("stopped at card")
     untick_link()
