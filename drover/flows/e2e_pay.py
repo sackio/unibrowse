@@ -184,6 +184,14 @@ def untick_link():
     raise RuntimeError("Link save-info box stayed ticked")
 
 
+def snap(tag):
+    """Screenshot now into SHOTS/<day>-<tag>.png (storybook 12-07: the failure shot came too late to show the redirect)."""
+    try:
+        op(op="shot"); subprocess.run(["cp", os.path.join(OUT, "shot.png"), f"{SHOTS}/{datetime.date.today()}-{tag}.png"])
+    except Exception:
+        pass
+
+
 def pay_and_wait(back):
     fclick("document.querySelector('button[type=submit]')", 1)
     for _ in range(24):
@@ -211,9 +219,16 @@ def run_ink(email):
     op(op="navigate", url=f"{INK}/?utm_source=e2e", settle=4)
     op(op="type", sel="#hero-name", text="Robin"); op(op="key", key="Return"); time.sleep(3)
     op(op="type", sel="input[type=email]", text=email); op(op="key", key="Return"); time.sleep(12)
-    ev("[...document.querySelectorAll('button')].find(e=>e.offsetParent&&/Order the hardcover/.test(e.innerText))"
-       ".setAttribute('data-e2e','order')")
-    op(op="act", do="click", sel="[data-e2e=order]"); time.sleep(3)
+    # 12-07: the "Order the hardcover" tab no longer opens the order modal; try each visible order button
+    # (tab, then "Or order the hardcover, from $45") until #o-name shows.
+    n = ev("(()=>{const b=[...document.querySelectorAll('button,a')].filter(e=>e.offsetParent&&/order the hardcover/i.test(e.innerText));"
+           "b.forEach((e,i)=>e.setAttribute('data-e2e','order'+i));return b.length})()") or 0
+    for i in range(n):
+        op(op="act", do="click", sel=f"[data-e2e=order{i}]"); time.sleep(3)
+        if ev("!!(document.querySelector('#o-name')&&document.querySelector('#o-name').offsetParent)"):
+            break
+    else:
+        raise RuntimeError(f"order modal (#o-name) never opened after {n} order buttons")
     for sel, v in (("#o-name", "Drover Test"), ("#o-street1", "1 Main St"), ("#o-city", "Springfield"),
                    ("#o-state", "IL"), ("#o-zip", "62701"), ("#o-phone", "2015550123")):
         op(op="type", sel=sel, text=v)
@@ -230,7 +245,8 @@ def run_ink(email):
         break
     sid = guard_sandbox()
     stripe_form(email, shipping=False)
-    ok = pay_and_wait("inklingbook.com")
+    ok = pay_and_wait(INK + "/")                                         # 12-07: the app strips ?order= before a 5s poll sees it; bare "inklingbook.com" can match Stripe URLs
+    snap("ink-afterpay")
     # storybook 11-17: pass = #paid-modal shown within 10s, #paid-sub "Thank you…", #paid-details
     # carries the order number without "ord_"; and the journey API says test_fulfilled.
     modal = None
