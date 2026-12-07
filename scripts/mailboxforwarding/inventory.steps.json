@@ -1,37 +1,16 @@
 [
  {
   "do": "nav",
-  "url": "https://www.mailboxforwarding.com/manage/login.php"
+  "url": "https://www.mailboxforwarding.com/manage/"
  },
  {
   "do": "wait",
-  "seconds": 5
+  "seconds": 6
  },
  {
-  "do": "click",
-  "sel": "input[name=email]"
- },
- {
-  "do": "type",
-  "env": "LOGIN",
-  "sel": "input[name=email]"
- },
- {
-  "do": "click",
-  "sel": "input[name=password]"
- },
- {
-  "do": "type",
-  "env": "PASSWORD",
-  "sel": "input[name=password]"
- },
- {
-  "do": "click",
-  "sel": "input[type=submit]"
- },
- {
-  "do": "wait",
-  "seconds": 8
+  "do": "eval",
+  "as": "session",
+  "js": "document.querySelector('input[name=password]')?'LOGGED_OUT '+location.href:'OK '+location.href"
  },
  {
   "do": "eval",

@@ -1,0 +1,40 @@
+[
+ {
+  "do": "nav",
+  "url": "https://www.mailboxforwarding.com/manage/login.php"
+ },
+ {
+  "do": "wait",
+  "seconds": 5
+ },
+ {
+  "do": "click",
+  "sel": "input[name=email]"
+ },
+ {
+  "do": "type",
+  "env": "LOGIN",
+  "sel": "input[name=email]"
+ },
+ {
+  "do": "click",
+  "sel": "input[name=password]"
+ },
+ {
+  "do": "type",
+  "env": "PASSWORD",
+  "sel": "input[name=password]"
+ },
+ {
+  "do": "click",
+  "sel": "input[type=submit]"
+ },
+ {
+  "do": "wait",
+  "seconds": 8
+ },
+ {
+  "do": "wait",
+  "seconds": 2
+ }
+]
