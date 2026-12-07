@@ -291,15 +291,22 @@ def password_gate(profile, steps, now=None):
         return
     now = now or time.time()
     name = pathlib.Path(profile).name
-    recent = []
+    recent, waived = [], 0
     try:
         for line in PW_LEDGER.read_text().splitlines():
             e = json.loads(line)
             if e.get("profile") == name and now - e.get("t", 0) < PW_WINDOW:
+                # A human-approved waiver line cancels one attempt in the window:
+                # {"profile":..,"t":..,"waiver":1,"by":"slack:U0NGEHS2J","ask":"<seat>/<id>"}.
+                # Only Ben grants one; the line must cite his closed ask.
+                if e.get("waiver"):
+                    if e.get("by") == "slack:U0NGEHS2J" and e.get("ask"):
+                        waived += 1
+                    continue
                 recent.append(e)
     except (OSError, ValueError):
         pass
-    if len(recent) + n > PW_CAP:
+    if max(0, len(recent) - waived) + n > PW_CAP:
         raise SystemExit(
             "password cap: %s already has %d real password attempt(s) in the last %dh (cap %d). "
             "Diagnose from screenshots/reads without typing the password; a human decides any further try. "
