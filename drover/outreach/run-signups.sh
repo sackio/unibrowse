@@ -134,6 +134,19 @@ by = {}
 for x in out:
     if x[1][4] not in HELD: by.setdefault(x[0], ([], []))[dom(x[1][0]) in CAPPED].append(x)
 head = [x for l in by.pop("ifta", ([], [])) for x in l]
+# OTS DAILY QUOTA (business-2 12-07 09:04): ots stays out of the weighted mix (weight 0 since 12-03, noform), but
+# takes a fixed OTS_QUOTA rows each weekday at the head of the queue, inside the rate cap. Used today = ots rows in
+# the done report dated today + ots keys in flight. Only form-gated ots rows reach here (gate above).
+import datetime, os
+OTSQ = int(os.environ.get("OTS_QUOTA", "300")); today = datetime.date.today().isoformat()
+if datetime.date.today().weekday() < 5 and OTSQ > 0:
+    used = 0
+    try: used += sum(1 for l in open(f"{O}/data/drover-signups-done.tsv") if l.startswith(today) and l.split("\t")[1].startswith("ots"))
+    except (OSError, IndexError): pass
+    try: used += sum(1 for l in open(f"{O}/data/drover-signups-inflight.keys") if l.startswith("ots"))
+    except OSError: pass
+    ol = by.get("ots", ([], []))
+    head += (ol[0] + ol[1])[:max(0, OTSQ - used)]
 for b in [b for b in by if MIX.get(b) == 0]: by.pop(b)  # weight 0 = off; else the tail below would still queue it
 q = {b: (collections.deque(by[b][0]), collections.deque(by[b][1])) for b in by if b in MIX}
 cur = {b: 0.0 for b in q}
