@@ -380,5 +380,30 @@
     "egress": "pinned",
     "vpn_host": "us5832.nordvpn.com,us5835.nordvpn.com,us5837.nordvpn.com",
     "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us8509.nordvpn.com 2026-12-06, pinned | Proton created on us8509 (shared with persona-youtube by auto-pick) 2026-12-06; re-pinned to an unused pool for Reddit, pin the landed one | 12-07 07:2xZ: us8511/8512/11704 pool carried no traffic and Reddit signup stalled on us11704; re-pinned to an unused pool, pin the landed one"
+  },
+  "persona-civic4": {
+    "kind": "service",
+    "site": "Persona 4: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-nyc-wg-802",
+    "_why": "civic persona NH-Rockingham for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server | Proton created on us8342 (37.19.196.14) 2026-12-07 15:31Z, pinned | 12-07 15:5xZ CivicPlus reset connections from us8342 (87.249.138.10); re-pinned to Mullvad (allowed fallback, as civic2)",
+    "vpn_provider": "mullvad"
+  },
+  "persona-civic5": {
+    "kind": "service",
+    "site": "Persona 5: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "auto",
+    "_why": "civic persona MA-Essex for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server"
+  },
+  "persona-civic6": {
+    "kind": "service",
+    "site": "Persona 6: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "auto",
+    "_why": "civic persona NH-Cheshire for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server"
   }
 }
