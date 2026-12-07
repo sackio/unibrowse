@@ -1,359 +1,384 @@
 {
- "_note": "The catalog of kept Drover profiles. `kind:standing` = a warm logged-in session kept alive by the keepwarm cron (url+expect are what proves it is still signed in; they must match the cron entry). `kind:service` = a kept login lane driven by its own flow (console credits, claude.ai). `egress:house` = the office house IP (no VPN); `egress:us-vpn` = lease a US exit via vpn-proxy. `egress:pinned` + `vpn_host` = this profile's OWN Nord server every run, applied by default, never the house IP (Reddit accounts, Ben 2026-11-26). Edit here to add a profile to `drover profiles`/`drover warm`.",
- "amazon": {
-  "kind": "standing",
-  "site": "Amazon",
-  "url": "https://www.amazon.com/",
-  "expect": "Account for|Hello,\\s+\\w",
-  "egress": "house"
- },
- "ebay": {
-  "kind": "standing",
-  "site": "eBay",
-  "url": "https://www.ebay.com/",
-  "expect": "Hi\\s+[A-Z]\\w",
-  "egress": "house"
- },
- "doordash": {
-  "kind": "standing",
-  "site": "DoorDash",
-  "url": "https://www.doordash.com/home",
-  "expect": "Welcome,\\s+[A-Z]|Reedy Meadow",
-  "egress": "house"
- },
- "github": {
-  "kind": "standing",
-  "site": "GitHub",
-  "url": "https://github.com/settings/profile",
-  "expect": "sackio|Ben Sack",
-  "egress": "house"
- },
- "google": {
-  "kind": "standing",
-  "site": "Google",
-  "url": "https://myaccount.google.com/",
-  "expect": "ben@sack.io|Ben Sack",
-  "egress": "house"
- },
- "bing": {
-  "kind": "standing",
-  "site": "Bing / Microsoft",
-  "url": "https://account.microsoft.com/",
-  "expect": "ben@sack\\.io",
-  "egress": "house"
- },
- "walmart": {
-  "kind": "standing",
-  "site": "Walmart",
-  "url": "https://www.walmart.com/",
-  "expect": "Hi,\\s+Laura|Reorder My Items|Reedy Meadow",
-  "egress": "house"
- },
- "agents2": {
-  "kind": "service",
-  "site": "Claude Console (platform.claude.com)",
-  "egress": "house"
- },
- "claudeai-agents2": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "gixen": {
-  "kind": "standing",
-  "site": "Gixen",
-  "url": "https://www.gixen.com/main/index.php",
-  "expect": "Logout|pushbuildsnipe",
-  "egress": "house"
- },
- "amazon-associates": {
-  "kind": "standing",
-  "site": "Amazon Associates (sharpestai-20)",
-  "url": "https://affiliate-program.amazon.com/home",
-  "expect": "StoreID:\\s*sharpestai-20",
-  "egress": "house"
- },
- "apis-sports": {
-  "kind": "service",
-  "site": "athletic.net public meet/team results (no login; Cloudflare, human mode) for thread-apis-3",
-  "egress": "house",
-  "egress_alt": "us-vpn"
- },
- "apis-bidnet": {
-  "kind": "service",
-  "site": "BidNet Direct (AWS WAF) for apis.bids (Ben business/ar7, 11-15)",
-  "egress": "us-vpn",
-  "egress_alt": "house"
- },
- "apis-bids-states-a": {
-  "kind": "service",
-  "site": "state bid readers ME, DC for apis.bids-states-a (Ben business/ar7, 11-15)",
-  "egress": "us-vpn",
-  "egress_alt": "house"
- },
- "apis-bids-states-b": {
-  "kind": "service",
-  "site": "state bid readers MD, MN, MO, MS for apis.bids-states-b (Ben business/ar7, 11-15)",
-  "egress": "us-vpn",
-  "egress_alt": "house"
- },
- "apis-bids-states-c": {
-  "kind": "service",
-  "site": "state bid readers OH, RI for apis.bids-states-c (Ben business/ar7, 11-15)",
-  "egress": "us-vpn",
-  "egress_alt": "house"
- },
- "apis-bids-states-d": {
-  "kind": "service",
-  "site": "state bid readers WI for apis.bids-states-d (Ben business/ar7, 11-15)",
-  "egress": "us-vpn",
-  "egress_alt": "house"
- },
- "planetbids-pushbuild": {
-  "kind": "service",
-  "site": "PlanetBids vendor portal, Pushbuild LLC bids@pushbuild.com (thread-freelance-4 WVWD bid 11-19, Ben #freelance-bids 08:42)",
-  "egress": "house"
- },
- "nyscr-pb": {
-  "kind": "service",
-  "site": "NYS Contract Reporter (nyscr.ny.gov) vendor, Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
-  "egress": "house"
- },
- "eku-jaggaer-pb": {
-  "kind": "service",
-  "site": "EKU JAGGAER supplier (bids.sciquest.com CustomerOrg=EKU), Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
-  "egress": "house"
- },
- "claudeai-pushbuild": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "claudeai-ben": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "claudeai-admin": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "claudeai-agents": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "claudeai-agents3": {
-  "kind": "service",
-  "site": "claude.ai",
-  "egress": "house"
- },
- "reddit-friendlyghostchili": {
-  "kind": "service",
-  "site": "Reddit u/friendlyghostchili (business.seo warm-up)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us11526.nordvpn.com",
-  "_why": "own fixed exit (Chicago); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
- },
- "reddit-individualgrape": {
-  "kind": "service",
-  "site": "Reddit u/Individual_Grape2039 (business.seo warm-up)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us9899.nordvpn.com",
-  "_why": "own fixed exit (Dallas); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
- },
- "reddit-asymptoticomelette": {
-  "kind": "service",
-  "site": "Reddit u/asymptoticomelette (business.seo warm-up)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us8223.nordvpn.com",
-  "_why": "own fixed exit (Atlanta); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
- },
- "reddit-plastic-swing": {
-  "kind": "service",
-  "site": "Reddit u/Plastic_Swing (business.seo warm-up)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us12186.nordvpn.com",
-  "_why": "own fixed exit (Phoenix); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
- },
- "reddit-willing-reading": {
-  "kind": "service",
-  "site": "Reddit u/Willing-Reading (business.seo warm-up)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us5860.nordvpn.com",
-  "_why": "own fixed exit (Los Angeles); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
- },
- "x-sack": {
-  "kind": "service",
-  "site": "X/Twitter @sack (Ben's own account; business.edge-and-noise drives it)",
-  "url": "https://x.com/home",
-  "egress": "house",
-  "_why": "Ben #business-edge-and-noise 2026-11-26 10:45: give business.edge-and-noise a drover session on his X account. Creds /mnt/nas/data/.secrets/x-sack-login.env"
- },
- "persona-mystery": {
-  "kind": "service",
-  "site": "Persona mystery: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us12529.nordvpn.com",
-  "_why": "own fixed exit (Portland; no Seattle gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
- },
- "persona-cooking": {
-  "kind": "service",
-  "site": "Persona cooking: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us12534.nordvpn.com",
-  "_why": "own fixed exit (Cheyenne; no Denver gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
- },
- "persona-code": {
-  "kind": "service",
-  "site": "Persona code: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us5834.nordvpn.com",
-  "_why": "own fixed exit (New York); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
- },
- "anon-oligarchsnark": {
-  "kind": "service",
-  "site": "Anon merch shop: Proton Mail (business.merch)",
-  "url": "https://account.proton.me/",
-  "egress": "pinned",
-  "vpn_host": "us-den-wg-205",
-  "vpn_provider": "mullvad",
-  "_why": "own exit, used by no other account; created on us11703 2026-11-30; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
- },
- "persona-aquariums": {
-  "kind": "service",
-  "site": "Persona aquariums: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us11702.nordvpn.com",
-  "_why": "own exit, used by no other account; created on us11702 (83.229.26.152) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-fantasyfootball": {
-  "kind": "service",
-  "site": "Persona fantasy football: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us12289.nordvpn.com",
-  "_why": "own exit, used by no other account; created on us12289 (84.233.199.117) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-homeauto": {
-  "kind": "service",
-  "site": "Persona home automation: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us6828.nordvpn.com",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-solar": {
-  "kind": "service",
-  "site": "Persona solar / diy electrical: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us11700.nordvpn.com",
-  "_why": "own exit, used by no other account; created on us11700 (83.229.26.139) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-algotrading": {
-  "kind": "service",
-  "site": "Persona algo trading: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us5833.nordvpn.com",
-  "_why": "own exit, used by no other account; created on us5833 (45.144.113.104) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-predictionmarkets": {
-  "kind": "service",
-  "site": "Persona prediction markets: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us11695.nordvpn.com",
-  "_why": "own exit, used by no other account; created on us11695 (83.229.26.13) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
- },
- "persona-drones": {
-  "kind": "service",
-  "site": "Persona drones: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us8358",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
- },
- "persona-mapstowns": {
-  "kind": "service",
-  "site": "Persona maps and towns: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us5844",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
- },
- "persona-flashfiction": {
-  "kind": "service",
-  "site": "Persona flash fiction: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us8360",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
- },
- "persona-youtube": {
-  "kind": "service",
-  "site": "Persona content videos / youtube: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us8509",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
- },
- "persona-entrepreneur": {
-  "kind": "service",
-  "site": "Persona entrepreneurship: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "us5846.nordvpn.com",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP | pinned to us5846 (45.144.113.153), the exit in business-16 _egress.map, 2026-12-06"
- },
- "persona-seo": {
-  "kind": "service",
-  "site": "Persona seo: Proton Mail + Reddit (business.seo)",
-  "url": "https://old.reddit.com/",
-  "egress": "pinned",
-  "vpn_host": "auto",
-  "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
- },
- "uber": {
-  "kind": "standing",
-  "site": "Uber (Ben; shopping refund claims)",
-  "url": "https://riders.uber.com/trips",
-  "expect": "Past|Upcoming|Trips",
-  "egress": "house"
- },
- "persona-civic1": {
-  "kind": "service",
-  "site": "Persona civic 1: Proton Mail, read-only newsletters (business.seo)",
-  "url": "https://account.proton.me/",
-  "egress": "pinned",
-  "vpn_host": "us8666.nordvpn.com",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8666 (187.14.50.146) 2026-12-06, pinned"
- },
- "persona-civic2": {
-  "kind": "service",
-  "site": "Persona civic 2: Proton Mail, read-only newsletters (business.seo)",
-  "url": "https://account.proton.me/",
-  "egress": "pinned",
-  "vpn_host": "us5825.nordvpn.com",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us5825 (185.195.59.109) 2026-12-06, pinned"
- },
- "persona-civic3": {
-  "kind": "service",
-  "site": "Persona civic 3: Proton Mail, read-only newsletters (business.seo)",
-  "url": "https://account.proton.me/",
-  "egress": "pinned",
-  "vpn_host": "us8667.nordvpn.com",
-  "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8667 (62.182.98.253) 2026-12-06, pinned"
- }
+  "_note": "The catalog of kept Drover profiles. `kind:standing` = a warm logged-in session kept alive by the keepwarm cron (url+expect are what proves it is still signed in; they must match the cron entry). `kind:service` = a kept login lane driven by its own flow (console credits, claude.ai). `egress:house` = the office house IP (no VPN); `egress:us-vpn` = lease a US exit via vpn-proxy. `egress:pinned` + `vpn_host` = this profile's OWN Nord server every run, applied by default, never the house IP (Reddit accounts, Ben 2026-11-26). Edit here to add a profile to `drover profiles`/`drover warm`.",
+  "amazon": {
+    "kind": "standing",
+    "site": "Amazon",
+    "url": "https://www.amazon.com/",
+    "expect": "Account for|Hello,\\s+\\w",
+    "egress": "house"
+  },
+  "ebay": {
+    "kind": "standing",
+    "site": "eBay",
+    "url": "https://www.ebay.com/",
+    "expect": "Hi\\s+[A-Z]\\w",
+    "egress": "house"
+  },
+  "doordash": {
+    "kind": "standing",
+    "site": "DoorDash",
+    "url": "https://www.doordash.com/home",
+    "expect": "Welcome,\\s+[A-Z]|Reedy Meadow",
+    "egress": "house"
+  },
+  "github": {
+    "kind": "standing",
+    "site": "GitHub",
+    "url": "https://github.com/settings/profile",
+    "expect": "sackio|Ben Sack",
+    "egress": "house"
+  },
+  "google": {
+    "kind": "standing",
+    "site": "Google",
+    "url": "https://myaccount.google.com/",
+    "expect": "ben@sack.io|Ben Sack",
+    "egress": "house"
+  },
+  "bing": {
+    "kind": "standing",
+    "site": "Bing / Microsoft",
+    "url": "https://account.microsoft.com/",
+    "expect": "ben@sack\\.io",
+    "egress": "house"
+  },
+  "walmart": {
+    "kind": "standing",
+    "site": "Walmart",
+    "url": "https://www.walmart.com/",
+    "expect": "Hi,\\s+Laura|Reorder My Items|Reedy Meadow",
+    "egress": "house"
+  },
+  "agents2": {
+    "kind": "service",
+    "site": "Claude Console (platform.claude.com)",
+    "egress": "house"
+  },
+  "claudeai-agents2": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "gixen": {
+    "kind": "standing",
+    "site": "Gixen",
+    "url": "https://www.gixen.com/main/index.php",
+    "expect": "Logout|pushbuildsnipe",
+    "egress": "house"
+  },
+  "amazon-associates": {
+    "kind": "standing",
+    "site": "Amazon Associates (sharpestai-20)",
+    "url": "https://affiliate-program.amazon.com/home",
+    "expect": "StoreID:\\s*sharpestai-20",
+    "egress": "house"
+  },
+  "apis-sports": {
+    "kind": "service",
+    "site": "athletic.net public meet/team results (no login; Cloudflare, human mode) for thread-apis-3",
+    "egress": "house",
+    "egress_alt": "us-vpn"
+  },
+  "apis-bidnet": {
+    "kind": "service",
+    "site": "BidNet Direct (AWS WAF) for apis.bids (Ben business/ar7, 11-15)",
+    "egress": "us-vpn",
+    "egress_alt": "house"
+  },
+  "apis-bids-states-a": {
+    "kind": "service",
+    "site": "state bid readers ME, DC for apis.bids-states-a (Ben business/ar7, 11-15)",
+    "egress": "us-vpn",
+    "egress_alt": "house"
+  },
+  "apis-bids-states-b": {
+    "kind": "service",
+    "site": "state bid readers MD, MN, MO, MS for apis.bids-states-b (Ben business/ar7, 11-15)",
+    "egress": "us-vpn",
+    "egress_alt": "house"
+  },
+  "apis-bids-states-c": {
+    "kind": "service",
+    "site": "state bid readers OH, RI for apis.bids-states-c (Ben business/ar7, 11-15)",
+    "egress": "us-vpn",
+    "egress_alt": "house"
+  },
+  "apis-bids-states-d": {
+    "kind": "service",
+    "site": "state bid readers WI for apis.bids-states-d (Ben business/ar7, 11-15)",
+    "egress": "us-vpn",
+    "egress_alt": "house"
+  },
+  "planetbids-pushbuild": {
+    "kind": "service",
+    "site": "PlanetBids vendor portal, Pushbuild LLC bids@pushbuild.com (thread-freelance-4 WVWD bid 11-19, Ben #freelance-bids 08:42)",
+    "egress": "house"
+  },
+  "nyscr-pb": {
+    "kind": "service",
+    "site": "NYS Contract Reporter (nyscr.ny.gov) vendor, Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
+    "egress": "house"
+  },
+  "eku-jaggaer-pb": {
+    "kind": "service",
+    "site": "EKU JAGGAER supplier (bids.sciquest.com CustomerOrg=EKU), Pushbuild LLC bids@pushbuild.com (thread-freelance-4, Ben freelance/aj0 11-21)",
+    "egress": "house"
+  },
+  "claudeai-pushbuild": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "claudeai-ben": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "claudeai-admin": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "claudeai-agents": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "claudeai-agents3": {
+    "kind": "service",
+    "site": "claude.ai",
+    "egress": "house"
+  },
+  "reddit-friendlyghostchili": {
+    "kind": "service",
+    "site": "Reddit u/friendlyghostchili (business.seo warm-up)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us11526.nordvpn.com",
+    "_why": "own fixed exit (Chicago); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+  },
+  "reddit-individualgrape": {
+    "kind": "service",
+    "site": "Reddit u/Individual_Grape2039 (business.seo warm-up)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us9899.nordvpn.com",
+    "_why": "own fixed exit (Dallas); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+  },
+  "reddit-asymptoticomelette": {
+    "kind": "service",
+    "site": "Reddit u/asymptoticomelette (business.seo warm-up)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8223.nordvpn.com",
+    "_why": "own fixed exit (Atlanta); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+  },
+  "reddit-plastic-swing": {
+    "kind": "service",
+    "site": "Reddit u/Plastic_Swing (business.seo warm-up)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us12186.nordvpn.com",
+    "_why": "own fixed exit (Phoenix); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+  },
+  "reddit-willing-reading": {
+    "kind": "service",
+    "site": "Reddit u/Willing-Reading (business.seo warm-up)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5860.nordvpn.com",
+    "_why": "own fixed exit (Los Angeles); Ben #business-seo 2026-11-26 10:36: each Reddit account its own VPN exit, never the house IP"
+  },
+  "x-sack": {
+    "kind": "service",
+    "site": "X/Twitter @sack (Ben's own account; business.edge-and-noise drives it)",
+    "url": "https://x.com/home",
+    "egress": "house",
+    "_why": "Ben #business-edge-and-noise 2026-11-26 10:45: give business.edge-and-noise a drover session on his X account. Creds /mnt/nas/data/.secrets/x-sack-login.env"
+  },
+  "persona-mystery": {
+    "kind": "service",
+    "site": "Persona mystery: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us12529.nordvpn.com",
+    "_why": "own fixed exit (Portland; no Seattle gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+  },
+  "persona-cooking": {
+    "kind": "service",
+    "site": "Persona cooking: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us12534.nordvpn.com",
+    "_why": "own fixed exit (Cheyenne; no Denver gateway accepts our Nord creds); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+  },
+  "persona-code": {
+    "kind": "service",
+    "site": "Persona code: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5834.nordvpn.com",
+    "_why": "own fixed exit (New York); persona signup for business.seo, Ben #business-seo 2026-11-28 09:18 GO; never the house IP"
+  },
+  "anon-oligarchsnark": {
+    "kind": "service",
+    "site": "Anon merch shop: Proton Mail (business.merch)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-den-wg-205",
+    "vpn_provider": "mullvad",
+    "_why": "own exit, used by no other account; created on us11703 2026-11-30; anon political-satire merch shop, Ben #business-ideas 2026-11-30 08:55; never the house IP"
+  },
+  "persona-aquariums": {
+    "kind": "service",
+    "site": "Persona aquariums: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us11702.nordvpn.com",
+    "_why": "own exit, used by no other account; created on us11702 (83.229.26.152) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-fantasyfootball": {
+    "kind": "service",
+    "site": "Persona fantasy football: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us12289.nordvpn.com",
+    "_why": "own exit, used by no other account; created on us12289 (84.233.199.117) 2026-11-30; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-homeauto": {
+    "kind": "service",
+    "site": "Persona home automation: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us6828.nordvpn.com",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-solar": {
+    "kind": "service",
+    "site": "Persona solar / diy electrical: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us11700.nordvpn.com",
+    "_why": "own exit, used by no other account; created on us11700 (83.229.26.139) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-algotrading": {
+    "kind": "service",
+    "site": "Persona algo trading: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5833.nordvpn.com",
+    "_why": "own exit, used by no other account; created on us5833 (45.144.113.104) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-predictionmarkets": {
+    "kind": "service",
+    "site": "Persona prediction markets: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us11695.nordvpn.com",
+    "_why": "own exit, used by no other account; created on us11695 (83.229.26.13) 2026-12-01; persona for business.seo, Ben #business-seo 2026-11-29 11:12 daily personas; never the house IP"
+  },
+  "persona-drones": {
+    "kind": "service",
+    "site": "Persona drones: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8358",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
+  },
+  "persona-mapstowns": {
+    "kind": "service",
+    "site": "Persona maps and towns: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5844",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
+  },
+  "persona-flashfiction": {
+    "kind": "service",
+    "site": "Persona flash fiction: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8360",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, ask unibrowse/pl6 2026-12-02; never the house IP"
+  },
+  "persona-youtube": {
+    "kind": "service",
+    "site": "Persona content videos / youtube: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8509",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
+  },
+  "persona-entrepreneur": {
+    "kind": "service",
+    "site": "Persona entrepreneurship: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5846.nordvpn.com",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP | pinned to us5846 (45.144.113.153), the exit in business-16 _egress.map, 2026-12-06"
+  },
+  "persona-seo": {
+    "kind": "service",
+    "site": "Persona seo: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "auto",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
+  },
+  "uber": {
+    "kind": "standing",
+    "site": "Uber (Ben; shopping refund claims)",
+    "url": "https://riders.uber.com/trips",
+    "expect": "Past|Upcoming|Trips",
+    "egress": "house"
+  },
+  "persona-civic1": {
+    "kind": "service",
+    "site": "Persona civic 1: Proton Mail, read-only newsletters (business.seo)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us8666.nordvpn.com",
+    "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8666 (187.14.50.146) 2026-12-06, pinned"
+  },
+  "persona-civic2": {
+    "kind": "service",
+    "site": "Persona civic 2: Proton Mail, read-only newsletters (business.seo)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-nyc-wg-801",
+    "vpn_provider": "mullvad",
+    "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us5825 (185.195.59.109) 2026-12-06, pinned"
+  },
+  "persona-civic3": {
+    "kind": "service",
+    "site": "Persona civic 3: Proton Mail, read-only newsletters (business.seo)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us8667.nordvpn.com",
+    "_why": "own exit (auto until created, then pin the server it lands on); civic persona for business.seo, thread-business-16 2026-12-05 (p0oj); never the house IP; no Reddit | landed us8667 (62.182.98.253) 2026-12-06, pinned"
+  },
+  "persona-gardening": {
+    "kind": "service",
+    "site": "Persona gardening: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5831.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us5831.nordvpn.com 2026-12-06, pinned"
+  },
+  "persona-tvshows": {
+    "kind": "service",
+    "site": "Persona tv shows: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5836.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us5834.nordvpn.com 2026-12-06, pinned | Proton created on us5834 (shared with persona-code by auto-pick) 2026-12-06; re-pinned to an unused pool for Reddit, pin the landed one | Reddit u/LucasAshby62 created on us5836 2026-12-07; pinned"
+  },
+  "persona-pchardware": {
+    "kind": "service",
+    "site": "Persona pc hardware: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us5832.nordvpn.com,us5835.nordvpn.com,us5837.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us8509.nordvpn.com 2026-12-06, pinned | Proton created on us8509 (shared with persona-youtube by auto-pick) 2026-12-06; re-pinned to an unused pool for Reddit, pin the landed one | 12-07 07:2xZ: us8511/8512/11704 pool carried no traffic and Reddit signup stalled on us11704; re-pinned to an unused pool, pin the landed one"
+  }
 }

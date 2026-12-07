@@ -1,0 +1,71 @@
+{
+ "_profile": "xometry-thingsofyou",
+ "_ext": "3mf",
+ "_egress": "house",
+ "_note": "PARTIAL (stopped by time 2026-12-06). Xometry, logged-in profile xometry-thingsofyou (vault xometry-thingsofyou.env, EMAIL/PASSWORD; session persists so no password step here; if logged out, login = https://www.xometry.com/ > Log In / Register > input[name=username] EMAIL Enter > input[name=password] PASSWORD Enter, counts as a password run). Uploads model.3mf (OBJ is taken only as a supporting file; 150 MB cap), Start Instant Quote, export-control default No, Continue, waits ~150 s for analysis, reads the default config and price tiers. Default is SLS Nylon 12 ($24.00 least-expensive / $97.64 standard / $169.96 fastest, free shipping on 3D printing). NOT YET DONE: selecting a PolyJet/full-colour technology in Edit Configuration (Process: Plastic 3D Printing > Technology dropdown; the custom dropdowns did not open with clickxy, try click/press Enter/ArrowDown). Never click Continue to Checkout / Forward to Purchaser. Model: pass the colour 3MF (smile-logos-colour-152mm.3mf next to the zip; made from the OBJ+MTL+PNG by obj-to-colour-3mf.py, 499,740 tris, 31,514 texture-sampled per-vertex colours in a 3MF material colorgroup, bounds 120.9x130.8x152 mm) directly: toy-quote <supplier> <that .3mf>. The runner cannot derive a 3mf from the zip.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.xometry.com/quoting/home/"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Accept$",
+   "optional": true
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Get an Instant Quote$"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.3mf"
+  },
+  {
+   "do": "wait",
+   "seconds": 90
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Start Instant Quote$"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Continue$"
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "eval",
+   "as": "quote_url",
+   "js": "location.href"
+  },
+  {
+   "do": "eval",
+   "as": "quote_text",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,3500)"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-xometry.png"
+  }
+ ]
+}

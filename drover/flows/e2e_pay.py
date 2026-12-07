@@ -126,6 +126,27 @@ def card_number():
     raise RuntimeError("card number would not take")
 
 
+CARD_PICKS = [                                                          # 12-07: payment methods became an accordion, Card unselected
+    "document.querySelector('input[type=radio][value=card]')",
+    "document.querySelector('[data-testid=card-accordion-item-button], button[value=card], #card-tab')",
+    "[...document.querySelectorAll('button,label,[role=radio],[role=tab]')].find(e=>/^\\s*Card\\s*$/.test(e.innerText||e.textContent||''))",
+    "[...document.querySelectorAll('div,span')].find(e=>e.children.length==0&&e.textContent.trim()=='Card')",
+]
+
+
+def select_card():
+    """Open the Card method so the card inputs exist; the old leaf-div click alone no longer does."""
+    has = "!!document.querySelector('#payment-numberInput')"
+    for pick in CARD_PICKS:
+        if fev(has):
+            return
+        if fclick(pick, 2.5, need=False):
+            time.sleep(1)
+    if not fev(has):
+        dump = fev("[...document.querySelectorAll('input[type=radio],button,[role=radio]')].map(e=>(e.tagName+' '+(e.id||'')+' '+(e.value||'')+' '+(e.innerText||'').trim()).slice(0,60)).slice(0,20).join(' | ')")
+        raise RuntimeError("Card method never opened; controls: " + str(dump)[:400])
+
+
 def stripe_form(email, shipping):
     """Fill Stripe Checkout by field id (11-30: a pre-ticked promotions box and two gift-note custom
     fields moved every row, so the 11-17 pixel offsets typed into the wrong fields and chose Cash App)."""
@@ -142,7 +163,7 @@ def stripe_form(email, shipping):
         ftype("shippingAddress-postalCodeInput", "62701")
         fclick("document.querySelector('#shippingAddress-administrativeAreaInput')", 0.8)
         typ("Illinois"); op(op="key", key="Return"); time.sleep(0.5)
-    fclick("[...document.querySelectorAll('div')].find(e=>e.children.length==0&&e.textContent.trim()=='Card')", 2.5)
+    select_card()
     card_number()
     ftype("payment-expiryInput", "1230")
     ftype("payment-cvcInput", "123")

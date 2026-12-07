@@ -1,0 +1,122 @@
+{
+ "_profile": "stratasys-thingsofyou",
+ "_ext": "3mf",
+ "_egress": "us-vpn",
+ "_note": "Stratasys Direct RapidQuotes. Account hello@thingsofyou.com created 2026-12-06 by thread-unibrowse-2, vault stratasys-thingsofyou.env; profile stratasys-thingsofyou holds the logged-in session (no password step here; if it lands on /sign-in, log in with an env PASSWORD step -- drover password cap 2/24h). Quote only, never checkout. Flow: /quotes/new, Millimeters, upload via chooser on 'Choose Files', Start Configuring, answer both export-control questions No, tech PJ, card 'VeroVivid Multi-Color' (full colour; 'Agilus 40-95A Multi-Color' is the flexible one), Apply and Continue, Proceed to Quote. Quote page shows Standard (4 business days) / Economy (-$69, 6 days) / Expedited; coupon NEW30 = 30% off first order. The View Analysis tab (3D viewer) freezes the renderer for minutes on a large mesh: evals time out, use eval timeout 120. Checkout needs the thin-wall warning accepted there ('Agree'). 2026-12-06 read: $712.00 list, free FedEx Priority Overnight to the account address.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://rapidquotes.stratasysdirect.com/quotes/new"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "eval",
+   "as": "url",
+   "js": "location.href"
+  },
+  {
+   "do": "click",
+   "sel": "button,label,span,div,mat-button-toggle",
+   "text": "^Millimeters$"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.3mf",
+   "click": {
+    "sel": "button,a,label,span",
+    "text": "Choose Files"
+   },
+   "seconds": 15
+  },
+  {
+   "do": "wait",
+   "seconds": 150
+  },
+  {
+   "do": "click",
+   "sel": "button,a",
+   "text": "Start Configuring"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "click",
+   "sel": "button.btn-outline-secondary",
+   "text": "^No$"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "click",
+   "sel": "button.btn-outline-secondary",
+   "text": "^No$"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "click",
+   "sel": "button,div,span,li,a",
+   "text": "^PJ$"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "eval",
+   "as": "pj_materials",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,2000)"
+  },
+  {
+   "do": "click",
+   "sel": "div,span,h5,h6,p,mat-card,li",
+   "text": "^VeroVivid Multi-Color$"
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "Apply and Continue"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "press",
+   "sel": "button",
+   "text": "^Proceed to Quote$",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 20
+  },
+  {
+   "do": "eval",
+   "as": "quote",
+   "js": "location.href+' :: '+document.body.innerText.replace(/\\s+/g,' ').slice(0,2500)",
+   "timeout": 90
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-stratasys.png"
+  }
+ ]
+}

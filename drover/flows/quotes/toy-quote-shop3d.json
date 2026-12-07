@@ -1,0 +1,183 @@
+{
+ "_profile": "shop3d-thingsofyou",
+ "_ext": "zip",
+ "_note": "Shop3D (app.shop3d.io) quote 2026-12-06, VERIFIED run: opens an existing draft product (id in the nav steps; create one via /products/create > Physical only UPLOAD > upload model.zip), attaches smile-logos-colour-152mm.mtl + .png via ATTACHMENTS > UPLOAD ATTACHMENTS > 'UPLOAD FILES AND PROCEED' (needed or Resin/Multi variants are refused: 'missing some attachments'), then '+' in .variant-tabs (NEVER first button.btn-link = Logout) > Material Resin > Color Multi > ADD, and reads 'Shop3D cost'. Results for the 74.60 cm3 model: Multi Resin $98.99, Full Colour PLA $4.11, Grey Resin $39.80. Needs kept login (no password; cap). toy-quote only stages model.zip: pre-stage the .mtl/.png (same base name) into the shots dir as /out/<name>. Quote only: never PUBLISH, no store, no checkout.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://app.shop3d.io/products/86eb9b5a-6001-403b-aa93-fec9a148ab69"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "click",
+   "sel": "button,a",
+   "text": "ATTACHMENTS"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "upload",
+   "path": [
+    "/out/smile-logos-colour-152mm.mtl",
+    "/out/smile-logos-colour-152mm.png"
+   ],
+   "click": {
+    "sel": "button,a,label",
+    "text": "UPLOAD ATTACHMENTS"
+   },
+   "seconds": 15
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "UPLOAD FILES AND PROCEED"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "shot",
+   "path": "/out/r0.png"
+  },
+  {
+   "do": "wait",
+   "seconds": 50
+  },
+  {
+   "do": "shot",
+   "path": "/out/r1.png"
+  },
+  {
+   "do": "eval",
+   "as": "att",
+   "js": "[...document.querySelectorAll('.modal-content')].map(e=>e.innerText.replace(/\\s+/g,' ').slice(0,350)).filter(t=>/attachments/i.test(t)).join(' ## ').slice(0,700)"
+  },
+  {
+   "do": "press",
+   "key": "Escape"
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "nav",
+   "url": "https://app.shop3d.io/products/86eb9b5a-6001-403b-aa93-fec9a148ab69"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "eval",
+   "as": "bp",
+   "js": "(document.body.innerText.replace(/\\s+/g,' ').match(/BUNDLED PARTS.{0,60}/)||['none'])[0]"
+  },
+  {
+   "do": "shot",
+   "path": "/out/r2.png"
+  },
+  {
+   "do": "clickxy",
+   "sel": ".variant-tabs button:has(i.fa-plus)"
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "clickxy",
+   "sel": ".modal-content [class*=select], .modal-content [role=combobox], .modal-content [class*=dropdown]"
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "press",
+   "key": "R"
+  },
+  {
+   "do": "press",
+   "key": "e"
+  },
+  {
+   "do": "press",
+   "key": "s"
+  },
+  {
+   "do": "press",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "clickxy",
+   "sel": "input[placeholder='Select color']"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "press",
+   "key": "M"
+  },
+  {
+   "do": "press",
+   "key": "u"
+  },
+  {
+   "do": "press",
+   "key": "l"
+  },
+  {
+   "do": "press",
+   "key": "t"
+  },
+  {
+   "do": "wait",
+   "seconds": 1
+  },
+  {
+   "do": "press",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "click",
+   "sel": ".modal-content button",
+   "text": "^ADD$",
+   "optional": true
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "shot",
+   "path": "/out/r3.png"
+  },
+  {
+   "do": "eval",
+   "as": "price",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').split('Material variants')[1]?.slice(0,700)||'none'"
+  },
+  {
+   "do": "eval",
+   "as": "lead",
+   "js": "(document.body.innerText.replace(/\\s+/g,' ').match(/.{0,100}(lead time|days|shipping|deliver|attachments).{0,140}/gi)||['none']).slice(0,3).join(' || ')"
+  }
+ ]
+}

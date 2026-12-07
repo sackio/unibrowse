@@ -2,7 +2,7 @@
  "_profile": "sw-fresh1",
  "_egress": "us-vpn",
  "_ext": "zip",
- "_note": "Shapeways (order.shapeways.com, Pushbuild account ops@pushbuild.com, vault shapeways-pushbuild.env, profile sw-fresh1 logged in, use us-vpn). Quote only. Creates a NEW draft quote each run, uploads, picks Millimeters (clickxy: plain click lands ~143px off on this profile), Add Part, reads the default SLS PA12 White price, then lists processes and Material Jetting materials. As of 2026-12-06 no full-colour material is offered (Material Jetting = MJP VisiJet M2R CL/CST/TN only). Shipping needs an address on the quote (not set). Use press(Enter) for buttons; mouse clicks miss on this profile. Relaunch guard: space runs >=5 min.",
+ "_note": "Shapeways (order.shapeways.com, Pushbuild account ops@pushbuild.com, vault shapeways-pushbuild.env, profile sw-fresh1 logged in, use us-vpn). Quote only. Creates a NEW draft quote each run, uploads, picks Millimeters (clickxy: plain click lands ~143px off on this profile), Add Part, reads the default SLS PA12 White price, then switches to MJF > Full Color Nylon PA12 > finish None and reads that price. FULL COLOUR EXISTS: 2026-12-06 evening (thread-unibrowse-2) found 'Full Color Nylon PA12' under MJF (the earlier note said none; only Material Jetting had been checked). Shipping/lead options appear only after BOTH shipping and billing addresses are set on the quote (clickxy the 'Click to add' span, fill by placeholder, Save); 7e82 quote YKJ1LYM3J4 has the Things of You Groton MA address. Use press(Enter) for buttons; mouse clicks miss on this profile. Relaunch guard: space runs >=5 min.",
  "steps": [
   {
    "do": "nav",
@@ -85,7 +85,7 @@
   {
    "do": "press",
    "sel": "button,[role=option],li",
-   "text": "^Material Jetting",
+   "text": "^MJF",
    "key": "Enter"
   },
   {
@@ -103,9 +103,39 @@
    "seconds": 4
   },
   {
+   "do": "press",
+   "sel": "button,[role=option],li",
+   "text": "^Full Color Nylon PA12",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 6
+  },
+  {
+   "do": "press",
+   "sel": "button,[role=combobox],[role=button]",
+   "text": "^Select a finish",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "press",
+   "sel": "[role=option],li,button",
+   "text": "^None$",
+   "key": "Enter"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
    "do": "eval",
-   "as": "mj_materials",
-   "js": "[...new Set([...document.querySelectorAll('button,[role=option],li')].filter(e=>e.offsetParent).map(e=>e.innerText.split('\\n')[0].trim()).filter(t=>/MJP|Visijet|Colou?r|Vivid/i.test(t)))].join(' | ').slice(0,800)"
+   "as": "full_colour",
+   "js": "(()=>{const t=document.body.innerText.replace(/\\s+/g,' ');const i=t.indexOf('Part Specifications');return t.slice(i,i+500)})()"
   },
   {
    "do": "shot",

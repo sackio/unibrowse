@@ -1,0 +1,42 @@
+{
+ "_profile": "unionfab-thingsofyou",
+ "_ext": "3mf",
+ "_egress": "us-vpn",
+ "_note": "PARTIAL (stopped by time 2026-12-06). Unionfab, anonymous (no signup; 'anonymous users can only inquire 10 times a day', and every run adds another uploaded part to that day's quote). Uploads model.3mf (accepted though the page lists stl/obj/step), Edit Item opens the drawer: Material dropdown defaults to Aluminum(AlSi10Mg)-Economy $100.26, 4 business days. Price page says it EXCLUDES shipping, duties and taxes (shipping computed at Checkout; DDP not seen). NOT YET DONE: choosing a PolyJet/full-colour material in the Material dropdown (clickxy on the dropdown did not open it; try click/press) and reading price+shipping to 32461. Never click Next/Checkout. Model: pass the colour 3MF (smile-logos-colour-152mm.3mf next to the zip; made from the OBJ+MTL+PNG by obj-to-colour-3mf.py, 499,740 tris, 31,514 texture-sampled per-vertex colours in a 3MF material colorgroup, bounds 120.9x130.8x152 mm) directly: toy-quote <supplier> <that .3mf>. The runner cannot derive a 3mf from the zip.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.unionfab.com/order#/anonymous_new_shop_quote"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.3mf"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "click",
+   "sel": "button",
+   "text": "^Edit Item$"
+  },
+  {
+   "do": "wait",
+   "seconds": 8
+  },
+  {
+   "do": "eval",
+   "as": "drawer_text",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,3000)"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-unionfab.png"
+  }
+ ]
+}

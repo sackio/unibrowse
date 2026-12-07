@@ -1,0 +1,38 @@
+{
+ "_profile": "jawstec-thingsofyou",
+ "_ext": "3mf",
+ "_egress": "us-vpn",
+ "_note": "PARTIAL (2026-12-06). JawsTec, anonymous, no signup (app.jawstec.com/3d-print-quote/). Uploads model.3mf (accepted stl/stp/step/obj/3mf), reads the live total for the default MJF / Nylon PA12 S / Gray (Raw): $125.78, Standard 6 business days (Economy 11, Expedited 2 +100%+$100), est. ship Dec 14. Only single dye colours (6 swatches) were seen; process list MJF/SLS/FDM/SLA/SLM and MJF materials PA12 S, PA12, PA11, glass-filled, TPU, ESD, PA12 White, so no HP 580 full-colour (texture) option was found. Shipping to 32461 and duties are only shown at checkout (not clicked). Never click Checkout / Add to Cart. Model: pass the colour 3MF (smile-logos-colour-152mm.3mf next to the zip; made from the OBJ+MTL+PNG by obj-to-colour-3mf.py, 499,740 tris, 31,514 texture-sampled per-vertex colours in a 3MF material colorgroup, bounds 120.9x130.8x152 mm) directly: toy-quote <supplier> <that .3mf>. The runner cannot derive a 3mf from the zip.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://app.jawstec.com/3d-print-quote/"
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "upload",
+   "path": "/out/model.3mf"
+  },
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "eval",
+   "as": "quote_text",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,1500)"
+  },
+  {
+   "do": "eval",
+   "as": "selects",
+   "js": "[...document.querySelectorAll('select')].filter(s=>/_process|_mat|_finish/.test(s.id)).map(s=>s.id.split('_').pop()+': '+[...s.options].map(o=>o.text+(o.selected?'*':'')).join(' | ')).join(' ;; ')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-jawstec.png"
+  }
+ ]
+}

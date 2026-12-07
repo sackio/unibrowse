@@ -1,0 +1,51 @@
+{
+ "_profile": "protolabs-thingsofyou",
+ "_ext": "obj",
+ "_egress": "us-vpn",
+ "_note": "PARTIAL / NO POLYJET (2026-12-06). Protolabs Network (hubs.com). No existing account in the vault (only hubspot/hubstaff, unrelated). Anonymous reach: cookie banner (clickxy Accept All), 'Get an instant quote' goes to hubs.com/manufacture/ with an upload box (accepts stl,obj,step,stp,iges,sldprt,sat,x_t,x_b,ipt,prt,catpart,dxf; NOT 3mf, so this flow uses a bare obj with no colour). The 3D printing technologies listed are FDM, SLA, SLS, MJF: no PolyJet or full-colour process. Not uploaded/quoted. Flow just records the technology list on the 3D printing tab.",
+ "steps": [
+  {
+   "do": "nav",
+   "url": "https://www.hubs.com/"
+  },
+  {
+   "do": "wait",
+   "seconds": 12
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "(()=>{const b=[...document.querySelectorAll('button,a,div')].find(b=>/^Accept All$/.test(b.textContent.trim())&&b.offsetParent);if(!b)return null;const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height,devicePixelRatio,innerHeight]})()"
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "clickxy",
+   "rectjs": "(()=>{const b=[...document.querySelectorAll('a,button')].find(b=>/^Get an instant quote$/i.test(b.textContent.trim()));if(!b)return null;const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height,devicePixelRatio,innerHeight]})()"
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "eval",
+   "as": "url",
+   "js": "location.href"
+  },
+  {
+   "do": "eval",
+   "as": "page",
+   "js": "document.body.innerText.replace(/\\s+/g,' ').slice(0,1800)"
+  },
+  {
+   "do": "eval",
+   "as": "file_types",
+   "js": "[...document.querySelectorAll('input[type=file]')].map(e=>e.accept).join('|')"
+  },
+  {
+   "do": "shot",
+   "path": "/out/toy-quote-protolabs.png"
+  }
+ ]
+}
