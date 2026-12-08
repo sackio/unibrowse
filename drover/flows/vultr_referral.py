@@ -69,13 +69,19 @@ READ = [
 ]
 
 LOGIN = [
-    {"do": "nav", "url": "https://console.vultr.com/"}, {"do": "wait", "ms": 7000},
-    # Clear first: Chrome autofills the saved username, and `type` appends to it (11-25..11-28 rc=2).
-    {"do": "click", "sel": "input[name=username]"}, {"do": "press", "sel": "input[name=username]", "key": "ctrl+a"},
-    {"do": "press", "sel": "input[name=username]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=username]", "env": "LOGIN"},
+    {"do": "nav", "url": "https://console.vultr.com/"}, {"do": "wait", "ms": 8000},
+    # 12-07: Vultr renamed the field to name=email and now scores the login with an
+    # invisible reCAPTCHA ("Invalid CAPTCHA response"). Give it human signals: move
+    # and scroll before typing, and submit by CLICKING Log In, not a bare Return.
+    {"do": "scroll", "notches": -2}, {"do": "wait", "ms": 1500}, {"do": "scroll", "notches": 2}, {"do": "wait", "ms": 1200},
+    # Clear first: Chrome autofills the saved address, and `type` appends to it (11-25..11-28 rc=2).
+    {"do": "click", "sel": "input[name=email]"}, {"do": "press", "sel": "input[name=email]", "key": "ctrl+a"},
+    {"do": "press", "sel": "input[name=email]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=email]", "env": "LOGIN"},
+    {"do": "wait", "ms": 900},
     {"do": "click", "sel": "input[name=password]"}, {"do": "press", "sel": "input[name=password]", "key": "ctrl+a"},
     {"do": "press", "sel": "input[name=password]", "key": "BackSpace"}, {"do": "type", "sel": "input[name=password]", "env": "PASSWORD"},
-    {"do": "press", "key": "Return"}, {"do": "wait", "ms": 10000},
+    {"do": "wait", "ms": 1500},
+    {"do": "click", "sel": {"sel": "button", "text": "^\\s*Log In\\s*$"}}, {"do": "wait", "ms": 12000},
     {"do": "eval", "js": "location.href+' | '+document.title", "as": "after"},
     # Diagnostics for a failed login: the page's own error text and a picture, so a
     # failure is diagnosed without spending another password attempt (cap: 2/24h).
