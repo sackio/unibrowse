@@ -37,7 +37,7 @@ OUT = pathlib.Path("/mnt/nas/data/code/business/dash/state/vultr-referral.json")
 # Runs in drover's isolated world: same DOM, so fetch() of the page itself works
 # with the session cookies even though the page's own globals are invisible.
 STATS_JS = r"""(async()=>{
- const h=await (await fetch('/referral/stats/')).text();
+ const h=await (await fetch('__URL__')).text();
  const m=h.match(/var flot_data = JSON\.parse\('([^']*)'\)/);
  let series=null; if(m){series=JSON.parse(m[1].replace(/\\u([0-9a-fA-F]{4})/g,(_,x)=>String.fromCharCode(parseInt(x,16))));}
  const doc=new DOMParser().parseFromString(h,'text/html');
@@ -63,7 +63,7 @@ PAY_JS = r"""(()=>{const t=document.body.innerText;
 READ = [
     {"do": "nav", "url": "https://console.vultr.com/referral/stats/"}, {"do": "wait", "ms": 7000},
     {"do": "eval", "js": "location.href+' | '+document.title", "as": "where"},
-    {"do": "eval", "js": STATS_JS, "as": "stats"},
+    # stats evals are added per month in main()
     {"do": "nav", "url": "https://console.vultr.com/referral/payout/"}, {"do": "wait", "ms": 6000},
     {"do": "eval", "js": PAY_JS, "as": "pay"},
 ]
@@ -88,6 +88,19 @@ LOGIN = [
     {"do": "eval", "js": "[...document.querySelectorAll('[role=alert],.alert,.error,.form-error,.invalid-feedback,iframe[src*=captcha],iframe[src*=turnstile]')].map(e=>e.tagName=='IFRAME'?'iframe:'+e.src.split('?')[0]:e.innerText.trim()).filter(Boolean).join(' / ').slice(0,300)", "as": "login_err"},
     {"do": "shot", "path": "/out/after-login.png"},
 ]
+
+
+# 12-08: read the current month AND the previous one (still settling) by explicit
+# ?month=&year=. The bare /referral/stats/ shows the current month but also names the
+# previous month in a nav link, and the old text match took that one: every run since
+# the month turned wrote December's numbers under "2026-11" (thread-business-3).
+_today = datetime.date.today()
+_prev = (_today.replace(day=1) - datetime.timedelta(days=1))
+MONTHS = ["%d-%02d" % (_prev.year, _prev.month), "%d-%02d" % (_today.year, _today.month)]
+for _k in MONTHS:
+    _y, _m = _k.split("-")
+    READ.append({"do": "eval", "as": "stats_" + _k,
+                 "js": STATS_JS.replace("__URL__", "/referral/stats/?month=%d&year=%s" % (int(_m), _y))})
 
 
 def load_vault():
@@ -127,30 +140,33 @@ def main():
                   % (where, reads.get("after"), reads.get("login_err"), shots), file=sys.stderr)
             sys.exit(2)
     try:
-        st = json.loads(reads["stats"])
         pay = json.loads(reads["pay"])
     except (KeyError, TypeError, ValueError) as e:
         print("vultr: unreadable page (%s): %s" % (e, json.dumps(r.get("steps"))[:500]), file=sys.stderr)
         sys.exit(1)
-    if not st.get("series") or not st.get("month"):
-        print("vultr: no chart data on stats page", file=sys.stderr)
-        sys.exit(1)
-    by = {s["label"]: sum(int(p[1]) for p in s["data"]) for s in st["series"]}
-    if "Clicks" not in by or "Signups" not in by:
-        print("vultr: unexpected series %s" % list(by), file=sys.stderr)
-        sys.exit(1)
     if pay.get("balance") is None:
         print("vultr: payout balance not found", file=sys.stderr)
         sys.exit(1)
-    mname, year = st["month"]
-    key = "%s-%02d" % (year, datetime.datetime.strptime(mname, "%B").month)
     try:
         doc = json.loads(OUT.read_text())
     except (OSError, ValueError):
         doc = {}
     months = doc.get("months") or {}
-    months[key] = {"clicks": by["Clicks"], "signups": by["Signups"],
-                   "commission": round(st.get("commission") or 0.0, 2)}
+    for key in MONTHS:
+        try:
+            st = json.loads(reads["stats_" + key])
+        except (KeyError, TypeError, ValueError) as e:
+            print("vultr: unreadable stats %s (%s)" % (key, e), file=sys.stderr)
+            sys.exit(1)
+        if not st.get("series"):
+            print("vultr: no chart data for %s" % key, file=sys.stderr)
+            sys.exit(1)
+        by = {x["label"]: sum(int(p[1]) for p in x["data"]) for x in st["series"]}
+        if "Clicks" not in by or "Signups" not in by:
+            print("vultr: unexpected series %s" % list(by), file=sys.stderr)
+            sys.exit(1)
+        months[key] = {"clicks": by["Clicks"], "signups": by["Signups"],
+                       "commission": round(st.get("commission") or 0.0, 2)}
     doc = {"updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
            "months": dict(sorted(months.items())), "payout_balance": pay["balance"]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
