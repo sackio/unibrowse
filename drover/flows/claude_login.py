@@ -63,7 +63,10 @@ def authorize_steps(url, expect_text, authorize_text):
         # Pathname only (the login URL's returnTo carries the authorize params). A signed-out
         # profile is SSR-served the landing page first and redirected to /login?reauth=1 a beat
         # later, so the body read above can miss SIGNED_OUT (12-03: agents/pushbuild read as rc=11).
-        {"do": "eval", "as": "where", "js": "location.pathname"},
+        # 12-08: + "?reauth=1" when present, so a REAUTH wall (session live, auth too old for
+        # /oauth/authorize; /api/account still answers OK) is told apart from a signed-out profile.
+        {"do": "eval", "as": "where", "js":
+         "location.pathname+(new URLSearchParams(location.search).has('reauth')?'?reauth=1':'')"},
         # The account(s) the consent page actually names -- the fact that tunes
         # --expect-text. textContent, never innerText (innerText reads 0 here).
         {"do": "eval", "as": "whoami", "js":
@@ -97,7 +100,12 @@ def classify_failure(reads, steps):
     """Why the gate halted, as an exit code. Signed-out and wrong-account are
     different faults with different fixes, and must not read the same."""
     page = (reads or {}).get("consent") or ""
-    if cs.SIGNED_OUT.search(page[:6000]) or "/login" in str((reads or {}).get("where") or ""):
+    where = str((reads or {}).get("where") or "")
+    if "reauth=1" in where:
+        # Same exit code (callers refresh on 3), different diagnosis: the session is valid,
+        # /oauth/authorize wants a recent sign-in. /api/account says OK on such a profile.
+        return 3, "reauth wall: session live but too old for /oauth/authorize (login?reauth=1)"
+    if cs.SIGNED_OUT.search(page[:6000]) or "/login" in where:
         return 3, "profile signed out (authorize URL bounced to login)"
     # The gate (an `expect` step) failed without the page looking signed out:
     # the expected account marker was not on the consent page.
