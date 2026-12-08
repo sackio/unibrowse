@@ -91,7 +91,7 @@ class Live:
                "-p", f"127.0.0.1:{self.port}:8790"] + _drover.bounds() + _drover.pace_env(self.path)
         if self.network:
             cmd += ["--network", self.network]
-        for v in ["DROVER_PROXY", "DROVER_PROXY_BYPASS", "DROVER_CHROME_ARGS", "DROVER_WM", "DROVER_SCREEN"] + self.env:
+        for v in ["DROVER_PROXY", "DROVER_PROXY_BYPASS", "DROVER_CHROME_ARGS", "DROVER_WM", "DROVER_SCREEN", "DROVER_VIEWPORT"] + self.env:
             if os.environ.get(v):
                 cmd += ["-e", v]               # by NAME: the value never reaches argv
         worker = pathlib.Path(__file__).resolve().parent.parent / "worker" / "drover_worker.py"

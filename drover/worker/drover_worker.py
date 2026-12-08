@@ -488,6 +488,10 @@ class Browser:
             self.send("Emulation.setGeolocationOverride", self.ident["geo"])
             if os.environ.get("DROVER_GEO_GRANT") == "1":
                 self.cdp.call("Browser.grantPermissions", {"permissions": ["geolocation"]})
+        vp = os.environ.get("DROVER_VIEWPORT", "")
+        if vp:
+            w, _, h = vp.lower().partition("x")
+            self.viewport({"width": int(w), "height": int(h or 844)})
 
     def _attach(self):
         # ⛔ The FIRST CDP answer waits on Chrome's whole startup. Under a 1-CPU
@@ -565,6 +569,27 @@ class Browser:
             except OSError:
                 pass
         return pids
+
+    def viewport(self, st):
+        """Emulate a viewport narrower than Chrome's minimum window (see the
+        `viewport` step). Returns what the page then reports."""
+        if st.get("reset"):
+            self.send("Emulation.clearDeviceMetricsOverride")
+            self.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
+            if st.get("ua") is not None:
+                self.send("Emulation.setUserAgentOverride", {"userAgent": ""})
+        else:
+            mobile = bool(st.get("mobile", True))
+            self.send("Emulation.setDeviceMetricsOverride", {
+                "width": int(st["width"]), "height": int(st.get("height", 844)),
+                "deviceScaleFactor": float(st.get("dpr", 0)), "mobile": mobile})
+            touch = bool(st.get("touch", mobile))
+            self.send("Emulation.setTouchEmulationEnabled",
+                      {"enabled": touch, "maxTouchPoints": 5 if touch else 0})
+            if st.get("ua"):
+                self.send("Emulation.setUserAgentOverride", {"userAgent": st["ua"]})
+        return dict(zip(["innerWidth", "innerHeight", "dpr", "touch"], self.eval(
+            "[innerWidth, innerHeight, devicePixelRatio, navigator.maxTouchPoints]")))
 
     def send(self, method, params=None, timeout=30):
         return self.cdp.call(method, params, session=self.session, timeout=timeout)
@@ -2744,6 +2769,17 @@ def job_session(b, url, steps, out, shot):
                 elif do == "wait":
                     time.sleep(float(st.get("seconds", 1)))
                     note(i, st, "ok")
+                elif do == "viewport":
+                    # Phone-width layout. Chrome's real window cannot go below
+                    # ~500px (thread-business-8 12-08: DROVER_SCREEN=390x844 gave
+                    # innerWidth 500), so emulate it: {width, height, mobile
+                    # (default true), touch (default = mobile), dpr (default 0 =
+                    # keep the window's, so XTEST css->screen mapping stays 1:1),
+                    # ua}. {reset: true} clears it. Reads and shots see the
+                    # emulated viewport; DROVER_VIEWPORT=WxH applies it at start.
+                    calibrated[0] = False
+                    res = b.viewport(st)
+                    note(i, st, "ok", res)
                 elif do == "front":
                     # A target=_blank / window.open (CJ "Apply to Program")
                     # opens a tab in FRONT; XTEST input then lands there while
