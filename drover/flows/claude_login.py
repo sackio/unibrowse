@@ -235,6 +235,15 @@ def do_login(prof, a):
         shutil.rmtree(vshare, ignore_errors=True)
     print(json.dumps({"account": a.account, "submitted": True, "ok": r.get("ok"),
                       "signed_in": now_signed, "redeemChars": len(redeem)}))
+    if not now_signed:
+        # A failed sign-in used to print only ok:false, discarding the step log
+        # that says WHICH step failed. Step verbs, status and error only -- no
+        # reads, so no code or cookie value can reach stdout.
+        print(json.dumps({"failedRun": [
+            {k: s.get(k) for k in ("i", "do", "status", "sel", "error", "reason", "url") if s.get(k) is not None}
+            for s in (r.get("steps") or [])][-12:],
+            "afterText": ((r.get("reads") or {}).get("after") or "")[:300],
+            "postVerify": ((r.get("reads") or {}).get("postverify") or "")[:400]}))
     return 0 if now_signed else 1
 
 

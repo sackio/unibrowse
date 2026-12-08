@@ -155,6 +155,10 @@ def login_steps(share):
         # run with no session because nothing pressed the button.
         {"do": "click", "sel": "button", "text": "verify|continue|sign in", "optional": True},
         {"do": "wait", "seconds": 10},
+        # What the page says after Verify: the only witness when the code is
+        # accepted by every step and still no session results (admin 12-08).
+        {"do": "read", "sel": "body", "as": "postverify"},
+        {"do": "shot", "path": "/out/after-verify.png"},
         {"do": "nav", "url": HOME},
         {"do": "wait", "seconds": 10},
         {"do": "read", "sel": "body", "as": "after"},
