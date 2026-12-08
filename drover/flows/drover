@@ -305,6 +305,18 @@ def _launch_gate(path, name):
         pass
 
 
+def _unstamp(path):
+    """Drop the newest launch stamp: the run it recorded never launched Chrome."""
+    log = path + ".launches"
+    try:
+        with open(log) as f:
+            stamps = [x for x in f.read().split() if x.strip()]
+        with open(log, "w") as f:
+            f.write("\n".join(stamps[:-1]) + ("\n" if len(stamps) > 1 else ""))
+    except OSError:
+        pass
+
+
 def _drive(path, name, steps, seat, egress, timeout):
     """Reserve for the run (refreshing if the seat already holds it), route the
     egress, run the container (which takes the Chrome lock itself), print the
@@ -371,6 +383,12 @@ def _drive(path, name, steps, seat, egress, timeout):
         if r.get("egress"):
             print("EGRESS:", json.dumps(r["egress"]))
         return r
+    except RuntimeError as e:
+        # A run that only waited for a host slot never started Chrome: do not let it
+        # count against the 3-launches-in-15-min gate (thread-unibrowse-4, 12-08).
+        if "for a slot" in str(e):
+            _unstamp(path)
+        raise
     finally:
         if proxy_set:
             os.environ.pop("DROVER_PROXY", None)
