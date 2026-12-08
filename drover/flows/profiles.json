@@ -521,5 +521,29 @@
     "vpn_host": "us-was-wg-002",
     "vpn_provider": "mullvad",
     "_why": "civic persona MA-Hampshire for business.civic batch 4 (business/p1tf) 2026-12-08; own fixed Mullvad exit; never the house IP; no Reddit"
+  },
+  "persona-navalhistory": {
+    "kind": "service",
+    "site": "Persona military history / naval ships (whereweserved): Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us11707.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-08 signups); never the house IP | landed us11707.nordvpn.com 2026-12-08, pinned"
+  },
+  "persona-genealogy": {
+    "kind": "service",
+    "site": "Persona genealogy / veterans records (whereweserved): Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us6949.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-08 signups); never the house IP | landed us6949.nordvpn.com 2026-12-08, pinned"
+  },
+  "persona-gifts": {
+    "kind": "service",
+    "site": "Persona personalized gifts / handmade: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us6823.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-08 signups); never the house IP | landed us6823.nordvpn.com 2026-12-08, pinned"
   }
 }
