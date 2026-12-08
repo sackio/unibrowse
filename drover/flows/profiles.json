@@ -322,8 +322,8 @@
     "site": "Persona seo: Proton Mail + Reddit (business.seo)",
     "url": "https://old.reddit.com/",
     "egress": "pinned",
-    "vpn_host": "auto",
-    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP"
+    "vpn_host": "us8367.nordvpn.com",
+    "_why": "own exit (auto until created, then pin the server it lands on); persona signup for business.seo, thread-business-16 2026-12-03; never the house IP | 12-08 pinned us8367 (37.19.196.98) per thread-business-16 12-08 batch (u/PriyaAshcombe71)"
   },
   "uber": {
     "kind": "standing",
@@ -427,8 +427,8 @@
     "site": "Persona appliance repair: Proton Mail + Reddit (business.seo)",
     "url": "https://old.reddit.com/",
     "egress": "pinned",
-    "vpn_host": "us6828.nordvpn.com",
-    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-07 batch); never the house IP | landed us6828.nordvpn.com 2026-12-07, pinned"
+    "vpn_host": "us14293.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-07 batch); never the house IP | landed us6828.nordvpn.com 2026-12-07, pinned | 12-08 re-pinned us6828 -> us14293 (New Haven): us6828 is also persona-homeauto (SamirOkafor19), thread-business-16 12-08"
   },
   "newsapi-ben": {
     "kind": "service",
