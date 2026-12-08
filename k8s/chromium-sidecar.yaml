@@ -277,13 +277,14 @@ spec:
             # about memory and still governs it.
             requests:
               cpu: 500m
-              # 4Gi -> 2Gi for cluster/p5i (unibrowse/p0bw). Measured 1053Mi live
-              # 2026-11-25 09:15 ET; request == limit kept, per the packing table.
-              memory: 2Gi
+              # Back to 4Gi, `cluster` 2026-12-08 09:21: the live StatefulSet ran
+              # 4Gi throughout (2Gi from cluster/p5i, 11-25, was never applied) and
+              # gpu4 was sized for 4Gi with `models`. request == limit kept.
+              memory: 4Gi
               ephemeral-storage: 512Mi
             limits:
               cpu: "1"
-              memory: 2Gi
+              memory: 4Gi
               ephemeral-storage: 2Gi
           volumeMounts:
             - name: profile
