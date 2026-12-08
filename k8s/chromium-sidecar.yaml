@@ -136,8 +136,21 @@ spec:
       # as fallback (verified on server3 itself, 2026-10-13), and the exact
       # nested path answers 200 from the server4 mirror —
       # /v2/unibrowse/chromium-host-chrome/manifests/2026-10-13.
+      # ⛔ MOVED TO gpu4 BY `cluster`, 2026-12-08 09:21, patched live. Ben,
+      # #system 2026-12-08 08:56: no database (Chrome's sqlite) on spinning disks
+      # or the NAS, and server3's root is not SSD. gpu4's root is a SATA SSD (PNY
+      # CS900). The PV is pre-bound in barn_cluster
+      # k8s/unibrowse-sidecar-profile-gpu4.yaml (unibrowse-profile-gpu4); the old
+      # profile is retained on server3. Not a batch worker: browser-serving is
+      # priority 200 / preemption Never, so batch fills starve it there. The
+      # server3 notes below are history. Re-applying with server3 moves it back.
       nodeSelector:
-        kubernetes.io/hostname: server3
+        kubernetes.io/hostname: gpu4
+      tolerations:
+        - key: dedicated
+          operator: Equal
+          value: gpu
+          effect: NoSchedule
       # ⭐ AND A PRIORITY, because the pin alone was not enough. `cluster`,
       # 2026-10-23 18:53: this pod carried no priorityClassName, so it ran at
       # priority 0 while every batch pod on server3 is 100 or higher — it lost
