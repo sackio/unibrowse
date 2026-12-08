@@ -21,7 +21,7 @@ left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap hol
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
 import itertools; AW=f'{sys.argv[1]}/awards-forms.tsv'  # business-2 11-30: awards rows live in their own file, because r40_r41_send.py rewrites r75-forms.tsv every cycle; read first so 23k pb rows don't starve them
 SKN={s.strip() for s in skip}
-for j, r in enumerate(itertools.chain(*(csv.DictReader(open(f), delimiter='\t') for f in [x for x in (AW, f'{sys.argv[1]}/elec-awards-forms.tsv') if os.path.exists(x)] + [f'{sys.argv[1]}/r75-forms.tsv']))):
+for j, r in enumerate(itertools.chain(*(csv.DictReader(open(f), delimiter='\t') for f in [x for x in (AW, f'{sys.argv[1]}/elec-awards-forms.tsv', f'{sys.argv[1]}/ink-lanes-forms.tsv') if os.path.exists(x)] + [f'{sys.argv[1]}/r75-forms.tsv']))):
     if r['org'].replace('\u2019',"'").replace('\u2018',"'").split('|')[0].strip() in SKN or r['org'] in seen or left<=0: continue
     u0=r['form_url'].strip()
     if f"r75|{r['org']}|{u0}" in CK: continue
