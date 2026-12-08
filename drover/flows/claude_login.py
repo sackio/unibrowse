@@ -223,7 +223,7 @@ def do_login(prof, a):
         return 0 if r.get("ok") else 1
     # No usage-sweep guard here: establishing the OAuth session is the goal, and
     # the refusal above already prevents spending an attempt on a live session.
-    r, redeem = orchestrate_login(prof, email, prefix + cs.login_steps("/share"), kind="ai")
+    r, redeem = orchestrate_login(prof, email, prefix + cs.login_steps("/share", inbox=a.captcha_inbox), kind="ai")
     vshare = pathlib.Path(rundir(prof), "verifyshare")
     vshare.mkdir(parents=True, exist_ok=True)
     os.chmod(vshare, 0o700)
@@ -264,6 +264,9 @@ def main():
     ap.add_argument("--force", action="store_true",
                     help="--login: re-login even if the profile is already signed in")
     ap.add_argument("--email", help="--login: defaults to DROVER_LOGIN_EMAIL")
+    ap.add_argument("--captcha-inbox", action="store_true",
+                    help="--login --submit: after Verify, wait at /share/inbox.json for "
+                         "steps that solve a visible challenge (drover `inbox` step)")
     ap.add_argument("--json", help="write the full (credential-free) result here")
     a = ap.parse_args()
 

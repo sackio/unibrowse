@@ -128,7 +128,7 @@ def login_dry():
     ]
 
 
-def login_steps(share):
+def login_steps(share, inbox=False):
     """The submit path. Shape measured on platform.claude.com, which is the
     same app family; ⚠️ claude.ai's own wording after the submit has NOT been
     measured from here, so nothing asserts it -- the mailbox is the proof the
@@ -159,6 +159,14 @@ def login_steps(share):
         # accepted by every step and still no session results (admin 12-08).
         {"do": "read", "sel": "body", "as": "postverify"},
         {"do": "shot", "path": "/out/after-verify.png"},
+    ] + ([
+        # --captcha-inbox: claude.ai can put a visible hCaptcha image challenge
+        # over the form after Verify (admin, 2026-12-08). The browser waits here
+        # for the orchestrating seat to drop solving steps (clickxy on the
+        # challenge iframe) into /share/inbox.json; it ends the session with
+        # the remaining steps followed by [].
+        {"do": "inbox", "path": "/share/inbox.json", "seconds": 900},
+    ] if inbox else []) + [
         {"do": "nav", "url": HOME},
         {"do": "wait", "seconds": 10},
         {"do": "read", "sel": "body", "as": "after"},
