@@ -842,8 +842,9 @@ FILL_REQUIRED = r"""((vals) => {
     if (/\bcity\b|\btown\b/.test(h)) return 'city';
     if (/\bstate\b|province|region/.test(h)) return 'state';
     if (/address|street/.test(h) && !/e-?mail|web|site|url|\bip\b/.test(h)) return 'address';
-    if (/first.?name|fname|given/.test(h)) return 'first';
-    if (/last.?name|lname|surname|family/.test(h)) return 'last';
+    // WPForms name subfields: name wpforms[fields][0][first], id ...-field_0, sublabel "First" (christophersjewelryandgifts.com 12-08)
+    if (/first.?name|fname|given|\[first\]/.test(h)) return 'first';
+    if (/last.?name|lname|surname|family|\[last\]/.test(h)) return 'last';
     if (e.type === 'email' || /e-?mail/.test(h)) return 'email';
     if (e.type === 'tel' || /phone|\btel\b|mobile|\bcell\b/.test(h)) return 'phone';
     if (/subject|regarding|topic/.test(h)) return 'subject';
