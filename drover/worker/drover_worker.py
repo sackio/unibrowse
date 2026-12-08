@@ -2137,7 +2137,7 @@ def job_session(b, url, steps, out, shot):
                             loc, m = target(tloc)
                             chk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
                                    "return {a:(a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e,f:document.hasFocus(),"
-                                   "v:(e.value||'')%s.length}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
+                                   "v:(e.value||'')%s.length,ml:e.maxLength,oc:e.autocomplete==='one-time-code'}})()" % (el(loc), MASK_JS if st.get("masked") else ""))
                         elif canary:
                             note(i, st, "refused", {"why": "secret env type needs sel"})
                             break
@@ -2152,6 +2152,13 @@ def job_session(b, url, steps, out, shot):
                         if not keys_reach(loc if has_loc else None):
                             note(i, st, "keys-not-reaching-field")
                             break
+                        if canary and (st.get("canary") is False or 0 < (s0.get("ml") or -1) <= 8 or s0.get("oc")):
+                            # ⛔ No canary into a one-time-code box (maxlength
+                            # <= 8, autocomplete=one-time-code, or canary:false):
+                            # the canary digit COMPLETES a split 6-box OTP and it
+                            # auto-submits a wrong code (thread-business-2 12-08,
+                            # PostGrid totp-5). Focus + keys_reach still hold.
+                            canary = False
                         if canary:
                             # The canary is "0", then "a": a field that filters
                             # keys (a name field that drops digits, a date mask
