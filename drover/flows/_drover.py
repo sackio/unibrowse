@@ -344,9 +344,10 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     td = tempfile.mkdtemp(prefix="drover-steps-", dir=rundir(profile))
     try:
         pathlib.Path(td, "steps.json").write_text(json.dumps(steps))
+        cname = "drover-run-%s-%d" % (pathlib.Path(profile).name[:40], os.getpid())
         cmd = [
             "docker", "run", "--rm", "--init", "--shm-size=512m",
-            "--name", "drover-run-%s-%d" % (pathlib.Path(profile).name[:40], os.getpid()),
+            "--name", cname,
             # ⛔ Without unconfined seccomp Chrome dies at startup and the only
             # symptom is "RuntimeError: browser went away" -- it names nothing.
             # This is the docker equivalent of the pod's seccompProfile.
@@ -410,7 +411,17 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
             return subprocess.Popen(cmd, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True), td
         with _lock.host_slot(), _lock.chrome_lock(profile):
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            try:
+                p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired as e:
+                # 12-08 (thread-business-8): killing `docker run` does NOT stop the
+                # container -- it kept Chrome running, held a host slot (cap 4) and
+                # starved the next run. Kill it by name, and surface the partial step
+                # output instead of losing it all.
+                subprocess.run(["docker", "kill", cname], capture_output=True, timeout=30)
+                tail = lambda b: (b.decode("utf-8", "replace") if isinstance(b, bytes) else (b or ""))
+                raise SystemExit("session timed out after %ss; container %s killed. partial stderr: %s"
+                                 % (timeout, cname, tail(e.stderr).strip()[-1500:] or "none"))
     finally:
         if not background:
             shutil.rmtree(td, ignore_errors=True)
