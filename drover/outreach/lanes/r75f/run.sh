@@ -49,7 +49,7 @@ $K create secret generic drover-proxy-r75 --from-literal=DROVER_PROXY="$(cat "$D
 # 12-07 (unibrowse, business-2 msgs 00802a9e/ecad3929): parallelism 1 -> 5; 1 pod serial ran 32 rows/h and left at:/er: award rows queued behind pb.
 # 12-03: 2Gi/3Gi as lcf (12-01) after drover-r75-0 OOMKilled at 1536Mi.
 sed -e "s#name: drover-outreach#name: drover-r75#g; s#name: drover-proxy}#name: drover-proxy-r75}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-07a#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-08a#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#requests: {cpu: \"1\", memory: 1536Mi}#requests: {cpu: \"1\", memory: 2Gi}#; s#limits: {cpu: \"1\", memory: 1536Mi}#limits: {cpu: \"1\", memory: 3Gi}#; s#completions: 4#completions: 6#; s#parallelism: 4#parallelism: 5#; s#maxFailedIndexes: 4#maxFailedIndexes: 6#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"6\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
