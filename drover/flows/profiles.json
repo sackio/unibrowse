@@ -378,8 +378,22 @@
     "site": "Persona pc hardware: Proton Mail + Reddit (business.seo)",
     "url": "https://old.reddit.com/",
     "egress": "pinned",
-    "vpn_host": "us5832.nordvpn.com,us5835.nordvpn.com,us5837.nordvpn.com",
-    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us8509.nordvpn.com 2026-12-06, pinned | Proton created on us8509 (shared with persona-youtube by auto-pick) 2026-12-06; re-pinned to an unused pool for Reddit, pin the landed one | 12-07 07:2xZ: us8511/8512/11704 pool carried no traffic and Reddit signup stalled on us11704; re-pinned to an unused pool, pin the landed one"
+    "vpn_host": "us5835.nordvpn.com",
+    "_why": "12-07 fresh Proton on us5835 after leahkimbrell27 hit a Reddit 429 (thread-business-16 ok 11:15Z); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 p0tn); never the house IP | landed us5835.nordvpn.com 2026-12-06, pinned"
+  },
+  "hackaday-pushbuild": {
+    "kind": "service",
+    "site": "hackaday",
+    "url": "https://hackaday.io/",
+    "egress": "house",
+    "_why": "Circuit Wish (Pushbuild LLC) account, business/a182, thread-business-30 12-07"
+  },
+  "hackster-pushbuild": {
+    "kind": "service",
+    "site": "hackster",
+    "url": "https://www.hackster.io/",
+    "egress": "house",
+    "_why": "Circuit Wish (Pushbuild LLC) account, business/a182, thread-business-30 12-07"
   },
   "persona-civic4": {
     "kind": "service",
@@ -408,6 +422,52 @@
     "_why": "civic persona NH-Cheshire for business.civic batch 2 (business/p1tf, unibrowse/p0yp) 2026-12-07; own fixed exit; never the house IP; no Reddit | us8669 tunnel carried no traffic 12-07 15:28Z; auto until created, then pin the landed server | 12-07 19:1xZ pinned to Mullvad us-nyc-wg-805 from the start (804 does not exist) (CivicPlus resets Nord exits, as civic2/civic4)",
     "vpn_provider": "mullvad"
   },
+  "persona-appliancerepair": {
+    "kind": "service",
+    "site": "Persona appliance repair: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us6828.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-07 batch); never the house IP | landed us6828.nordvpn.com 2026-12-07, pinned"
+  },
+  "newsapi-ben": {
+    "kind": "service",
+    "site": "NewsAPI.ai (Event Registry) account bsack@pushbuild.com, plan management",
+    "url": "https://newsapi.ai/dashboard",
+    "egress": "house",
+    "_why": "apis asked 12-07 to downgrade/cancel the paid plan; Ben's own account, house IP"
+  },
+  "opentable-ben": {
+    "kind": "service",
+    "site": "OpenTable reservation management (token links), Ben's reservations",
+    "url": "https://www.opentable.com/",
+    "egress": "house",
+    "_why": "travel asks to modify Ben's reservations via the emailed manage link; house IP"
+  },
+  "persona-electronics": {
+    "kind": "service",
+    "site": "Persona electronics / pcb design: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us12288.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-07 batch); never the house IP | landed us12288.nordvpn.com 2026-12-07, pinned"
+  },
+  "persona-energysaving": {
+    "kind": "service",
+    "site": "Persona utility bills / energy saving: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8372.nordvpn.com",
+    "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-07 batch); never the house IP | landed us8372.nordvpn.com 2026-12-07, pinned"
+  },
+  "printful-ben": {
+    "kind": "standing",
+    "site": "printful.com",
+    "url": "https://www.printful.com/dashboard",
+    "expect": "Stores|Dashboard|Orders",
+    "egress": "house",
+    "note": "Printful account (pushbuild; vault printful-printful.env). Added by unibrowse 2026-12-07 for thread-business-31 store creation."
+  },
   "persona-civic7": {
     "kind": "service",
     "site": "Persona 7: Proton Mail, read-only town newsletters (business.civic)",
@@ -434,5 +494,32 @@
     "vpn_host": "us-was-wg-001",
     "vpn_provider": "mullvad",
     "_why": "civic persona NH-Merrimack for business.civic batch 3 (business/p1tf) 2026-12-07; own fixed Mullvad exit (CivicPlus resets Nord); never the house IP; no Reddit"
+  },
+  "persona-civic10": {
+    "kind": "service",
+    "site": "Persona 10: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-atl-wg-001",
+    "vpn_provider": "mullvad",
+    "_why": "civic persona MA-Franklin for business.civic batch 4 (business/p1tf) 2026-12-08; own fixed Mullvad exit; never the house IP; no Reddit"
+  },
+  "persona-civic11": {
+    "kind": "service",
+    "site": "Persona 11: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-chi-wg-201",
+    "vpn_provider": "mullvad",
+    "_why": "civic persona MA-Plymouth for business.civic batch 4 (business/p1tf) 2026-12-08; own fixed Mullvad exit; never the house IP; no Reddit"
+  },
+  "persona-civic12": {
+    "kind": "service",
+    "site": "Persona 12: Proton Mail, read-only town newsletters (business.civic)",
+    "url": "https://account.proton.me/",
+    "egress": "pinned",
+    "vpn_host": "us-was-wg-002",
+    "vpn_provider": "mullvad",
+    "_why": "civic persona MA-Hampshire for business.civic batch 4 (business/p1tf) 2026-12-08; own fixed Mullvad exit; never the house IP; no Reddit"
   }
 }
