@@ -42,14 +42,14 @@ PROFILES = {  # reddit username -> drover profile
     'OwenHartsell52': 'persona-solar',  # us11700
     'TessaMarlowe36': 'persona-algotrading',  # us5833
     'JonahRiverton71': 'persona-predictionmarkets',  # us11695
-    'CalebWinthrop27': 'persona-drones',  # us8358
-    'NoraEastbrook64': 'persona-mapstowns',  # us5844
+    'CalebWinthrop27': 'persona-drones',  # us14205 (re-pinned 12-08 off us8358)
+    'NoraEastbrook64': 'persona-mapstowns',  # us14287 (re-pinned 12-08 off us5844)
     'IvyMarchetti39': 'persona-flashfiction',  # us8360
-    'LenaHartwick58': 'persona-youtube',  # us8509
+    'LenaHartwick58': 'persona-youtube',  # us14331 (re-pinned 12-08 off us8509)
     'LucasAshby62': 'persona-tvshows',  # us5836
     'MilesPennick68': 'persona-gardening',  # us5831
     'NathanPetrie51': 'persona-pchardware',  # us5835 (12-07 fresh Proton, p0xq)
-    'MilesWexley27': 'persona-appliancerepair',  # us14293 (re-pinned 12-08 off us6828) (12-07, thread-business-16 p0yh)
+    'MilesWexley27': 'persona-appliancerepair',  # us14199 (re-pinned 12-08 off us14293, earlier us6828) (12-07, thread-business-16 p0yh)
     'RubyDunmore31': 'persona-electronics',  # us12288 (12-07, thread-business-16 p0yh)
     'ClaraHalvorsen29': 'persona-energysaving',  # us8372 (12-07, thread-business-16 p0yh)
     'PriyaAshcombe71': 'persona-seo',  # us8367 (12-08, thread-business-16)
