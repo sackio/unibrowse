@@ -114,7 +114,8 @@ for b, _ in out: n[b] = n.get(b, 0) + 1
 MIX = {"toy": 5, "ink": 1, "pb": 1, "ots": 0, "re": 1}  # jf out 12-01: Trip at Hand parked (Ben #journeyfolio 09:10)  # ots 0 (business-2 12-03 09:01: ots 594/660 noform 12-02); 0 = never queued
 # Captcha-held keys leave BEFORE the interleave: capskip.py drop runs after this and removed 5,346 toy keys
 # sitting at the head of toy's rows, which emptied toy (and ink) out of the first picks (11-21 18:05-20:05).
-try: HELD = {l.split("\t", 1)[0] for l in open(f"{O}/data/captcha-skipped.keys") if l.strip()}
+import os as _os  # CAPRETRY=<keys file>: one unpaid retry pass over captcha-held keys (business 12-08 23:26); the held keys must reach the queue
+try: HELD = set() if _os.environ.get("CAPRETRY") else {l.split("\t", 1)[0] for l in open(f"{O}/data/captcha-skipped.keys") if l.strip()}
 except OSError: HELD = set()
 # Same for rows other running jobs have claimed (the awk filter below runs after the interleave too).
 try: HELD |= {l.strip() for l in open(f"{O}/data/drover-signups-inflight.keys") if l.strip()}
@@ -167,7 +168,7 @@ for _, f in out: print("\t".join(f))
 open(sys.argv[4], "w").writelines(SKIPNF)
 EOF
 [ -s "$W/skipnf" ] && [ -z "${DRY:-}" ] && ( flock 9; cat "$W/skipnf" >> "$L" ) 9>"$LK"  # skip-noform keys join the results so no run re-picks them
-python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
+[ -z "${CAPRETRY:-}" ] && python3 "$HERE/capskip.py" drop "$W/queue.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
 # Requeue (business-2 11-09, noform fix): keys listed in $RQ run before fresh picks, and the
 # results file takes them once more; a key leaves $RQ when its chunk is launched.
 exec 9>"$LK"; flock 9; touch "$INF"
@@ -180,13 +181,15 @@ used=$(awk -F'\t' -v t=$((now-3600)) '$1>t{s+=$2}END{print s+0}' "$CL")
 [ "$used" -ge "$RATE" ] && { echo "$(date '+%F %T') rate cap: $used/$RATE rows claimed in the last hour"; exit 0; }
 [ "$N" -gt $((RATE-used)) ] && N=$((RATE-used))
 [ -s "$INF" ] && { awk -F'\t' 'NR==FNR{c[$0]=1;next} FNR==1||!($5 in c)' "$INF" "$W/queue.tsv" > "$W/q2" && mv "$W/q2" "$W/queue.tsv"; }
-RQ=$O/drover-signups-retry.keys; RK=
+RQ=${CAPRETRY:-$O/drover-signups-retry.keys}; RK=
+[ -n "${CAPRETRY:-}" ] && [ ! -s "$RQ" ] && { echo "capretry: $RQ empty"; exit 0; }  # never fall through to fresh picks unpaid-by-accident or paid-by-accident
 # FRESH_ONLY=1 skips $RQ and runs under its own job name, so a fresh-row loop runs alongside the retry loop.
 J=drover-signups${FRESH_ONLY:+-fresh}; [ -n "${SPOT:-}" ] && J=drover-signups-spot${HOSTFILE:+-${HOSTFILE#current-host-}}
 # SLOT=n (business-2 11-17): independent 1-pod jobs per cron slot, so a placed pod never waits on Pending siblings.
 [ -n "${QF:-}" ] && J=$J-qf   # QF=1: cluster's qf-shard night slot, 16:30-03:30 ET (qfshard.py; business 11-18 09:47)
 [ -n "${NODE:-}" ] && J=$J-$NODE   # NODE=<host>: pinned to that qf-shard node (nodeplace.py; cluster 11-20 10:31)
 [ -n "${SLOT:-}" ] && J=$J-s$SLOT
+[ -n "${CAPRETRY:-}" ] && J=$J-cr
 # SPOT never reads $RQ (11-23): spot has no solver, and its own blocked rows re-entered $RQ every 15 min (same key x7/day).
 if [ -z "${FRESH_ONLY:-}" ] && [ -z "${SPOT:-}" ] && [ -s "$RQ" ]; then
   head -n "$N" "$RQ" > "$W/rk"; RK="$W/rk"; tail -n +"$((N+1))" "$RQ" > "$RQ.new"; mv "$RQ.new" "$RQ"
