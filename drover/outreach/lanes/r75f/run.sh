@@ -17,6 +17,7 @@ SHOP|={l.split('\t')[2] for l in open(f'{O_}/drover-signups-done.tsv') if 'shopi
 SHOP|={l.split('\t')[1].split(':',1)[-1] for l in open(f'{O_}/r75-forms-done.tsv') if 'shopify contact form' in l}
 def shop(u): h=u.split('/')[2].lower() if '//' in u else ''; h=h[4:] if h.startswith('www.') else h; return '/pages/contact' in u or h in SHOP
 AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
+sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach/lanes'); import pbcap; PBL=pbcap.left('pb:')
 left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
 import itertools; AW=f'{sys.argv[1]}/awards-forms.tsv'  # business-2 11-30: awards rows live in their own file, because r40_r41_send.py rewrites r75-forms.tsv every cycle; read first so 23k pb rows don't starve them
@@ -27,6 +28,9 @@ for j, r in enumerate(itertools.chain(*(csv.DictReader(open(f), delimiter='\t') 
     if f"r75|{r['org']}|{u0}" in CK: continue
     if shop(u0): continue  # 11-18: captcha-gated and non-ASCII rows filled the 1500 batch, so 0 sent for days
     if re.search(r'[^\x00-\x7f]', (r['subject']+r['message']+u0).translate(AM)): continue  # dedupe on org; 500/day (Ben a0ll 11-08 10:29)
+    if pbcap.is_pb(r['org']):  # business ASSIGN 12-09: pb/pbi forms capped per day (pbcap.py, data/pb-forms-cap)
+        if PBL <= 0 or pbcap.broken(r['message']): continue
+        PBL -= 1
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass

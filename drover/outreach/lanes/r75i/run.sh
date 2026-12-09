@@ -10,11 +10,15 @@ import csv, sys, os
 import time
 dl=list(open(f'{sys.argv[1]}/r75intl-forms-done.tsv'))[1:]
 RK=os.environ.get('RETRY_KEYS',''); RT=set(open(RK).read().split()) if RK and os.path.exists(RK) else set(); skip={l.split('\t')[1] for l in dl}-RT;  # RETRY_KEYS: errored orgs re-run after a fix (Ben #unibrowse-v2 11-03 15:00)
+sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach/lanes'); import pbcap; PBL=pbcap.left('pbi:')
 left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcountry\tregion')
 SKN={s.strip() for s in skip}
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/r75intl-forms.tsv'), delimiter='\t')):
     if r['org'].replace('\u2019',"'").replace('\u2018',"'").split('|')[0].strip() in SKN or r['org'] in seen or left<=0: continue  # dedupe on org
+    if pbcap.is_pb(r['org']):  # business ASSIGN 12-09: pb/pbi forms capped per day (pbcap.py, data/pb-forms-cap)
+        if PBL <= 0 or pbcap.broken(r['message']): continue
+        PBL -= 1
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
