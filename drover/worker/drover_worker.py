@@ -1897,6 +1897,30 @@ def job_session(b, url, steps, out, shot):
     log, reads = [], {}
 
     def keys_reach(loc=None, wait=1.0):
+        """keys_reach_once, and on a miss ONE recovery: front() our tab (closing
+        any tab or popup a page opened), re-take X focus, recalibrate, retry.
+
+        ⛔ A Google "Verify it's you" re-auth (Apps Script settings,
+        thread-freelance-1 2026-12-09) left input going elsewhere for the REST
+        of the session -- the page blinked to about:blank and every later type
+        and press failed this probe -- while a fresh session worked. A stray
+        front tab and a lost X focus both look exactly like that, and both are
+        cleared by front() + ensure_focus(). The probe still decides: nothing
+        secret is typed unless the retried Shift arrives at the field."""
+        if keys_reach_once(loc, wait):
+            return True
+        closed = b.front()
+        calibrated[0] = False
+        try:
+            h.ensure_focus()
+        except Exception:
+            pass
+        ok = keys_reach_once(loc, wait)
+        print("keys_reach recovery:", "ok" if ok else "still-missing",
+              "closed=%d" % len(closed), flush=True)
+        return ok
+
+    def keys_reach_once(loc=None, wait=1.0):
         """Prove an XTEST keystroke reaches THIS element before anything that
         matters is typed or pressed into it.
 
