@@ -1389,19 +1389,27 @@ class Hands:
         chain += ["sleep", f"{plan['hold']:.3f}", "mouseup", "1"]
         xdo(*chain)
 
-    def drag_xy(self, cx0, cy0, cx1, cy1):
+    def drag_xy(self, cx0, cy0, cx1, cy1, down=True, up=True):
         """drag() between two CLIENT points (CSS px) instead of two elements:
         for a target inside a cross-origin iframe (an hCaptcha drag puzzle)
-        that no selector can name. Same XTEST drag model as drag()."""
+        that no selector can name. Same XTEST drag model as drag().
+
+        down/up False split one drag across calls, so a slider puzzle whose
+        piece moves on a path (Temu, 12-09) can be shot mid-drag and the
+        release placed from what the piece actually did: up=False leaves the
+        button held; the next call with down=False continues from (x0,y0)."""
         dpr = float(self.b.eval("devicePixelRatio") or 1)
         x0, y0 = round(self.dx + cx0 * dpr), round(self.dy + cy0 * dpr)
         x1, y1 = round(self.dx + cx1 * dpr), round(self.dy + cy1 * dpr)
-        self.move_screen(x0, y0, width=30 * dpr)
         plan = hm.drag_steps(x0, y0, x1, y1, CFG, target_width=30 * dpr)
-        chain = ["mousedown", "1", "sleep", f"{plan['grab']:.3f}"]
+        chain = []
+        if down:
+            self.move_screen(x0, y0, width=30 * dpr)
+            chain = ["mousedown", "1", "sleep", f"{plan['grab']:.3f}"]
         for px, py, dt in plan["steps"]:
             chain += ["mousemove", *on_screen(px, py), "sleep", f"{dt:.3f}"]
-        chain += ["sleep", f"{plan['hold']:.3f}", "mouseup", "1"]
+        if up:
+            chain += ["sleep", f"{plan['hold']:.3f}", "mouseup", "1"]
         xdo(*chain)
 
     def click(self, selector):
@@ -3426,7 +3434,7 @@ def job_serve(b, port, outdir):
             return {"ok": True, "url": b.eval("location.href")}
         if op == "drag_at":
             # XTEST drag between two CLIENT points: a drag puzzle in a cross-origin frame.
-            ready(); hands.drag_xy(float(c["x0"]), float(c["y0"]), float(c["x1"]), float(c["y1"])); time.sleep(c.get("after", 0.8))
+            ready(); hands.drag_xy(float(c["x0"]), float(c["y0"]), float(c["x1"]), float(c["y1"]), down=c.get("down", True), up=c.get("up", True)); time.sleep(c.get("after", 0.8))
             return {"ok": True}
         if op == "scroll":
             ready()
