@@ -296,11 +296,19 @@ def vis(sel):
     return bool(ev(f"(()=>{{const e=document.querySelector({json.dumps(sel)});return !!(e&&e.offsetParent&&e.getBoundingClientRect().width>0)}})()"))
 
 
+def on_origin(want):
+    """Refuse to type unless the tab is on `want` (12-09: a shared worker put the staging leg on PROD)."""
+    o = ev("location.origin") or ""
+    if o != want:
+        raise RuntimeError(f"tab is on {o or '?'}, expected {want}; refusing to type")
+
+
 def run_dwi(email, width):
     """dealwithitforme staging (business.ads ad-readiness item 1, Ben #business-ads 12-09 12:30; ASSIGN thread-business-17):
     home search "unclaimed property" -> task page -> email + Order -> Stripe 4242 -> back on /c/<tok>?paid=1 -> admin says paid
     -> chat on the task page gets a reply. jserr is read once for all widths in main()."""
     op(op="navigate", url=f"{DWI}/?gclid=e2e-drover-{width}", settle=3)
+    on_origin(DWI)
     op(op="type", sel="#q", text="unclaimed property"); time.sleep(2.5)
     op(op="key", key="Return"); time.sleep(4)
     u = ev("location.href") or ""
@@ -315,8 +323,11 @@ def run_dwi(email, width):
             raise RuntimeError(f"search did not open a task page ({diag}): " + u[:100])
     if "unclaim" not in u:
         raise RuntimeError("search opened the wrong task page: " + u[:100])
+    if not u.startswith(DWI + "/"):                                      # 12-09: a staging run landed on PROD and made a live task
+        raise RuntimeError("left staging before ordering, refusing: " + u[:100])
     task_url = u.split("?")[0].split("#")[0]
     em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
+    on_origin(DWI)
     op(op="type", sel=em_sel, text=email); time.sleep(0.5)
     for _ in range(3):
         op(op="act", do="click", sel=go_sel)
@@ -354,6 +365,7 @@ def run_dwi(email, width):
         if fsel:
             break
         time.sleep(1)
+    on_origin(DWI)
     op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e test: what do you need from me for this?")
     op(op="key", key="Return")
     reply = False
@@ -377,6 +389,7 @@ def run_dwi_replay(email, width):
     The replay must show the page with every typed value masked; /fill and /c/ carry no replay/Clarity tag (server.py NO_REPLAY)."""
     q = "gclid=e2e-drover-replay&utm_source=e2e"
     op(op="navigate", url=f"{DWI_PROD}/?{q}", settle=4)
+    on_origin(DWI_PROD)
     op(op="type", sel="#q", text="unclaimed property"); time.sleep(2.5)
     op(op="key", key="Return"); time.sleep(5)
     u = ev("location.href") or ""
@@ -397,6 +410,7 @@ def run_dwi_replay(email, width):
     if not fsel:
         snap("dwiprod-nochat")
         raise RuntimeError("chat panel did not open after 3 clicks on " + (".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"))
+    on_origin(DWI_PROD)
     op(op="type", sel=fsel, text="e2e replay check, please ignore")
     op(op="key", key="Return")
     reply = False
@@ -407,6 +421,7 @@ def run_dwi_replay(email, width):
     snap(f"dwiprod{width}-chat")
     op(op="act", do="click", sel=".dwa-x, .dwa-close" if vis(".dwa-x, .dwa-close") else "body"); time.sleep(1)
     em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
+    on_origin(DWI_PROD)
     op(op="type", sel=em_sel, text=email); time.sleep(1)
     op(op="act", do="click", sel=go_sel)
     on_stripe = False
