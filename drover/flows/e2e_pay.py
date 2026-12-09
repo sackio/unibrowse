@@ -418,12 +418,14 @@ def run_dwi_replay(email, width):
         snap("dwiprod-nochat")
         raise RuntimeError("chat panel did not open after 3 clicks on " + (".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"))
     on_origin(DWI_PROD)
-    op(op="type", sel=fsel, text="e2e replay check, please ignore")
+    # "[e2e] " prefix: assist.py suppresses the dwifm-chat DM only for lines starting "[e2e]", and such a chat
+    # gets no answer, so prod requires only that our line shows in the log (thread-business-17 12-09).
+    op(op="type", sel=fsel, text="[e2e] replay check, please ignore")
     op(op="key", key="Return")
     reply = False
-    for _ in range(60):                                                  # staging answers come from the chat seat: up to 120 s
-        time.sleep(2)
-        if ev(REPLY_JS):
+    for _ in range(10):
+        time.sleep(1)
+        if ev("[...document.querySelectorAll('.dwa-m.me')].some(m=>m.textContent.includes('[e2e] replay check'))"):
             reply = True; break
     snap(f"dwiprod{width}-chat")
     op(op="act", do="click", sel=".dwa-x, .dwa-close" if vis(".dwa-x, .dwa-close") else "body"); time.sleep(1)
@@ -437,7 +439,7 @@ def run_dwi_replay(email, width):
         if "checkout.stripe.com" in (ev("location.href") or ""):
             on_stripe = True; break
     time.sleep(4); snap(f"dwiprod{width}-stripe")                      # STOP: no card is typed on production
-    return on_stripe and reply, "", (f"stopped on Stripe {'yes' if on_stripe else 'NO'}, chat reply {'yes' if reply else 'NO'}, "
+    return on_stripe and reply, "", (f"stopped on Stripe {'yes' if on_stripe else 'NO'}, chat line sent {'yes' if reply else 'NO'}, "
                                      f"{u.split('?')[0].split('/tasks/')[-1]}")
 
 
