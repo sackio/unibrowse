@@ -887,9 +887,22 @@ FILL_REQUIRED = r"""((vals) => {
       continue;
     }
     const t = (e.type || e.tagName).toLowerCase();
-    if (t === 'radio') {                        // which option is right is ambiguous: leave it, let the skip fire
-      if (!form.querySelector('input[type=radio][name="' + CSS.escape(e.name || '') + '"]:checked'))
-        remaining.push({t: 'radio', label: (e.name || e.id || '').slice(0, 40)});
+    if (t === 'radio') {
+      const grp = [...form.querySelectorAll('input[type=radio][name="' + CSS.escape(e.name || '') + '"]')];
+      if (grp.some(r => r.checked)) continue;
+      // Pick only an option whose meaning is unambiguous for a cold email: "Email" as the contact
+      // method, else a general/other bucket. Anything else stays a skip (r40f 12-02..08: 20 rows
+      // with required radios such as "How should we contact you" / "Who is this comment for").
+      const lab = r => ((r.labels && r.labels[0] && r.labels[0].textContent) || r.value || '').trim();
+      const pick = grp.find(r => !r.disabled && /^e-?mail\b/i.test(lab(r)))
+        || grp.find(r => !r.disabled && /^(general|other|general (question|inquiry|information))\b/i.test(lab(r)));
+      if (pick) {
+        pick.checked = true;
+        pick.dispatchEvent(new Event('click', {bubbles: true}));
+        pick.dispatchEvent(new Event('change', {bubbles: true}));
+        if (pick.checked) { filled.push('radio:' + lab(pick).slice(0, 20)); continue; }
+      }
+      remaining.push({t: 'radio', label: (e.name || e.id || '').slice(0, 40)});
       continue;
     }
     if (t === 'checkbox') {
