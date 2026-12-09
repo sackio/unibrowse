@@ -4,7 +4,7 @@ business ASSIGN 12-09 08:06 (campaign review, Ben #business 12-08 10:36 "cut or 
 pb forms 1,618 ok / 0 replies in 7d -> cut to 50/day. Cap lives in outreach data/pb-forms-cap (one int) so it
 can change without a code edit; missing file = 50. Counts every pb/pbi row already in today's done files.
 """
-import datetime, os
+import datetime, os, re
 
 O = '/mnt/nas/data/code/business/outreach/data'
 
@@ -32,6 +32,12 @@ def left(prefix):
     return max(0, (cap + (prefix == 'pb:')) // 2 - n)
 
 
+GARBLE = re.compile(r",(\\n\\n|\n\n)(Saw|Noticed|Looks like|I see) ")
+GREET = re.compile(r"Hi [^,\\\n]{1,80},(\\n\\n|\n\n)")
+
+
 def broken(msg):
-    """Rows whose merge left a dangling clause (12-09: 192 r75 rows end 'rather not deal with,' then a new paragraph)."""
-    return "rather not deal with,\\n\\n" in msg or "rather not deal with,\n\n" in msg
+    """A hook line spliced in after a comma that is not the greeting's (12-09: r40_r41_send.hooked matched the first ", "
+    in the body; 231 queued r75 rows, 7 sent 12-02..08). Fixed at source; this keeps any row built before the fix out."""
+    m = GARBLE.search(msg)
+    return bool(m) and not (GREET.match(msg) and m.start() == msg.index(','))
