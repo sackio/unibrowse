@@ -868,6 +868,9 @@ FILL_REQUIRED = r"""((vals) => {
     if (/last.?name|lname|surname|family|\[last\]/.test(h)) return 'last';
     if (e.type === 'email' || /e-?mail/.test(h)) return 'email';
     if (e.type === 'tel' || /phone|\btel\b|mobile|\bcell\b/.test(h)) return 'phone';
+    // Names that mean a phone without saying so (thread-business-2 12-09). Never a bare *number*:
+    // order/account/permit/"number of" fields stay unfilled and skip.
+    if (/^(your|contact)[-_]?number$/i.test(e.name || '')) return 'phone';
     if (/subject|regarding|topic/.test(h)) return 'subject';
     if (e.tagName === 'TEXTAREA'
       || /message|comment|enquir|inquir|question|detail|your note|how can|tell us|body/.test(h)) return 'message';
