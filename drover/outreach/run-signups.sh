@@ -29,7 +29,7 @@ trap unclaim EXIT
 [ -f "$L" ] || printf 'key\taddress\tstatus\tnote\n' > "$L"
 [ -f "$DONE" ] || printf 'datetime\tbrand\tdomain\taddress\tresult\tnote\n' > "$DONE"
 # The queue in lane.py's row shape; key = brand|domain|address.
-python3 - "$O/drover-signups.tsv" "$L" "$O/drover-signups-retry.keys" "$W/skipnf" > "$W/queue.tsv" <<'EOF'
+python3 - "$O/drover-signups.tsv" "$L" "${CAPRETRY:-$O/drover-signups-retry.keys}" "$W/skipnf" > "$W/queue.tsv" <<'EOF'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1]), delimiter="\t"))
 # Round-robin across brands so no brand starves. The old jf-first-then-file-order
