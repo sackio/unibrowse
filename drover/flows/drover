@@ -181,6 +181,14 @@ def pinned_exit_up(name, host, seat, country="us"):
         try:
             ip = op.open("https://api.ipify.org", timeout=10).read().decode().strip()
         except Exception:
+            # gluetun's bundled server list lacks newer Nord hosts (us14xxx, 12-09): it refuses the
+            # hostname at startup and retries forever, which read as 360s of "no traffic" (four
+            # persona re-pins of 12-08). Say so at once instead.
+            lg = subprocess.run(["docker", "logs", "--tail", "5", "vpn-" + exit_name], capture_output=True, text=True)
+            if "hostname specified is not valid" in lg.stdout + lg.stderr:
+                _vpn("stop", exit_name, timeout=60)
+                raise SystemExit("⛔ pinned exit %s: gluetun does not know %s (not in its server list); "
+                                 "re-pin vpn_host in profiles.json to a host it lists" % (exit_name, host))
             time.sleep(5)
     if not ip:
         tail = subprocess.run(["docker", "logs", "--tail", "400", "vpn-" + exit_name],
