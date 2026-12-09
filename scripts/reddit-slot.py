@@ -6,6 +6,7 @@ Slots come from the `## <date> batch` section of warmup-drafts.md. Each slot hea
     ### <user> → r/<sub>/comments/<id> at HH:MM     (same)
     ### <user> → NEW POST in r/<sub> at HH:MM       (text post: first line title, rest body)
     ### <user> → reply to t1_<c> (r/<sub>, on our t1_<ours>) on <date> at HH:MM
+    ### <user> → r/<sub>/<id> REPLY to t1_<c> (<author>) at HH:MM   (reply to comment c in thread id)
                                                      (reply to comment c; its thread is the one our
                                                       t1_<ours> was POSTED in, found from this file)
 and its text is the lines under it, up to the first `- ` log line or next heading.
@@ -60,6 +61,8 @@ PROFILES = {  # reddit username -> drover profile
 TZ = ZoneInfo('America/New_York')
 HEAD = re.compile(r'^### (\S+) → (?:NEW POST in )?r/(\w+)(?:/(?:comments/)?(\w+))? at (\d{1,2}):(\d{2})\b')
 REPLY = re.compile(r'^### (\S+) → reply to t1_(\w+) \(r/(\w+), on our (t1_\w+)\)(?: on (\d{4}-\d{2}-\d{2}))? at (\d{1,2}):(\d{2})\b')
+# business.seo 12-09: "### <user> → r/<sub>/<id> REPLY to t1_<c> (<author>) at HH:MM" -- thread given directly
+REPLY2 = re.compile(r'^### (\S+) → r/(\w+)/(?:comments/)?(\w+) reply to t1_(\w+)\b.*? at (\d{1,2}):(\d{2})\b', re.I)
 ME = "(document.querySelector('span.user > a')||{}).innerText"
 
 
@@ -86,8 +89,8 @@ def slots(date):
     for i in range(start + 1, len(lines)):
         if lines[i].startswith('## '):
             break
-        m, r = HEAD.match(lines[i]), REPLY.match(lines[i])
-        if not (m or r):
+        m, r, r2 = HEAD.match(lines[i]), REPLY.match(lines[i]), REPLY2.match(lines[i])
+        if not (m or r or r2):
             continue
         body, logs = [], []
         for l in lines[i + 1:]:
@@ -95,7 +98,10 @@ def slots(date):
                 break
             (logs if l.startswith('- ') else body).append(l)
         parent = None
-        if r:
+        if r2:
+            user, sub, tid, parent, hh, mm = r2.groups()
+            day = None
+        elif r:
             user, parent, sub, ours, day, hh, mm = r.groups()
             tid = thread_of(ours, lines)
         else:
