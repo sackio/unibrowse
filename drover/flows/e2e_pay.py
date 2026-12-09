@@ -296,6 +296,15 @@ def vis(sel):
     return bool(ev(f"(()=>{{const e=document.querySelector({json.dumps(sel)});return !!(e&&e.offsetParent&&e.getBoundingClientRect().width>0)}})()"))
 
 
+# A real chat answer = a bot bubble AFTER our last "me" bubble that is not the typing placeholder
+# ("…" / "Connecting you…" carry .dwa-typing; the answer removes them). Counting .dwa-m.bot alone passed on
+# the placeholder (thread-business-17 12-09: dwi390-chat.png showed only "Connecting you…").
+REPLY_JS = ("(()=>{const ms=[...document.querySelectorAll('.dwa-m')];"
+            "const iu=ms.map(m=>m.classList.contains('me')).lastIndexOf(true);if(iu<0)return false;"
+            "return ms.slice(iu+1).some(m=>m.classList.contains('bot')&&!m.classList.contains('dwa-typing')"
+            "&&(t=>t&&t!=='…'&&!/^Connecting you/.test(t))(m.textContent.trim()))})()")
+
+
 def on_origin(want):
     """Refuse to type unless the tab is on `want` (12-09: a shared worker put the staging leg on PROD)."""
     o = ev("location.origin") or ""
@@ -359,7 +368,6 @@ def run_dwi(email, width):
     op(op="navigate", url=f"{task_url}?gclid=e2e-drover-{width}", settle=3)
     # the floating Chat button hides while the header is on screen; the header's own entry (.dwa-hs) opens the same panel
     op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
-    n0 = ev("document.querySelectorAll('.dwa-m.bot').length") or 0
     for _ in range(10):                                                  # the panel animates open; type into whichever field is laid out
         fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
         if fsel:
@@ -369,9 +377,9 @@ def run_dwi(email, width):
     op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e test: what do you need from me for this?")
     op(op="key", key="Return")
     reply = False
-    for _ in range(45):
+    for _ in range(60):                                                  # staging answers come from the chat seat: up to 120 s
         time.sleep(2)
-        if (ev("document.querySelectorAll('.dwa-m.bot').length") or 0) > n0:
+        if ev(REPLY_JS):
             reply = True; break
     snap(f"dwi{width}-chat")
     tid = (paid or {}).get("id", "?")
@@ -398,7 +406,6 @@ def run_dwi_replay(email, width):
     if "/tasks/" not in u or "unclaim" not in u:
         raise RuntimeError("search did not open the unclaimed-property task: " + u[:100])
     op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
-    n0 = ev("document.querySelectorAll('.dwa-m.bot').length") or 0
     fsel = None
     for i in range(16):
         fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
@@ -414,9 +421,9 @@ def run_dwi_replay(email, width):
     op(op="type", sel=fsel, text="e2e replay check, please ignore")
     op(op="key", key="Return")
     reply = False
-    for _ in range(45):
+    for _ in range(60):                                                  # staging answers come from the chat seat: up to 120 s
         time.sleep(2)
-        if (ev("document.querySelectorAll('.dwa-m.bot').length") or 0) > n0:
+        if ev(REPLY_JS):
             reply = True; break
     snap(f"dwiprod{width}-chat")
     op(op="act", do="click", sel=".dwa-x, .dwa-close" if vis(".dwa-x, .dwa-close") else "body"); time.sleep(1)
