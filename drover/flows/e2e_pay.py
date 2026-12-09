@@ -387,12 +387,17 @@ def run_dwi_replay(email, width):
     op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
     n0 = ev("document.querySelectorAll('.dwa-m.bot').length") or 0
     fsel = None
-    for _ in range(10):
+    for i in range(16):
         fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
         if fsel:
             break
+        if i in (5, 10):  # the opener click can land before the handler binds; click again rather than fail
+            op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs")
         time.sleep(1)
-    op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e replay check, please ignore")
+    if not fsel:
+        snap("dwiprod-nochat")
+        raise RuntimeError("chat panel did not open after 3 clicks on " + (".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"))
+    op(op="type", sel=fsel, text="e2e replay check, please ignore")
     op(op="key", key="Return")
     reply = False
     for _ in range(45):
@@ -428,6 +433,16 @@ def main():
     ap.add_argument("--stop", help="raise at this checkpoint (debug): card")
     ap.add_argument("--widths", default="390,768,1366,1920", help="dwi leg: viewport widths")
     a = ap.parse_args()
+    # One e2e_pay at a time on this host (12-09: a dwiprod run started while a dwi390 run waited for a
+    # drover slot; both passed the port check, shared the :8797 worker, and the staging leg landed on
+    # PROD checkout). Separate file from the cron's /tmp/e2e-pay.lock so a flock(1) wrapper cannot deadlock us.
+    import fcntl
+    _lk = open("/tmp/e2e-pay.run.lock", "a+")
+    try:
+        fcntl.flock(_lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another e2e_pay run holds /tmp/e2e-pay.run.lock; waiting for it", file=sys.stderr, flush=True)
+        fcntl.flock(_lk, fcntl.LOCK_EX)
     global QUIET, STOP
     QUIET, STOP = a.quiet, a.stop
     day = datetime.date.today().isoformat()
