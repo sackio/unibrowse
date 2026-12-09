@@ -549,6 +549,27 @@ REVEAL_SIGNUP = r"""(() => {
 
 CHALLENGE = re.compile(r"just a moment|verifying your connection|attention required|access denied|verify(ing)? you are (a )?human|security check|ddos-guard|are you a robot", re.I)
 
+# Waiting on a bot interstitial before discovery (contact.py clear_challenge). null when the page is
+# not one; else {box: [l,t,w,h] of the Turnstile widget or null, dpr}. The widget's iframe sits in a
+# closed shadow root, so its box is read off the host that holds the hidden response input (a full-width
+# container, 896x68 on ucfsd 12-09; the 300px widget is left-aligned in it, checkbox ~28px in).
+CF_WAIT_S = int(os.environ.get("CF_WAIT_S", "35"))
+CF_STATE = r"""(() => {
+  const t = document.title || '', bt = (document.body && document.body.innerText || '').slice(0, 2500);
+  const rx = /just a moment|verifying your connection|verify(ing)? you are (a )?human|checking your browser|ddos-guard|performing security verification/i;
+  if (!rx.test(t) && !(bt.length < 2000 && rx.test(bt))) return null;
+  let box = null;
+  for (const i of document.querySelectorAll("input[name='cf-turnstile-response'],input[name^='cf-chl'],input[id^='cf-chl-widget']")) {
+    for (let e = i.parentElement; e && e !== document.body; e = e.parentElement) {
+      const r = e.getBoundingClientRect();
+      if (r.width >= 150 && r.width <= 1000 && r.height >= 40 && r.height <= 120 && r.bottom > 0 && r.top < innerHeight) {
+        box = [r.left, r.top, r.width, r.height]; break; }
+    }
+    if (box) break;
+  }
+  return JSON.stringify({box, dpr: devicePixelRatio});
+})()"""
+
 # The discovered form is a sign-up, not a contact form (business-2 11-14: r40 posted into a
 # PAID membership form and triggered a WordPress registration). Returns the reason, or "".
 # Contact lane only: the signup lane wants exactly these forms.
@@ -970,6 +991,67 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             return "" if cs in (0, 200) else f"canary http {cs}"
         except Exception as e:
             return f"canary navigate: {e}"[:80]
+    def clear_challenge():
+        """True once the page is not a bot interstitial (or never was); False if it is still one after
+        CF_WAIT_S. Presses a visible Turnstile box at most twice, the first time after ~6 s, since
+        most managed challenges pass on their own."""
+        t0c = time.time(); pressed = 0; hnd = None; renav = False
+        while True:
+            try:
+                st = json.loads(b.eval(CF_STATE) or "null")
+            except Exception:
+                st = None
+            if os.environ.get("CF_DEBUG"):
+                try:
+                    dbg = b.eval("JSON.stringify({t: document.title, u: location.href.slice(0, 80), body: (document.body && document.body.innerText || '').slice(0, 160),"
+                                 " inputs: [...document.querySelectorAll('input')].map(i => (i.name || i.id) + ':' + i.type).slice(0, 8),"
+                                 " ifr: [...document.querySelectorAll('iframe')].map(f => f.src.slice(0, 60)),"
+                                 " anc: (() => { const o = []; let e = document.querySelector(\"input[name='cf-turnstile-response']\"); for (let k = 0; e && k < 6; k++, e = e.parentElement) { const r = e.getBoundingClientRect(); o.push(e.tagName + '#' + e.id + '.' + (e.className || '').toString().slice(0, 20) + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(',') + ' sh=' + !!e.shadowRoot + ' kids=' + e.children.length); } return o; })()})")
+                except Exception as e:
+                    dbg = f"eval {e}"
+                open(os.environ["CF_DEBUG"], "a").write(f"CFDBG {round(time.time() - t0c)}s st={st} {dbg}\n")
+            if not st:
+                # A passed challenge reloads the page: mid-navigation the tab reads about:blank with no
+                # title, which is not a cleared page (ucfsd 12-09). Only an http(s) page counts.
+                try:
+                    href = b.eval("location.href") or ""
+                except Exception:
+                    href = ""
+                if href.startswith("http"):
+                    return True
+                if pressed and not renav:
+                    # After a press the tab sat on about:blank for the rest of the wait (ucfsd 12-09,
+                    # calibration trusted, press on the box): the challenge's own reload leaves this
+                    # session on a blank frame. Load the row again; a cf_clearance cookie now passes it.
+                    renav = True
+                    try:
+                        b.navigate(row["url"], settle=2.0)
+                    except Exception:
+                        pass
+                    continue
+                st = {"box": None, "dpr": 1}
+            el = time.time() - t0c
+            if el > CF_WAIT_S:
+                return False
+            box = st.get("box")
+            if box and pressed < 2 and el > 6:
+                try:
+                    if hnd is None:
+                        hnd = w.Hands(b); cal = hnd.calibrate()
+                        if os.environ.get("CF_DEBUG"):
+                            open(os.environ["CF_DEBUG"], "a").write(f"CFDBG calibrate {cal} geom={hnd.geometry()}\n")
+                    x = box[0] + random.uniform(22, 34); y = box[1] + box[3] / 2 + random.uniform(-4, 4)
+                    if os.environ.get("CF_DEBUG"):
+                        open(os.environ["CF_DEBUG"], "a").write(f"CFDBG press page=({x:.0f},{y:.0f}) screen=({hnd.dx + x:.0f},{hnd.dy + y:.0f})\n")
+                    hnd.move_screen(round(hnd.dx + x * st["dpr"]), round(hnd.dy + y * st["dpr"]))
+                    time.sleep(random.uniform(0.15, 0.4))
+                    w.xdo("click", "1")
+                except Exception:
+                    pass
+                pressed += 1
+                time.sleep(5)
+                continue
+            time.sleep(2)
     NAVERR = "(location.href.startsWith('chrome-error:') ? (document.body.innerText.match(/ERR_[A-Z_]+/) || ['ERR'])[0] : '')"
     try:
         nerr = b.eval(NAVERR)
@@ -987,6 +1069,18 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
             return done("blocked", f"net: {nerr} over https and http")
     except Exception:
         pass
+    # A Cloudflare managed challenge ("Just a moment...") on the VPN exit was graded blocked after
+    # discovery polled it for ~20 s and then re-navigated to four guessed paths, each of which
+    # restarts the challenge (r40f 12-06..08: 99 rows "challenge: Just a moment..."). Sit on the
+    # first page until it clears; if a Turnstile checkbox is showing, press it with the real pointer.
+    # cf_clearance then covers every later navigation on that origin.
+    if not signup and not clear_challenge():
+        try:
+            title = b.eval("document.title") or ""
+        except Exception:
+            title = ""
+        return done("blocked", f"challenge: {title[:50]} (did not clear in {CF_WAIT_S}s)")
+
     # Forms render late (JS builders, consent walls): ask again for ~20 s.
     def discover(polls=10):
         f = {}; revealed = []  # one reveal attempt per page
