@@ -312,6 +312,24 @@ def on_origin(want):
         raise RuntimeError(f"tab is on {o or '?'}, expected {want}; refusing to type")
 
 
+def open_chat(tag):
+    """Open the dwa chat panel and return the visible input selector. Waits for `.dwa:not([hidden])`, re-clicks the
+    opener (.dwa-fab, else the header's .dwa-hs) at 5 s and 10 s, and raises "panel did not open" rather than typing
+    into a zero-size field (ASSIGN thread-business-17 12-09: dwi768's click never reached the page)."""
+    opener = lambda: ".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"
+    op(op="act", do="click", sel=opener()); time.sleep(2)
+    for i in range(16):
+        if ev("!!document.querySelector('.dwa:not([hidden])')"):
+            fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
+            if fsel:
+                return fsel
+        if i in (5, 10):
+            op(op="act", do="click", sel=opener())
+        time.sleep(1)
+    snap(f"{tag}-nochat")
+    raise RuntimeError(f"chat panel did not open after 3 clicks on {opener()}")
+
+
 def run_dwi(email, width):
     """dealwithitforme staging (business.ads ad-readiness item 1, Ben #business-ads 12-09 12:30; ASSIGN thread-business-17):
     home search "unclaimed property" -> task page -> email + Order -> Stripe 4242 -> back on /c/<tok>?paid=1 -> admin says paid
@@ -367,14 +385,9 @@ def run_dwi(email, width):
     # chat: open the floating Chat on the task page, send one line, wait for a bot reply
     op(op="navigate", url=f"{task_url}?gclid=e2e-drover-{width}", settle=3)
     # the floating Chat button hides while the header is on screen; the header's own entry (.dwa-hs) opens the same panel
-    op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
-    for _ in range(10):                                                  # the panel animates open; type into whichever field is laid out
-        fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
-        if fsel:
-            break
-        time.sleep(1)
+    fsel = open_chat(f"dwi{width}")
     on_origin(DWI)
-    op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e test: what do you need from me for this?")
+    op(op="type", sel=fsel, text="e2e test: what do you need from me for this?")
     op(op="key", key="Return")
     reply = False
     for _ in range(60):                                                  # staging answers come from the chat seat: up to 120 s
@@ -405,18 +418,7 @@ def run_dwi_replay(email, width):
         op(op="act", do="click", sel="#sugg a"); time.sleep(5); u = ev("location.href") or ""
     if "/tasks/" not in u or "unclaim" not in u:
         raise RuntimeError("search did not open the unclaimed-property task: " + u[:100])
-    op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
-    fsel = None
-    for i in range(16):
-        fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
-        if fsel:
-            break
-        if i in (5, 10):  # the opener click can land before the handler binds; click again rather than fail
-            op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs")
-        time.sleep(1)
-    if not fsel:
-        snap("dwiprod-nochat")
-        raise RuntimeError("chat panel did not open after 3 clicks on " + (".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"))
+    fsel = open_chat("dwiprod")
     on_origin(DWI_PROD)
     # "[e2e] " prefix: assist.py suppresses the dwifm-chat DM only for lines starting "[e2e]", and such a chat
     # gets no answer, so prod requires only that our line shows in the log (thread-business-17 12-09).
