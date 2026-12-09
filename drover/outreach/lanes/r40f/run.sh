@@ -15,6 +15,14 @@ dl=[l.rstrip('\n').split('\t') for l in list(open(f'{sys.argv[1]}/r40-forms-done
 # match done rows case-insensitively and by form URL: business-3 title-cased org names on 10-31
 skip={x[1].lower() for x in dl if len(x)>1}|{x[2].strip().lower().rstrip('/') for x in dl if len(x)>2}
 RK=os.environ.get('RETRY_KEYS',''); RT={k.strip().lower() for k in open(RK) if k.strip()} if RK and os.path.exists(RK) else set()  # RETRY_KEYS: org re-run after a fix
+# Standing retry sets (unibrowse 12-09): an org in retry-cf.keys / retry-triage.keys is re-run by every run, cron included,
+# until it has a done row dated on or after the set's date. A one-shot RETRY_KEYS run reached only the rows whose
+# recipients' send window was open (12-09 08:37: 35 of 125), and cron runs carry no RETRY_KEYS.
+LD='/mnt/nas/data/code/drover/drover/outreach/lanes/r40f'; since={}
+for r in dl:
+    if len(r)>3: since[r[1].lower()]=max(since.get(r[1].lower(),''), r[0])
+for fn, d0 in (('retry-cf.keys','2026-12-09'), ('retry-triage.keys','2026-12-09')):
+    if os.path.exists(f'{LD}/{fn}'): RT|={k.strip().lower() for k in open(f'{LD}/{fn}') if k.strip() and since.get(k.strip().lower(),'')<d0}
 skip={k for k in skip if k not in RT and not any(k==x[2].strip().lower().rstrip('/') for x in dl if len(x)>2 and x[1].lower() in RT)}
 left=500-sum(1 for x in dl if x[0]==time.strftime('%Y-%m-%d') and len(x)>3 and x[3]!='noform')  # 500/day so one run fits the evening window (11-08)
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')
@@ -31,6 +39,7 @@ PY
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/asciify.py "$D/rows.tsv"
 python3 /mnt/nas/data/code/drover/drover/outreach/capskip.py drop "$D/rows.tsv"  # business-2 11-10: captcha-gated rows skipped while the solver cap holds
 [ -n "${RETRY_KEYS:-}" ] && [ -z "${RETRY_BUY:-}" ] && python3 /mnt/nas/data/code/drover/drover/outreach/lanes/nobuy.py "$D/rows.tsv" "$RETRY_KEYS"  # business-2 11-23: retries never buy a solve; RETRY_BUY=1 lets a set buy (thread-business-2 12-09: the 99 CF-challenge rows never reached their form)
+[ -f "$D/retry-triage.keys" ] && python3 /mnt/nas/data/code/drover/drover/outreach/lanes/nobuy.py "$D/rows.tsv" "$D/retry-triage.keys"  # standing triage retries never buy (thread-business-2 12-09); retry-cf.keys rows may buy
 python3 /mnt/nas/data/code/drover/drover/outreach/lanes/tzcol.py "$D/rows.tsv" || { echo "no send window open (recipient-local Mon-Fri 08:30-11:30/13:00-15:30)"; exit 0; }
 echo "rows $(($(wc -l < "$D/rows.tsv") - 1))"
 LEASE_HOLDER=thread-unibrowse-2 vpn-proxy lease us 90 > "$D/url" 2> "$D/err" || { echo "no lease"; exit 1; }
