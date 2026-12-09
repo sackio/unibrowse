@@ -19,6 +19,7 @@ a failure also goes to the site owner (maker / storybook) with a screenshot path
 import argparse, datetime, json, os, re, subprocess, sys, tempfile, time, urllib.request
 
 QUIET, STOP = False, None
+LAUNCHES = []                                                           # launch times, for the 3-per-15-min cap
 IMAGE = "192.168.1.168:32000/drover/worker:2026-11-14nc"
 PORT, DISPLAY = 8797, ":182"
 WORKER = "/mnt/nas/data/code/drover/drover/worker/drover_worker.py"   # live worker over the pinned image: frame_eval (11-30)
@@ -35,8 +36,12 @@ OUT = ""
 
 def op(**c):
     req = urllib.request.Request(f"http://127.0.0.1:{PORT}", json.dumps(c).encode(), method="POST")
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return json.loads(r.read() or b"{}")
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:                                 # say which drover op failed and why
+        raise RuntimeError(f"drover {c.get('op')}/{c.get('do') or c.get('sel') or ''} HTTP {e.code}: "
+                           + e.read().decode(errors="replace")[:160]) from None
 
 
 def ev(expr):
@@ -270,6 +275,91 @@ def run_ink(email):
     return (ok and st == "test_fulfilled" and thanks), sid, f"{st or 'no order'}, thank-you modal {'ok' if thanks else 'MISSING'}"
 
 
+DWI = "http://192.168.1.42:8799"                                        # dealwithitforme STAGING (server5), Stripe test mode
+DWI_ENV = "/mnt/nas/data/code/business/errands/app/.env"                # ADMIN_KEY: staff key, LAN only
+
+
+def dwi_admin(path):
+    key = next(l.split("=", 1)[1].strip() for l in open(DWI_ENV) if l.startswith("ADMIN_KEY="))
+    return json.load(urllib.request.urlopen(urllib.request.Request(DWI + path, headers={"X-Admin-Key": key}), timeout=20))
+
+
+def vis(sel):
+    return bool(ev(f"(()=>{{const e=document.querySelector({json.dumps(sel)});return !!(e&&e.offsetParent&&e.getBoundingClientRect().width>0)}})()"))
+
+
+def run_dwi(email, width):
+    """dealwithitforme staging (business.ads ad-readiness item 1, Ben #business-ads 12-09 12:30; ASSIGN thread-business-17):
+    home search "unclaimed property" -> task page -> email + Order -> Stripe 4242 -> back on /c/<tok>?paid=1 -> admin says paid
+    -> chat on the task page gets a reply. jserr is read once for all widths in main()."""
+    op(op="navigate", url=f"{DWI}/?gclid=e2e-drover-{width}", settle=3)
+    op(op="type", sel="#q", text="unclaimed property"); time.sleep(2.5)
+    op(op="key", key="Return"); time.sleep(4)
+    u = ev("location.href") or ""
+    if "/tasks/" not in u:
+        # phone: a person taps the suggestion rather than pressing Enter
+        diag = ev("JSON.stringify({q:(document.getElementById('q')||{}).value,"
+                  "n:document.querySelectorAll('#sugg a').length,hid:(document.getElementById('sugg')||{}).hidden})")
+        if vis("#sugg a"):
+            op(op="act", do="click", sel="#sugg a"); time.sleep(4)
+        u = ev("location.href") or ""
+        if "/tasks/" not in u:
+            raise RuntimeError(f"search did not open a task page ({diag}): " + u[:100])
+    if "unclaim" not in u:
+        raise RuntimeError("search opened the wrong task page: " + u[:100])
+    task_url = u.split("?")[0].split("#")[0]
+    em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
+    op(op="type", sel=em_sel, text=email); time.sleep(0.5)
+    for _ in range(3):
+        op(op="act", do="click", sel=go_sel)
+        for _ in range(20):
+            time.sleep(1)
+            if "checkout.stripe.com" in (ev("location.href") or ""):
+                break
+        else:
+            continue
+        break
+    sid = guard_sandbox()
+    stripe_form(email, shipping=False)
+    ok = pay_and_wait("paid=1")
+    if not ok and "checkout.stripe.com" in (ev("location.href") or ""):   # Stripe's own "issues connecting" banner: press Pay once more
+        ok = pay_and_wait("paid=1")
+    snap(f"dwi{width}-afterpay")
+    paid = None
+    for _ in range(6):                                                   # /c/<tok>?paid=1 asks Stripe (throttled 15 s per task)
+        try:
+            allrows = dwi_admin("/api/admin/tasks")
+        except Exception:
+            allrows = []
+        rows = [r for r in allrows if (r.get("email") or "").lower() == email.lower()]
+        paid = rows[0] if rows else None
+        if paid and paid.get("paid"):
+            break
+        op(op="navigate", url=ev("location.href"), settle=3); time.sleep(10)
+    # chat: open the floating Chat on the task page, send one line, wait for a bot reply
+    op(op="navigate", url=f"{task_url}?gclid=e2e-drover-{width}", settle=3)
+    # the floating Chat button hides while the header is on screen; the header's own entry (.dwa-hs) opens the same panel
+    op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
+    n0 = ev("document.querySelectorAll('.dwa-m.bot').length") or 0
+    for _ in range(10):                                                  # the panel animates open; type into whichever field is laid out
+        fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
+        if fsel:
+            break
+        time.sleep(1)
+    op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e test: what do you need from me for this?")
+    op(op="key", key="Return")
+    reply = False
+    for _ in range(45):
+        time.sleep(2)
+        if (ev("document.querySelectorAll('.dwa-m.bot').length") or 0) > n0:
+            reply = True; break
+    snap(f"dwi{width}-chat")
+    tid = (paid or {}).get("id", "?")
+    good = ok and bool(paid and paid.get("paid")) and reply
+    return good, sid, (f"task #{tid} {'paid' if paid and paid.get('paid') else 'NOT paid'}, back on ?paid=1 {'yes' if ok else 'NO'}, "
+                       f"chat reply {'yes' if reply else 'NO'}, {task_url.split('/tasks/')[-1]}")
+
+
 def post(to, text):
     if QUIET:
         return
@@ -282,15 +372,20 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for a same-day rerun (a reused Inkling email hits sign-in)")
     ap.add_argument("--quiet", action="store_true", help="print only; no DMs (trial runs)")
     ap.add_argument("--stop", help="raise at this checkpoint (debug): card")
+    ap.add_argument("--widths", default="390,768,1366,1920", help="dwi leg: viewport widths")
     a = ap.parse_args()
     global QUIET, STOP
     QUIET, STOP = a.quiet, a.stop
     day = datetime.date.today().isoformat()
     os.makedirs(SHOTS, exist_ok=True)
     lines = []
-    sites = [("ots", "OurTownStore", run_ots, "maker"), ("ink", "Inkling", run_ink, "storybook")]
-    for key, label, fn, owner in sites:
-        if a.only and a.only != key:
+    sites = [("ots", "OurTownStore", run_ots, "maker", [], None), ("ink", "Inkling", run_ink, "storybook", [], None)]
+    sites += [(f"dwi{w}", f"dealwithitforme@{w}", (lambda w: lambda e: run_dwi(e, w))(w), "business.dealwithitforme",
+               ["-e", f"DROVER_VIEWPORT={w}x844"] if int(w) < 500 else ["-e", f"DROVER_SCREEN={w}x{ {768: 1024, 1366: 768}.get(int(w), 1080) }"], w)
+              for w in a.widths.split(",")]
+    t0 = time.time()
+    for key, label, fn, owner, envs, width in sites:
+        if a.only and not (a.only == key or (a.only == "dwi" and key.startswith("dwi"))):
             continue
         # One fresh browser per site (11-30: after the OTS run failed, the Inkling run found the OTS
         # mug page still loaded and refused, so storybook got an OTS screenshot).
@@ -303,9 +398,20 @@ def main():
             ev("1"); raise SystemExit(f"port {PORT} already has a worker (docker ps | grep e2e-pay); refusing")
         except OSError:
             pass
+        # fleet caps (12-09): at most 4 live drover browsers on office (DROVER_MAX_LIVE) and 3 launches per 15 min: wait, never exceed
+        for _ in range(120):
+            live = subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split()
+            slot = sum(1 for n in live if n.startswith(("drover-", "e2e-pay-"))) < 4
+            paced = len(LAUNCHES) < 3 or time.time() - LAUNCHES[-3] >= 900
+            if slot and paced:
+                break
+            time.sleep(15)
+        else:
+            lines.append(f"{label} SKIPPED: no drover slot free for 30 min"); print(lines[-1], flush=True); continue
+        LAUNCHES.append(time.time())
         subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
                         "--shm-size=512m", "--security-opt", "seccomp=unconfined", "-e", "DROVER_PROFILE=/prof",
-                        "-e", f"DROVER_DISPLAY={DISPLAY}", "-v", f"{prof}:/prof", "-v", f"{out}:/out",
+                        "-e", f"DROVER_DISPLAY={DISPLAY}", *envs, "-v", f"{prof}:/prof", "-v", f"{out}:/out",
                         "-v", f"{WORKER}:/opt/drover/worker/drover_worker.py:ro", "-v", f"{HM}:/opt/drover/scripts/humanmotion.py:ro", IMAGE,
                         "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True)
         try:
@@ -316,7 +422,7 @@ def main():
                 except OSError:
                     pass
                 time.sleep(3)
-            email = f"e2e-drover-{day}{a.tag}{'' if key == 'ots' else '-ink'}@pushbuild.com"
+            email = f"e2e-drover-{day}{a.tag}{'' if key == 'ots' else '-' + key}@pushbuild.com"
             try:
                 ok, sid, why = fn(email)
             except Exception as e:                                       # noqa: BLE001
@@ -334,6 +440,17 @@ def main():
             if not a.keep:
                 subprocess.run(["docker", "rm", "-f", name], capture_output=True)
                 subprocess.run(["rm", "-rf", prof])
+    if any(k.startswith("dwi") for k, *_ in sites if not a.only or a.only in ("dwi", k)):
+        try:                                                             # pass = 0 own-origin JS errors in the journal for our tagged runs
+            since = f"{int((time.time() - t0) // 60) + 5}m"
+            errs = [(s_.get("ctx", {}).get("gclid"), e) for s_ in dwi_admin(f"/api/admin/sessions?since={since}").get("adsess", [])
+                    if str(s_.get("ctx", {}).get("gclid", "")).startswith("e2e-drover-") for e in s_.get("ev", []) if e.get("e") == "jserr"]
+            own = [x for x in errs if not re.search(r"https?://(?!192\.168\.1\.42)", json.dumps(x[1]))]
+            line = f"dealwithitforme jserr {'PASS' if not own else 'FAIL'}: {len(own)} own-origin, {len(errs) - len(own)} third-party" + \
+                   (" :: " + "; ".join(f"{g} {json.dumps(e)[:140]}" for g, e in own[:5]) if own else "")
+        except Exception as e:                                           # noqa: BLE001
+            line = f"dealwithitforme jserr UNKNOWN: {type(e).__name__}: {e}"[:200]
+        lines.append(line); print(line, flush=True)
     if lines:
         post("business.sites", "Weekly $0 Stripe test checkout (Drover):\n" + "\n".join(lines))
 
