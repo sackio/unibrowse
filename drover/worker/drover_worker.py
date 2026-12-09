@@ -573,7 +573,23 @@ class Browser:
     def viewport(self, st):
         """Emulate a viewport narrower than Chrome's minimum window (see the
         `viewport` step). Returns what the page then reports."""
+        # ⛔ Under setDeviceMetricsOverride the page reports the EMULATED size
+        # (innerWidth=outerWidth=390, innerHeight=outerHeight=844), so the
+        # window-bounds geometry below centres a 390 view in a 1919 window and
+        # aims every XTEST click ~764px right of it. Measured 2026-12-09
+        # (e2e_pay dwi@390): 0 of 3 mousedowns reached the page, vs 3 of 3
+        # unemulated. The emulated view is drawn at the content area's top-left,
+        # so remember the REAL content origin before overriding.
+        if not st.get("reset") and getattr(self, "emu_origin", None) is None:
+            try:
+                bd = (self.send("Browser.getWindowForTarget", {}) or {}).get("bounds") or {}
+                iw, ih, dpr = self.eval("[innerWidth, innerHeight, devicePixelRatio]")
+                self.emu_origin = (bd.get("left", 0) + (bd["width"] - iw * dpr) / 2.0,
+                                   bd.get("top", 0) + bd["height"] - ih * dpr)
+            except Exception:
+                self.emu_origin = None
         if st.get("reset"):
+            self.emu_origin = None
             self.send("Emulation.clearDeviceMetricsOverride")
             self.send("Emulation.setTouchEmulationEnabled", {"enabled": False})
             if st.get("ua") is not None:
@@ -1170,6 +1186,8 @@ class Hands:
         (Browser.getWindowForTarget) and the page knows its viewport, so the
         chrome above the viewport is height - innerHeight*dpr. Returns (dx, dy)
         or None if Chrome will not say."""
+        if getattr(self.b, "emu_origin", None):
+            return self.b.emu_origin            # emulated viewport: see Browser.viewport
         try:
             w = self.b.send("Browser.getWindowForTarget", {})
             bd = (w or {}).get("bounds") or {}
@@ -3327,6 +3345,15 @@ def job_serve(b, port, outdir):
             ready()
             if c.get("sel"):
                 hands.click(c["sel"])
+                # Under DROVER_VIEWPORT (mobile emulation) the XTEST click can
+                # miss the field: e2e_pay dwi at 390x844, 3/3 runs, #q stayed
+                # empty and the typed spaces scrolled the body. Make sure the
+                # named field is the active element before a key is sent.
+                fchk = ("(()=>{const e=document.querySelector(%s);if(!e)return null;"
+                        "if(document.activeElement!==e)e.focus();return document.activeElement===e})()"
+                        % json.dumps(c["sel"]))
+                if b.eval(fchk) is not True:
+                    return {"ok": False, "error": "not-focused", "sel": c["sel"]}
             hands.type(c["text"], sensitive=c.get("sensitive", False))
             # ⚠️ A space went missing once on a live form ("KatamaCreek") and
             # did not reproduce in 4 tries on a bare input. Read back what the
