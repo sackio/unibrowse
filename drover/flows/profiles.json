@@ -545,5 +545,59 @@
     "egress": "pinned",
     "vpn_host": "us6823.nordvpn.com",
     "_why": "own exit (auto until created, then pin); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-08 signups); never the house IP | landed us6823.nordvpn.com 2026-12-08, pinned"
+  },
+  "persona-disputes": {
+    "kind": "service",
+    "site": "Persona personal paperwork / consumer disputes: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8350.nordvpn.com",
+    "_why": "own exit (Nord recommendations x gluetun list, unpinned); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-09 signups); never the house IP | landed us8350.nordvpn.com 2026-12-09, pinned"
+  },
+  "persona-memes": {
+    "kind": "service",
+    "site": "Persona memes / internet culture: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us6948.nordvpn.com",
+    "_why": "own exit (Nord recommendations x gluetun list, unpinned); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-09 signups); never the house IP | landed us6948.nordvpn.com 2026-12-09, pinned"
+  },
+  "persona-investing": {
+    "kind": "service",
+    "site": "Persona investing / market data: Proton Mail + Reddit (business.seo)",
+    "url": "https://old.reddit.com/",
+    "egress": "pinned",
+    "vpn_host": "us8501.nordvpn.com",
+    "_why": "own exit (Nord recommendations x gluetun list, unpinned); persona for business.seo, Ben #business-seo 2026-11-29 daily personas (thread-business-16 12-09 signups); never the house IP"
+  },
+  "etsy-research": {
+    "kind": "research",
+    "site": "Etsy logged-out research (thingsofyou weekly sweep, unibrowse)",
+    "url": "https://www.etsy.com/",
+    "egress": "us-vpn",
+    "_why": "read-only demand sweep for thread-business-7, never signed in"
+  },
+  "health-amazon-pharmacy": {
+    "kind": "standing",
+    "site": "Amazon (Ben personal account: One Medical / Amazon Pharmacy) for the health seat",
+    "url": "https://www.amazon.com/gp/your-account/order-history",
+    "expect": "Hello, [A-Z]",
+    "egress": "house",
+    "_why": "health seat Amazon Pharmacy chats (sertraline refill), Ben #health 2026-12-09 11:03 via 1Password share; Ben's own account so house IP per warm-login policy; created by unibrowse"
+  },
+  "booking-ben": {
+    "kind": "service",
+    "site": "Booking.com guest checkout for Ben's hotel bookings (travel seat)",
+    "url": "https://www.booking.com/",
+    "egress": "house",
+    "_why": "travel asks to book hotels for Ben (Ben GO per ask); Ben's own booking, house IP; created by unibrowse 2026-12-09 for thread-travel-1"
+  },
+  "elevenlabs-ben": {
+    "kind": "standing",
+    "site": "elevenlabs.io",
+    "url": "https://elevenlabs.io/app/subscription",
+    "expect": "Credits used",
+    "egress": "house",
+    "note": "Ben's ElevenLabs (phony). Vault .secrets/elevenlabs-ben.env; TOTP from 1Password share only."
   }
 }
