@@ -871,8 +871,17 @@ class Browser:
             raise RuntimeError("eval_main: " + r["exceptionDetails"].get("text", "exception"))
         return r["result"].get("value")
 
-    def shot(self, path):
-        data = self.send("Page.captureScreenshot", {"format": "png"}, timeout=60)["data"]
+    def shot(self, path, full=False):
+        """full=True captures the whole scrollable page (captureBeyondViewport
+        with a clip of the content size), e.g. an affiliate form's "ad
+        placement demo" upload (Temu, 12-09)."""
+        args = {"format": "png"}
+        if full:
+            m = self.send("Page.getLayoutMetrics")
+            cs = m.get("cssContentSize") or m["contentSize"]
+            args.update(captureBeyondViewport=True,
+                        clip={"x": 0, "y": 0, "width": cs["width"], "height": min(cs["height"], 16000), "scale": 1})
+        data = self.send("Page.captureScreenshot", args, timeout=60)["data"]
         with open(path, "wb") as f:
             f.write(base64.b64decode(data))
 
@@ -2894,7 +2903,7 @@ def job_session(b, url, steps, out, shot):
                     calibrated[0] = False
                     note(i, st, "ok", {"text": (b.eval("location.href") or "")[:120]})
                 elif do == "shot":
-                    b.shot(st["path"])
+                    b.shot(st["path"], full=bool(st.get("full")))
                     note(i, st, "ok")
                 elif do == "downloads":
                     # Wait until `count` downloads have finished (default 1),
@@ -3454,7 +3463,7 @@ def job_serve(b, port, outdir):
             b.send("DOM.setFileInputFiles", {"files": c["paths"], "objectId": oid})
             return {"ok": True}
         if op == "shot":
-            b.shot(state["shot"])
+            b.shot(state["shot"], full=bool(c.get("full")))
             return {"shot": "/shot.png"}
         raise ValueError("unknown op " + str(op))
 
