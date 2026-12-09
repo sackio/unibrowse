@@ -98,6 +98,14 @@ def fpoint(find):
         return None
     time.sleep(0.6)
     r, f = fev(pos), ev(f"(()=>{{const r={FRAME_JS}.getBoundingClientRect();return [r.x,r.y]}})()")
+    if not r:
+        return None
+    # scrollIntoView inside the OOPIF does not scroll the parent page; at 390px the frame is
+    # taller than the viewport, so the point sat below the fold and the click hit nothing (12-09).
+    h = ev("window.innerHeight") or 0
+    if h and not (40 < f[1] + r[1] < h - 40):
+        ev(f"window.scrollBy(0,{int(f[1] + r[1] - h / 2)})"); time.sleep(0.6)
+        f = ev(f"(()=>{{const r={FRAME_JS}.getBoundingClientRect();return [r.x,r.y]}})()")
     return f[0] + r[0], f[1] + r[1]
 
 
@@ -360,6 +368,52 @@ def run_dwi(email, width):
                        f"chat reply {'yes' if reply else 'NO'}, {task_url.split('/tasks/')[-1]}")
 
 
+DWI_PROD = "https://dealwithitforme.com"                                  # PRODUCTION: never pay here
+
+
+def run_dwi_replay(email, width):
+    """dealwithitforme PRODUCTION replay proof (ASSIGN thread-business-8 + thread-business-17, 12-09 13:24): home search ->
+    task page -> chat line -> email + Order -> STOP on Stripe's page, no card. gclid=e2e-* keeps it out of sessions.py counts.
+    The replay must show the page with every typed value masked; /fill and /c/ carry no replay/Clarity tag (server.py NO_REPLAY)."""
+    q = "gclid=e2e-drover-replay&utm_source=e2e"
+    op(op="navigate", url=f"{DWI_PROD}/?{q}", settle=4)
+    op(op="type", sel="#q", text="unclaimed property"); time.sleep(2.5)
+    op(op="key", key="Return"); time.sleep(5)
+    u = ev("location.href") or ""
+    if "/tasks/" not in u and vis("#sugg a"):
+        op(op="act", do="click", sel="#sugg a"); time.sleep(5); u = ev("location.href") or ""
+    if "/tasks/" not in u or "unclaim" not in u:
+        raise RuntimeError("search did not open the unclaimed-property task: " + u[:100])
+    op(op="act", do="click", sel=".dwa-fab" if vis(".dwa-fab") else ".dwa-hs"); time.sleep(2)
+    n0 = ev("document.querySelectorAll('.dwa-m.bot').length") or 0
+    fsel = None
+    for _ in range(10):
+        fsel = next((x for x in ("form.dwa-f input[type=search]", "form.dwa-f textarea", "form.dwa-f input[type=text]") if vis(x)), None)
+        if fsel:
+            break
+        time.sleep(1)
+    op(op="type", sel=fsel or "form.dwa-f input[type=search]", text="e2e replay check, please ignore")
+    op(op="key", key="Return")
+    reply = False
+    for _ in range(45):
+        time.sleep(2)
+        if (ev("document.querySelectorAll('.dwa-m.bot').length") or 0) > n0:
+            reply = True; break
+    snap(f"dwiprod{width}-chat")
+    op(op="act", do="click", sel=".dwa-x, .dwa-close" if vis(".dwa-x, .dwa-close") else "body"); time.sleep(1)
+    em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
+    op(op="type", sel=em_sel, text=email); time.sleep(1)
+    op(op="act", do="click", sel=go_sel)
+    on_stripe = False
+    for _ in range(25):
+        time.sleep(1)
+        if "checkout.stripe.com" in (ev("location.href") or ""):
+            on_stripe = True; break
+    time.sleep(4); snap(f"dwiprod{width}-stripe")                      # STOP: no card is typed on production
+    return on_stripe and reply, "", (f"stopped on Stripe {'yes' if on_stripe else 'NO'}, chat reply {'yes' if reply else 'NO'}, "
+                                     f"{u.split('?')[0].split('/tasks/')[-1]}")
+
+
 def post(to, text):
     if QUIET:
         return
@@ -383,9 +437,11 @@ def main():
     sites += [(f"dwi{w}", f"dealwithitforme@{w}", (lambda w: lambda e: run_dwi(e, w))(w), "business.dealwithitforme",
                ["-e", f"DROVER_VIEWPORT={w}x844"] if int(w) < 500 else ["-e", f"DROVER_SCREEN={w}x{ {768: 1024, 1366: 768}.get(int(w), 1080) }"], w)
               for w in a.widths.split(",")]
+    sites += [("dwiprod", "dealwithitforme PROD replay@1366", lambda e: run_dwi_replay(e, 1366), "business.dealwithitforme",
+               ["-e", "DROVER_SCREEN=1366x768"], 1366)]
     t0 = time.time()
     for key, label, fn, owner, envs, width in sites:
-        if a.only and not (a.only == key or (a.only == "dwi" and key.startswith("dwi"))):
+        if (key == "dwiprod" and a.only != "dwiprod") or (a.only and not (a.only == key or (a.only == "dwi" and key.startswith("dwi") and key != "dwiprod"))):
             continue
         # One fresh browser per site (11-30: after the OTS run failed, the Inkling run found the OTS
         # mug page still loaded and refused, so storybook got an OTS screenshot).
@@ -440,7 +496,7 @@ def main():
             if not a.keep:
                 subprocess.run(["docker", "rm", "-f", name], capture_output=True)
                 subprocess.run(["rm", "-rf", prof])
-    if any(k.startswith("dwi") for k, *_ in sites if not a.only or a.only in ("dwi", k)):
+    if a.only != "dwiprod" and any(k.startswith("dwi") for k, *_ in sites if not a.only or a.only in ("dwi", k)):
         try:                                                             # pass = 0 own-origin JS errors in the journal for our tagged runs
             since = f"{int((time.time() - t0) // 60) + 5}m"
             errs = [(s_.get("ctx", {}).get("gclid"), e) for s_ in dwi_admin(f"/api/admin/sessions?since={since}").get("adsess", [])
