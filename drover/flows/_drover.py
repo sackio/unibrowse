@@ -286,7 +286,10 @@ def password_steps(steps):
 def password_gate(profile, steps, now=None):
     """Refuse a run that would type a password into `profile` more than PW_CAP
     times in PW_WINDOW; otherwise record the attempt. Raises SystemExit."""
-    n = len(password_steps(steps))
+    # ONE launch is ONE attempt, however many password steps it has: a signup's
+    # "confirm password" box is the same submit, not a second try (wiki signup
+    # 12-09 was charged 2/2 by its first launch).
+    n = 1 if password_steps(steps) else 0
     if not n:
         return
     now = now or time.time()
@@ -425,7 +428,33 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     finally:
         if not background:
             shutil.rmtree(td, ignore_errors=True)
-    return result_of(p)
+    res = result_of(p)
+    password_void_if_untyped(profile, steps, res)
+    return res
+
+
+# Statuses a `type` step reports BEFORE any secret character is sent: the leak
+# guard refused, or the value was never available. A run whose every password
+# step ended in one of these (or never reached it) typed nothing and submitted
+# nothing, so its launch-time ledger entry is voided. Anything else -- ok, an
+# error mid-type, a timeout, no result -- keeps counting.
+_PW_UNTYPED = {"not-focused", "keys-not-reaching-field", "not-cleared", "refused", "missing-field", "skipped"}
+
+
+def password_void_if_untyped(profile, steps, res):
+    idx = {i for i, st in enumerate(steps) if st in password_steps(steps)}
+    if not idx:
+        return
+    rows = {r.get("i"): r.get("status") for r in (res or {}).get("steps", []) if r.get("i") in idx}
+    if any(st not in _PW_UNTYPED for st in rows.values()):
+        return
+    old = os.umask(0o177)
+    try:
+        with PW_LEDGER.open("a") as f:
+            f.write(json.dumps({"profile": pathlib.Path(profile).name, "void_pid": os.getpid(),
+                                "reason": "no password typed: " + (",".join(sorted(set(rows.values()))) or "step not reached")}) + "\n")
+    finally:
+        os.umask(old)
 
 
 def result_of(p):

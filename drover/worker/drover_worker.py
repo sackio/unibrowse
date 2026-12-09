@@ -2152,6 +2152,21 @@ def job_session(b, url, steps, out, shot):
                         if not keys_reach(loc if has_loc else None):
                             note(i, st, "keys-not-reaching-field")
                             break
+                        if has_loc and (s0.get("v") or 0) > 0 and not st.get("append"):
+                            # ⛔ A PRE-FILLED FIELD GETS THE VALUE APPENDED. Wikipedia's
+                            # login form refills the username from a cookie, so a
+                            # LOGIN env step submitted "NameName" and burned a capped
+                            # password attempt (unibrowse 12-09). The canary/length
+                            # check cannot see it: it measures growth from s0. Clear
+                            # first and prove it empty; `append: true` opts out.
+                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            time.sleep(0.15)
+                            h.press("BackSpace")
+                            time.sleep(0.25)
+                            s0 = b.eval(chk)
+                            if not s0 or (s0.get("v") or 0) != 0 or not s0.get("a"):
+                                note(i, st, "not-cleared", {"state": s0})
+                                break
                         if canary and (st.get("canary") is False or 0 < (s0.get("ml") or -1) <= 8 or s0.get("oc")):
                             # ⛔ No canary into a one-time-code box (maxlength
                             # <= 8, autocomplete=one-time-code, or canary:false):
