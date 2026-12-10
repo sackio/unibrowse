@@ -390,6 +390,12 @@ def _drive(path, name, steps, seat, egress, timeout):
             print("READ[%s]: %s" % (k, (v if isinstance(v, str) else json.dumps(v))[:600]))
         if r.get("egress"):
             print("EGRESS:", json.dumps(r["egress"]))
+        # The gate exists to stop RETRY storms. A house-IP run whose every step
+        # passed is not a retry: one-run-per-URL batches hit the gate on their 4th
+        # good run and got a stderr-only refusal (business request-indexing, 12-10).
+        ss = r.get("steps") or []
+        if egress == "house" and ss and all(s.get("status") == "ok" for s in ss):
+            _unstamp(path)
         return r
     except RuntimeError as e:
         # A run that only waited for a host slot never started Chrome: do not let it
