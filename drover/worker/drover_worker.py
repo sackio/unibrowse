@@ -3086,8 +3086,11 @@ def job_session(b, url, steps, out, shot):
                     b.send("DOM.setFileInputFiles", {"files": paths, "objectId": oid})
                     note(i, st, "ok", {"files": paths})
                 elif do == "wait":
-                    time.sleep(float(st.get("seconds", 1)))
-                    note(i, st, "ok")
+                    # {"seconds": n} or {"ms": n}. An unknown key used to fall back to 1 s
+                    # silently, which read as frozen page timers (thread-business-17 12-10).
+                    secs = float(st["seconds"]) if "seconds" in st else float(st.get("ms", 1000)) / 1000.0
+                    time.sleep(secs)
+                    note(i, st, "ok", {"slept": secs})
                 elif do == "viewport":
                     # Phone-width layout. Chrome's real window cannot go below
                     # ~500px (thread-business-8 12-08: DROVER_SCREEN=390x844 gave
