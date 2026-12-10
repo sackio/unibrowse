@@ -28,7 +28,7 @@ for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/ots-realtor-forms.tsv'
     u0=r['form_url'].strip()
     if f"realf|{r['org']}|{u0}" in CK: continue  # 11-18: captcha-gated and non-ASCII rows filled the 1500 batch, so 0 sent for days
     if re.search(r'[^\x00-\x7f]', (r['subject']+r['message']+u0).translate(AM)): continue  # dedupe on org; 500/day (Ben a0ll 11-08 10:29)
-    if lp(u0):  # business-2 12-10: Luxury Presence submit fires no request; held as skip-lp (re-queue with RETRY_KEYS once drover handles it)
+    if os.environ.get('LP_SKIP') == '1' and lp(u0):  # off since drover@709ae0c presses LP's Turnstile; business-2 12-10: Luxury Presence submit fires no request; held as skip-lp (re-queue with RETRY_KEYS once drover handles it)
         open(f'{sys.argv[1]}/realf-forms-done.tsv','a').write(f"{today}\t{r['org']}\tskip-lp\tx-powered-by: Luxury Presence\n"); continue
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
@@ -48,7 +48,7 @@ $K create configmap drover-realf --from-file=rows.tsv="$D/rows.tsv" --from-file=
 EXIT=$(curl -s -m 20 -x "$(cat "$D/url")" https://api.ipify.org || echo unknown)  # per-exit block-rate ledger (business 11-08 10:32)
 $K create secret generic drover-proxy-realf --from-literal=DROVER_PROXY="$(cat "$D/url")" >/dev/null; rm -f "$D/url"
 sed -e "s#name: drover-outreach#name: drover-realf#g; s#name: drover-proxy}#name: drover-proxy-realf}#" \
-    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-08a#" \
+    -e "s#image: .*drover/worker:.*#image: 192.168.1.168:32000/drover/worker:2026-12-10lp#" \
     -e "s#priorityClassName: drover-batch#priorityClassName: business-outreach#" \
     -e "s#memory: 2Gi}#memory: 1536Mi}#g; s#completions: 4#completions: 2#; s#parallelism: 4#parallelism: 2#; s#maxFailedIndexes: 4#maxFailedIndexes: 2#; s#DROVER_SHARDS, value: \"4\"#DROVER_SHARDS, value: \"2\"#" \
     -e "s#--config /lane/contact-config.json#--config /lane/contact-config.json --row-wall 1500#" \
