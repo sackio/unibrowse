@@ -31,6 +31,12 @@ issued to as the site sees it — chiefly the USER AGENT and the PUBLIC IP:
   · A login / step-up (session cookies, not a clearance token) is not UA-bound on most
     sites and carries regardless.
 `finish` reports which it was: CHALLENGE STILL SHOWING vs cleared.
+
+⛔ FOR LOGINS AND 2FA STEP-UPS ONLY — NOT CLOUDFLARE. Measured 2026-12-10 on
+nopecha.com/demo/cloudflare: the Turnstile CYCLED on the phone however often Ben clicked
+(the container claims desktop X11 Chrome on an Android WebView), and drover's Chrome major
+differs anyway. A Cloudflare / bot challenge stays in drover human mode or Pushbuild
+Connect (agreed with unibrowse 12-10). Never re-send a cycling check to Ben.
 """
 import json, os, re, sys, time
 from importlib.machinery import SourceFileLoader
@@ -86,7 +92,7 @@ def _major(ua):
     return m.group(1) if m else "?"
 
 
-def start(name, prof_path, url, seat, request=None):
+def start(name, prof_path, url, seat, request=None, notify=True):
     os.environ["ATC_SUBSCRIBER_ID"] = seat
     sm.SEAT = seat
     site = sm.site_of(sm.host_of(url))
@@ -124,17 +130,19 @@ def start(name, prof_path, url, seat, request=None):
         sm.mcp("browser_set_tab_label", {"extensionId": cid, "tabTarget": 1, "label": "drover: " + site})
     except SystemExit:
         pass
-    text = (request or "Clear the check on %s, then tap ✓ Done." % site) + "  [[from:%s]]" % seat
-    try:
-        sm.mcp("browser_request_user_action", {"extensionId": cid, "tabTarget": 1, "request": text})
-    except SystemExit as e:
-        # The tool's known "Invalid time value" on this peer — the notification fires anyway.
-        if "Invalid time value" not in str(e):
-            raise
+    text = (request or "Sign in / clear the step-up on %s, then tap ✓ Done." % site) + "  [[from:%s]]" % seat
+    if notify:
+        try:
+            sm.mcp("browser_request_user_action", {"extensionId": cid, "tabTarget": 1, "request": text})
+        except SystemExit as e:
+            # The tool's known "Invalid time value" on this peer — the notification fires anyway.
+            if "Invalid time value" not in str(e):
+                raise
     _write_state(prof_path, {"container": cid, "url": url, "seat": seat, "site": site,
                              "drover_ua": du, "phone_ua": pu, "started": time.time()})
-    print("HANDED OFF: container %s, Ben notified. Wait for [slipway-done] to %s, then:\n"
-          "  drover handoff finish %s --seat %s" % (cid, seat, name, seat))
+    print("HANDED OFF: container %s, Ben %s." % (cid, "notified" if notify else "NOT notified (--no-notify)"))
+    print("Next:  wait for [slipway-done] to %s, then:\n"
+          "  drover handoff finish %s --seat %s" % (seat, name, seat))
 
 
 def _extensions():
