@@ -2451,6 +2451,27 @@ class BackgroundController {
           };
         }
       }
+
+      // ⭐ ERROR BODIES (unibrowse 2026-12-10, agents msg 9492115b): a 4xx/5xx
+      //   used to be logged as status + headers only, so claude.ai's
+      //   verify_magic_link 400 reached us with no reason, twice in one morning.
+      //   Fetch the body once the load finishes, for error statuses only,
+      //   capped at 2KB. Success bodies are never read, so a 200 carrying a
+      //   session or a token is never copied into the log.
+      if (method === 'Network.loadingFinished') {
+        const request = this.networkLogs.find(
+          log => log.requestId === params.requestId && log.type === 'request'
+        );
+        if (request && request.response && request.response.status >= 400) {
+          try {
+            const r = await chrome.debugger.sendCommand(source, 'Network.getResponseBody', { requestId: params.requestId });
+            const body = r && r.base64Encoded ? '<base64 omitted>' : String((r && r.body) || '');
+            request.response.body = body.slice(0, 2048);
+          } catch (e) {
+            request.response.body = '<getResponseBody failed: ' + (e && e.message || e) + '>';
+          }
+        }
+      }
     });
   }
 
