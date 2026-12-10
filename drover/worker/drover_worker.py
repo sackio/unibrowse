@@ -679,7 +679,9 @@ class Browser:
                                             (p.get("message") or "").replace("\n", " ")[:500]))
             except Exception:
                 pass
-        elif m.startswith("Network.") and getattr(self, "net", None) is not None:
+        if m.startswith("Network.") and getattr(self, "har", None) is not None:
+            self._har_event(m, msg.get("params") or {})
+        if m.startswith("Network.") and getattr(self, "net", None) is not None:
             p, rid = msg.get("params") or {}, (msg.get("params") or {}).get("requestId")
             if m == "Network.requestWillBeSent":
                 rq = p.get("request") or {}
@@ -731,6 +733,84 @@ class Browser:
             self.send("Network.enable", {"maxPostDataSize": 0})
         except RuntimeError:
             self.net = None
+
+    # ── HAR 1.2 recorder (apis 2026-12-10: a support case needs one action's full
+    # traffic, unsanitized). har_on starts it; har_save fetches bodies and writes
+    # /out/<file>. Events only RECORD here: getResponseBody is a send(), and a
+    # send() from the event thread would deadlock, so bodies are fetched at save.
+    def har_start(self, match=None):
+        self.har, self.har_order, self.har_match = {}, [], match
+        self.send("Network.enable", {"maxPostDataSize": 1 << 20, "maxResourceBufferSize": 20 << 20,
+                                     "maxTotalBufferSize": 200 << 20})
+
+    def _har_event(self, m, p):
+        rid, h = p.get("requestId"), self.har
+        if m == "Network.requestWillBeSent":
+            rq = p.get("request") or {}
+            if self.har_match and self.har_match not in rq.get("url", ""):
+                return
+            if rid in h and p.get("redirectResponse"):          # redirect: close the hop, re-key
+                h[rid]["response"] = p["redirectResponse"]; h[rid]["done"] = p.get("timestamp")
+                h[rid + ":r%d" % len(h)] = h.pop(rid); self.har_order.append(rid + ":r%d" % (len(h) - 1))
+            h[rid] = {"request": rq, "wall": p.get("wallTime"), "ts": p.get("timestamp"), "type": p.get("type")}
+            self.har_order.append(rid)
+        elif rid in h:
+            e = h[rid]
+            if m == "Network.requestWillBeSentExtraInfo":
+                e["reqx"] = p.get("headers")
+            elif m == "Network.responseReceived":
+                e["response"] = p.get("response")
+            elif m == "Network.responseReceivedExtraInfo":
+                e["resx"] = p.get("headers")
+            elif m == "Network.loadingFinished":
+                e["done"], e["size"] = p.get("timestamp"), p.get("encodedDataLength")
+            elif m == "Network.loadingFailed":
+                e["done"], e["failed"] = p.get("timestamp"), p.get("errorText")
+        elif m == "Network.requestWillBeSentExtraInfo":
+            h.setdefault("_x", {})[rid] = p.get("headers")      # can arrive before requestWillBeSent
+
+    def har_save(self, path):
+        import datetime
+        from urllib.parse import urlsplit, parse_qsl
+        hl = lambda d: [{"name": k, "value": v} for k, vs in (d or {}).items() for v in str(vs).split("\n")]
+        early, entries = self.har.pop("_x", {}), []
+        for rid in dict.fromkeys(self.har_order):
+            e = self.har.get(rid)
+            if not e:
+                continue
+            rq, rs = e["request"], e.get("response") or {}
+            rqh = e.get("reqx") or early.get(rid) or rq.get("headers")
+            body, enc = "", None
+            if rs and not e.get("failed") and ":r" not in rid:
+                try:
+                    r = self.send("Network.getResponseBody", {"requestId": rid}, timeout=10)
+                    body, enc = r.get("body") or "", ("base64" if r.get("base64Encoded") else None)
+                except RuntimeError:
+                    pass
+            ms = max(0.0, ((e.get("done") or e.get("ts") or 0) - (e.get("ts") or 0)) * 1000)
+            ent = {"startedDateTime": datetime.datetime.fromtimestamp(e.get("wall") or time.time(), datetime.timezone.utc).isoformat(),
+                   "time": ms, "_resourceType": (e.get("type") or "").lower(),
+                   "request": {"method": rq.get("method", "GET"), "url": rq.get("url", ""), "httpVersion": rs.get("protocol", "HTTP/1.1"),
+                               "cookies": [], "headers": hl(rqh), "queryString": [{"name": a, "value": b} for a, b in parse_qsl(urlsplit(rq.get("url", "")).query, keep_blank_values=True)],
+                               "headersSize": -1, "bodySize": len(rq.get("postData") or "")},
+                   "response": {"status": rs.get("status", 0), "statusText": rs.get("statusText", "") or e.get("failed", ""),
+                                "httpVersion": rs.get("protocol", "HTTP/1.1"), "cookies": [], "headers": hl(e.get("resx") or rs.get("headers")),
+                                "content": dict({"size": len(body), "mimeType": rs.get("mimeType", ""), "text": body}, **({"encoding": enc} if enc else {})),
+                                "redirectURL": (rs.get("headers") or {}).get("location", ""), "headersSize": -1, "bodySize": e.get("size") or -1},
+                   "cache": {}, "timings": {"send": 0, "wait": ms, "receive": 0}}
+            if rq.get("postData") is not None:
+                ent["request"]["postData"] = {"mimeType": (rq.get("headers") or {}).get("Content-Type", ""), "text": rq["postData"]}
+            if e.get("failed"):
+                ent["_error"] = e["failed"]
+            entries.append(ent)
+        old = os.umask(0o077)
+        try:
+            with open(path, "w") as f:
+                json.dump({"log": {"version": "1.2", "creator": {"name": "drover", "version": "1"}, "pages": [], "entries": entries}}, f)
+        finally:
+            os.umask(old)
+        os.chmod(path, 0o600)
+        return {"entries": len(entries), "bodies": sum(1 for x in entries if x["response"]["content"]["text"]), "path": path}
 
     def net_body(self, rid, limit=600):
         """First `limit` chars of a recorded response body, or '' if gone."""
@@ -3369,6 +3449,11 @@ def job_serve(b, port, outdir):
         if op == "net_on":
             b.net_watch(); b.net_match = c.get("match") or None
             return {"on": b.net is not None}
+        if op == "har_on":                            # full HAR 1.2: headers, post data, bodies
+            b.har_start(c.get("match")); return {"on": True}
+        if op == "har_save":                          # writes /out/<file> mode 600; values never echoed
+            fn = os.path.basename(c.get("file") or "capture.har")
+            return b.har_save("/out/" + fn)
         if op == "net_dump":
             return {"requests": [dict(v, body=b.net_body(k, c.get("limit", 800)) if v.get("status") else "")
                                  for k, v in list((b.net or {}).items())]}
