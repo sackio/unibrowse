@@ -20,6 +20,15 @@ import _lock  # the per-profile Chrome lock: no two containers on one profile at
 # 12-10 2026-10-26re (Chrome 156, no openbox) -> 2026-12-10fp (Chrome 159 + openbox for the maximized,
 # panel-reserving window of detectability item 3). Profiles' fingerprint baselines are taken on this image.
 IMAGE = os.environ.get("DROVER_IMAGE", "192.168.1.168:32000/drover/worker:2026-12-10fp")
+# Hosts other than office cannot pull from :32000 (plain HTTP, not in their insecure-registries) and carry
+# only the tags someone copied over (12-10: fiverr-watch failed "Unable to find image"). A missing default
+# falls back to the previous tag, rather than failing the run.
+if "DROVER_IMAGE" not in os.environ:
+    try:
+        if subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, timeout=20).returncode:
+            IMAGE = "192.168.1.168:32000/drover/worker:2026-10-26re"
+    except Exception:
+        pass
 # ⬆ 2026-10-26in carries the --disable-gpu-compositing input fix baked into the
 # worker (drover: trusted input dropped after a navigation). Mirror to the k8s
 # registry 192.168.1.207:5050 and bump session-pod / outreach tags there too.
