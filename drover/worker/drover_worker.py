@@ -3429,6 +3429,13 @@ def job_serve(b, port, outdir):
                 tries.append({"attempt": attempt, "error": str(e)[:200]})
                 continue
             eff = effect_read(before, loc, c.get("settle", 0.9))
+            if c.get("sensitive") and eff.get("targetChanged"):
+                # ⛔ The before/after diff carries the field's value: a sensitive
+                # type reported its own secret back to the caller (unibrowse
+                # 12-10, an Apps Script property). Lengths only.
+                eff["targetChanged"] = {k: ([len(x) if isinstance(x, str) else x for x in v]
+                                            if k in ("value", "text") else v)
+                                        for k, v in eff["targetChanged"].items()}
             ok = verify(c.get("expect"), eff, loc, how, c)
             tries.append({"attempt": attempt, "effect": eff, "ok": ok})
             if ok:
