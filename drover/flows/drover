@@ -14,6 +14,7 @@ the house IP.
   drover run      <name> --steps F.json --seat S [--egress house|us-vpn|pinned] [--timeout S]
   drover open     <name> --seat S [--url U] [--egress ...]   nav + screenshot, eyeball it
   drover warm     <name> [--alert]      run the keepwarm check now
+  drover handoff  start|finish <name> --seat S [--url U]   human check on Ben's phone (Slipway) and back
 
 WHICH ENGINE. Use Drover (this) for a kept, logged-in, unattended session --
 Amazon, eBay, DoorDash, Google, GitHub, Bing, and business outreach. Use the
@@ -462,6 +463,22 @@ def cmd_open(args):
     print("SHOT:", os.path.join(out, "%s_open.png" % _lock.profile_name(args.name)))
 
 
+def cmd_handoff(args):
+    """drover -> Ben's phone (Slipway) -> drover. See handoff.py."""
+    import handoff
+    path = require(args.name)
+    if args.phase == "start":
+        if not args.url:
+            raise SystemExit("⛔ handoff start needs --url (the page showing the check).")
+        why = navpolicy.refuse(args.url)
+        if why:
+            raise SystemExit(why)
+        handoff.start(args.name, path, args.url, args.seat, args.request)
+    else:
+        ok = handoff.finish(args.name, path, args.seat, args.container, close=not args.keep_open)
+        sys.exit(0 if ok else 3)
+
+
 def cmd_new(args):
     """An empty, LOGGED-OUT profile for anonymous reads (a bot-walled page, a
     manual PDF). Nothing is copied in; it never holds anyone's login unless a
@@ -527,6 +544,15 @@ def main():
                        help="default: the registry's pinned exit if it has one, else house")
         p.add_argument("--timeout", type=int, default=420)
         p.set_defaults(fn=fn)
+
+    p = sub.add_parser("handoff", help="send this session to Ben's phone for a human check, and back")
+    p.add_argument("phase", choices=["start", "finish"])
+    p.add_argument("name"); p.add_argument("--seat", required=True)
+    p.add_argument("--url", help="start: the page showing the check")
+    p.add_argument("--request", help="start: what Ben should do (default: clear the check, tap Done)")
+    p.add_argument("--container", help="finish: container id (default: the one start recorded)")
+    p.add_argument("--keep-open", action="store_true", help="finish: leave the phone container open")
+    p.set_defaults(fn=cmd_handoff)
 
     p = sub.add_parser("new", help="create an empty, logged-out profile")
     p.add_argument("name"); p.add_argument("--seat", required=True)
