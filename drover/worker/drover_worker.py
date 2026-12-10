@@ -2265,11 +2265,27 @@ def job_session(b, url, steps, out, shot):
                         # the value to type, not a locator filter: locate by sel.
                         loc, m = target({"sel": st["sel"]})
                         fchk = ("(()=>{const e=%s;if(!e)return null;e.focus();"
-                                "return {a:(a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e}})()" % el(loc))
+                                "return {a:(a=>{while(a){if(a.shadowRoot&&a.shadowRoot.activeElement){a=a.shadowRoot.activeElement;continue}let d=null;try{d=a.contentDocument}catch(_){}if(d&&d.activeElement&&d.activeElement!==d.body){a=d.activeElement;continue}break}return a})(document.activeElement)===e,"
+                                "v:('value' in e&&!e.isContentEditable?(e.value||''):(e.textContent||'').replace(/[\\u200b\\ufeff]/g,'').trim()).length}})()" % el(loc))
                         f0 = b.eval(fchk)
                         if not f0 or not f0.get("a"):
                             note(i, st, "not-focused", {"state": f0})
                             break
+                        if (f0.get("v") or 0) > 0 and not st.get("append"):
+                            # ⛔ A FIELD WITH CONTENT GETS THE TEXT APPENDED. Same
+                            # class as the secret pre-fill clear above, on the plain
+                            # path: Discord keeps a per-channel draft, and a stray
+                            # "est" left in the box went out as "estLive test: …"
+                            # (thread-business-19 12-10, msg 1580564839879680163).
+                            # Clear and prove it empty; `append: true` opts out.
+                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            time.sleep(0.15)
+                            h.press("BackSpace")
+                            time.sleep(0.25)
+                            f0 = b.eval(fchk)
+                            if not f0 or (f0.get("v") or 0) != 0 or not f0.get("a"):
+                                note(i, st, "not-cleared", {"state": f0})
+                                break
                     h.type(text, sensitive=secret)
                     if secret and canary:
                         want_len = len(re.sub(r"[^A-Za-z0-9]", "", text)) if st.get("masked") else len(text)
