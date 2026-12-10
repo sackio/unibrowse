@@ -27,6 +27,7 @@ Exit 0 = code#state captured (written to --code-out, mode 600) ·
      3 = the profile is signed OUT (caller must --login first) ·
     11 = the consent page is NOT the expected account -- REFUSED to click ·
      5 = no code#state at the callback (captcha / timeout / changed page) ·
+     6 = --login hit "Too many login attempts" (do NOT retry this account) ·
      2 = refused by a guard · 1 = other.
 
 ⛔ THE AUTHORIZATION CODE IS A SINGLE-USE CREDENTIAL, like the magic link. It is
@@ -34,7 +35,7 @@ written ONLY to --code-out (mode 600) and NEVER printed, logged, or placed in th
 --json result. stdout and --json carry status, the exit code, and a masked
 length -- never the code or the callback query.
 """
-import argparse, json, os, pathlib, shutil, sys, urllib.parse
+import argparse, json, os, pathlib, re, shutil, sys, urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from _drover import orchestrate_login, rundir, run_session  # noqa: E402
@@ -252,6 +253,18 @@ def do_login(prof, a):
             for s in (r.get("steps") or [])][-12:],
             "afterText": ((r.get("reads") or {}).get("after") or "")[:300],
             "postVerify": ((r.get("reads") or {}).get("postverify") or "")[:400]}))
+        # Name the wall so the caller does not re-spend links on the wrong one. The
+        # hCaptcha iframes stay mounted on the error screen, so captcha frames alone
+        # are NOT evidence of a captcha -- read the error text first (12-10: the
+        # pushbuild throttle was misread as a captcha).
+        txt = " ".join(str((r.get("reads") or {}).get(k) or "") for k in ("after", "postverify"))
+        wall = ("throttled" if re.search(r"too many login attempts|try again later", txt, re.I)
+                else "browser-refused" if re.search(r"couldn.t complete sign-in|different browser|couldn.t verify your browser", txt, re.I)
+                else "captcha" if re.search(r"hcaptcha|i am human|verify you are human|drag the", txt, re.I)
+                else "unknown")
+        print(json.dumps({"wall": wall}))
+        if wall == "throttled":
+            return 6
     return 0 if now_signed else 1
 
 
