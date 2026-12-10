@@ -335,6 +335,13 @@ def _drive(path, name, steps, seat, egress, timeout):
         rec = _lock.reservation(name)
         raise SystemExit("⛔ %s is reserved by %s -- not yours. `drover release %s --steal` "
                          "only if abandoned." % (name, rec.get("seat"), name))
+    # Host pin BEFORE the launch gate: a refusal starts no Chrome, so it must not
+    # stamp a launch. thread-business-11 12-10: three wrong-host refusals from
+    # server3 filled the 3-per-15-min gate and locked `google` out for every seat.
+    try:
+        _drover.pin_check(path)
+    except RuntimeError as e:
+        raise SystemExit("⛔ %s" % e)
     _launch_gate(path, name)
     pre = _lock.reservation(name)
     held_before = bool(pre) and pre.get("seat") == seat
