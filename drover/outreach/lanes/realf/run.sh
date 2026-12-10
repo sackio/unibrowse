@@ -17,11 +17,19 @@ today=time.strftime('%Y-%m-%d'); left=50-sum(1 for l in dl if l.startswith(today
 #  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage\tcompany')
 SKN={s.strip() for s in skip}
+import urllib.request
+def lp(u):
+    try:
+        q=urllib.request.Request(u, headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36'})
+        with urllib.request.urlopen(q, timeout=8) as h: return 'luxury presence' in (h.headers.get('x-powered-by') or '').lower()
+    except Exception: return False
 for j, r in enumerate(csv.DictReader(open(f'{sys.argv[1]}/ots-realtor-forms.tsv'), delimiter='\t')):
     if r['org'].replace('\u2019',"'").replace('\u2018',"'").split('|')[0].strip() in SKN or r['org'] in seen or left<=0: continue
     u0=r['form_url'].strip()
     if f"realf|{r['org']}|{u0}" in CK: continue  # 11-18: captcha-gated and non-ASCII rows filled the 1500 batch, so 0 sent for days
     if re.search(r'[^\x00-\x7f]', (r['subject']+r['message']+u0).translate(AM)): continue  # dedupe on org; 500/day (Ben a0ll 11-08 10:29)
+    if lp(u0):  # business-2 12-10: Luxury Presence submit fires no request; held as skip-lp (re-queue with RETRY_KEYS once drover handles it)
+        open(f'{sys.argv[1]}/realf-forms-done.tsv','a').write(f"{today}\t{r['org']}\tskip-lp\tx-powered-by: Luxury Presence\n"); continue
     seen.add(r['org']); left-=1
     u = r['form_url'].strip()
     pass
