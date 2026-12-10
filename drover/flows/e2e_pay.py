@@ -435,13 +435,14 @@ def run_dwi_replay(email, width):
     on_origin(DWI_PROD)
     op(op="type", sel=em_sel, text=email); time.sleep(1)
     op(op="act", do="click", sel=go_sel)
-    on_stripe = False
+    on_stripe, sid = False, ""
     for _ in range(25):
         time.sleep(1)
-        if "checkout.stripe.com" in (ev("location.href") or ""):
-            on_stripe = True; break
+        su = ev("location.href") or ""
+        if "checkout.stripe.com" in su:
+            on_stripe = True; sid = (re.search(r"cs_(?:live|test)_[A-Za-z0-9]+", su) or [""])[0]; break  # 12-10: PASS names its session
     time.sleep(4); snap(f"dwiprod{width}-stripe")                      # STOP: no card is typed on production
-    return on_stripe and reply, "", (f"stopped on Stripe {'yes' if on_stripe else 'NO'}, chat line sent {'yes' if reply else 'NO'}, "
+    return on_stripe and reply, sid, (f"stopped on Stripe {'yes' if on_stripe else 'NO'}, chat line sent {'yes' if reply else 'NO'}, "
                                      f"{u.split('?')[0].split('/tasks/')[-1]}")
 
 
@@ -506,11 +507,15 @@ def main():
         else:
             lines.append(f"{label} SKIPPED: no drover slot free for 30 min"); print(lines[-1], flush=True); continue
         LAUNCHES.append(time.time())
-        subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
+        try:                                                             # 12-10: a failed launch crashed the run and lost the summary post
+            subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "--network", "host", "--memory", "2g",
                         "--shm-size=512m", "--security-opt", "seccomp=unconfined", "-e", "DROVER_PROFILE=/prof",
                         "-e", f"DROVER_DISPLAY={DISPLAY}", *envs, "-v", f"{prof}:/prof", "-v", f"{out}:/out",
                         "-v", f"{WORKER}:/opt/drover/worker/drover_worker.py:ro", "-v", f"{HM}:/opt/drover/scripts/humanmotion.py:ro", IMAGE,
-                        "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True)
+                        "serve", "--port", str(PORT), "--out", "/out"], check=True, capture_output=True, text=True)
+        except subprocess.CalledProcessError as e:
+            lines.append(f"{label} FAIL sid=- (worker launch failed: {(e.stderr or '').strip()[-160:]})"); print(lines[-1], flush=True)
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True); subprocess.run(["rm", "-rf", prof]); continue
         try:
             for _ in range(60):                                          # up when it answers, not after a fixed sleep
                 try:
