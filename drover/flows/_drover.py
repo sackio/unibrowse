@@ -12,12 +12,14 @@ What stays in the flow that imports this: its URLs, its steps, its own
 assertions, and whatever guard it needs before an irreversible act. A guard is
 policy and belongs to the lane that owns the consequence.
 """
-import json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+import json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _lock  # the per-profile Chrome lock: no two containers on one profile at once
 
-IMAGE = os.environ.get("DROVER_IMAGE", "192.168.1.168:32000/drover/worker:2026-10-26re")
+# 12-10 2026-10-26re (Chrome 156, no openbox) -> 2026-12-10fp (Chrome 159 + openbox for the maximized,
+# panel-reserving window of detectability item 3). Profiles' fingerprint baselines are taken on this image.
+IMAGE = os.environ.get("DROVER_IMAGE", "192.168.1.168:32000/drover/worker:2026-12-10fp")
 # ⬆ 2026-10-26in carries the --disable-gpu-compositing input fix baked into the
 # worker (drover: trusted input dropped after a navigation). Mirror to the k8s
 # registry 192.168.1.207:5050 and bump session-pod / outreach tags there too.
@@ -196,7 +198,36 @@ class proc_output:
         self.stdout, self.stderr = proc.communicate(timeout=timeout)
 
 
-def bounds():
+def standing_meta(profile):
+    """profiles.json entry for a kept profile (by path or name), or {}."""
+    if not profile:
+        return {}
+    name = os.path.basename(str(profile).rstrip("/"))
+    try:
+        ent = json.loads((pathlib.Path(__file__).resolve().parent / "profiles.json").read_text()).get(name)
+    except Exception:
+        return {}
+    return ent if isinstance(ent, dict) else {}
+
+
+def pin_check(profile):
+    """⛔ A signed-in (kind: standing) profile runs on ONE host. A profile that
+    starts on another host reports that host's cores, memory and GPU class, and
+    an account-risk engine reads the changed device record as a new device
+    (docs/detectability-2026-12-10.md item 2). Host is `host` in profiles.json,
+    default office. DROVER_PIN_OK=1 overrides, for a deliberate move."""
+    ent = standing_meta(profile)
+    if ent.get("kind") != "standing" or os.environ.get("DROVER_PIN_OK") == "1":
+        return ent
+    want, here = ent.get("host", "office"), socket.gethostname().split(".")[0]
+    if here != want:
+        raise RuntimeError("drover: %s is a standing profile pinned to %s; this is %s "
+                           "(DROVER_PIN_OK=1 to move it deliberately)"
+                           % (os.path.basename(str(profile).rstrip("/")), want, here))
+    return ent
+
+
+def bounds(profile=None):
     """docker run flags that bound one drover container, plus an office-wide
     concurrency gate. ⛔ Every container gets a bound (Ben's fleet rule): on
     2026-11-18 six unbounded drover containers (~75 Chrome processes) held
@@ -222,7 +253,26 @@ def bounds():
             raise RuntimeError("drover: %d containers already running on this host (cap %d, "
                                "DROVER_MAX_LIVE); waited %ds for a slot" % (n, cap, wait))
         time.sleep(10)
-    return ["--cpus", os.environ.get("DROVER_CPUS", "1.0"),
+    # Standing profiles get 3 CPUs (DROVER_STANDING_CPUS): Chrome reports the
+    # host's 6 cores, and a page that times N workers on a 1-CPU cgroup sees one
+    # core under a 6-core claim (detectability item 2). They are few; the host
+    # cap above bounds their count. Their worker also checks a fingerprint
+    # baseline stored in the profile and refuses to run on drift (DROVER_FP_GUARD).
+    ent = pin_check(profile)
+    standing = ent.get("kind") == "standing"
+    cpus = os.environ.get("DROVER_CPUS") or (os.environ.get("DROVER_STANDING_CPUS", "3") if standing else "1.0")
+    # Standing profiles on office render on the idle GTX 660 (GPU 1; GPU 0 drives
+    # the display) through the CDI spec, instead of llvmpipe, whose renderer string
+    # names a software rasterizer (detectability item 1). Measured 12-10 on the probe:
+    # "ANGLE (Mesa/X.org, llvmpipe ...)" -> "ANGLE (NVIDIA, Vulkan 1.2.175 (NVIDIA
+    # NVIDIA GeForce GTX 660 ...))". DROVER_GPU=0 turns it off; DROVER_GPU_DEVICE picks
+    # another CDI device. A host DROVER_CHROME_ARGS still wins: it is passed after this.
+    gpu = []
+    if standing and os.environ.get("DROVER_GPU", "1") != "0" and os.path.exists("/var/run/cdi/nvidia.yaml"):
+        gpu = ["--device", os.environ.get("DROVER_GPU_DEVICE", "nvidia.com/gpu=1"),
+               "-e", "DROVER_CHROME_ARGS=--use-gl=angle --use-angle=vulkan --enable-features=Vulkan "
+                     "--ignore-gpu-blocklist --disable-gpu-compositing"]
+    return (["-e", "DROVER_FP_GUARD=1"] if standing else []) + gpu + ["--cpus", cpus,
             "--memory", os.environ.get("DROVER_MEM", "3g"),
             "--pids-limit", os.environ.get("DROVER_PIDS", "512")]
 
@@ -339,7 +389,7 @@ def run_session(profile, steps, timeout=420, share=None, out=None, background=Fa
     # longest possible wait back, so a run that fit before still fits.
     # Wait for a host slot BEFORE recording a password attempt: a launch that
     # dies on the host cap never typed anything (shop3d, 2026-12-06, pid 809802).
-    slot = bounds()
+    slot = bounds(profile)
     password_gate(profile, steps)
     pace = pace_env(profile)
     if pace:

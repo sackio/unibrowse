@@ -147,6 +147,13 @@
   addEventListener('keydown', ev => {
     I.keys++; if (ev.isTrusted) I.keysTrusted++;
     if (lastKey) I.keyGaps.push(Math.round(ev.timeStamp - lastKey)); lastKey = ev.timeStamp;
+    if (!ev.repeat) keyDown[ev.code] = ev.timeStamp;
+  }, true);
+  // Dwell = keydown to keyup of the same key. A human holds ~50-150 ms; a
+  // press and release sent back to back reads ~0 (detectability item 4).
+  const keyDown = {}; I.dwells = []; I.dwellKeys = [];
+  addEventListener('keyup', ev => {
+    const d = keyDown[ev.code]; if (d !== undefined) { I.dwells.push(ev.timeStamp - d); I.dwellKeys.push(ev.key + ':' + Math.round(ev.timeStamp - d)); delete keyDown[ev.code]; }
   }, true);
 
   function summarise() {
@@ -159,6 +166,10 @@
     I.keyGapMean = g.length ? Math.round(m) : null;
     I.keyGapSd = g.length ? Math.round(Math.sqrt(g.reduce((a, b) => a + (b - m) ** 2, 0) / g.length)) : null;
     I.typed = document.getElementById('field').value;
+    const dw = I.dwells.slice().sort((a, b) => a - b);
+    I.dwellN = dw.length; I.dwellMedian = dw.length ? +dw[dw.length >> 1].toFixed(1) : null;
+    I.dwellMin = dw.length ? +dw[0].toFixed(1) : null; I.dwellMax = dw.length ? +dw[dw.length - 1].toFixed(1) : null;
+    delete I.dwells;
     delete I.keyGaps;
     I.path = I.path.length;                                       // count only; the trace is big
   }

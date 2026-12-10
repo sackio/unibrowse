@@ -43,6 +43,15 @@ case "$1 $2" in
   # unibrowse 12-01: the job yaml's env is not carried here, so a lane's SOLVE_LANE (e.g. lcf's $0.50/day reserve, /solve/lcf) was lost on office
   sl=$(grep -m1 -oE 'SOLVE_LANE, value: [a-z0-9]+' <<<"$y" | awk '{print $NF}')
   [ -n "$sl" ] && { echo "SOLVE_LANE=$sl" >> "$j/env"; sed -i "s#^\(DROVER_SOLVER_URL=.*/solve\)/*\$#\1/$sl#" "$j/env"; }
+  # unibrowse 12-10: the same ufw drop hits a vpn-proxy lease URL on office (192.168.1.199:<port>): every row ran
+  # ~340s to "noform / no-email-input" with exitIp null. Point the proxy at the lease container's bridge IP instead.
+  pp=$(grep -m1 -oE '^DROVER_PROXY=.*@(192\.168\.1\.199|172\.17\.0\.1|127\.0\.0\.1):[0-9]+' "$j/env" | grep -oE '[0-9]+$')
+  if [ -n "$pp" ]; then
+    for c in $(docker ps --filter "publish=$pp" --format '{{.Names}}'); do
+      cip=$(docker inspect "$c" -f '{{if .NetworkSettings.Networks.bridge}}{{.NetworkSettings.Networks.bridge.IPAddress}}{{end}}' 2>/dev/null)
+      [[ "$cip" =~ ^[0-9]+(\.[0-9]+){3}$ ]] && { sed -i -E "s#^(DROVER_PROXY=.*@)[0-9.]+:$pp#\1$cip:8888#" "$j/env"; break; }
+    done
+  fi
   for i in $(seq 0 $((n-1))); do
     docker run -d --init --name "$name-l$i" --memory=3g --cpus=2 --shm-size=512m --security-opt seccomp=unconfined \
       -v "$ST/cm-$cm:/lane:ro" -v /mnt/nas/data/code/business/outreach/bin:/gate:ro --env-file "$j/env" -e JOB_COMPLETION_INDEX=$i -e DROVER_SHARDS=$n \

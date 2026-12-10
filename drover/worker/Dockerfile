@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive TZ=America/New_York
 # (chromium-host/Dockerfile.chrome, fault 3).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       tzdata ca-certificates curl gnupg \
-      xvfb x11-utils xdotool python3 \
+      xvfb x11-utils xdotool python3 openbox \
       pulseaudio libegl1 libvulkan1 \
       fonts-liberation fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core \
     && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o /usr/share/keyrings/google-chrome.asc \

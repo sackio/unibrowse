@@ -111,12 +111,80 @@ def start_wm():
         return None
     for wm in ("openbox", "fluxbox", "blackbox", "jwm", "twm"):
         if shutil.which(wm):
-            p = subprocess.Popen([wm], env={**os.environ, "DISPLAY": DISPLAY},
+            argv = [wm]
+            if wm == "openbox":
+                # ⭐ A desktop has a panel, so availHeight < height, and a browser
+                # window that is maximized, not parked at 0,0 with screenX 0
+                # (detectability item 3). Openbox margins reserve the panel's
+                # strip in _NET_WORKAREA, which Chrome reports as availHeight;
+                # the rule maximizes Chrome into the work area.
+                panel = int(os.environ.get("DROVER_PANEL_PX", "40"))
+                rc = os.path.join(tempfile.mkdtemp(prefix="obx"), "rc.xml")
+                with open(rc, "w") as f:
+                    f.write('<?xml version="1.0"?><openbox_config xmlns="http://openbox.org/3.4/rc">'
+                            '<margins><top>0</top><bottom>%d</bottom><left>0</left><right>0</right></margins>'
+                            '<focus><focusNew>yes</focusNew><followMouse>no</followMouse></focus>'
+                            '<desktops><number>1</number></desktops>'
+                            '<applications><application class="*"><maximized>yes</maximized>'
+                            '<decor>no</decor><focus>yes</focus></application></applications>'
+                            '</openbox_config>' % panel)
+                argv += ["--config-file", rc]
+            p = subprocess.Popen(argv, env={**os.environ, "DISPLAY": DISPLAY},
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  start_new_session=True)
             time.sleep(0.6)
             return p
     return None
+
+
+FP_JS = r"""(() => { const f = {};
+  f.cores = navigator.hardwareConcurrency; f.mem = navigator.deviceMemory || null;
+  f.screen = [screen.width, screen.height, screen.availWidth, screen.availHeight, screen.colorDepth];
+  f.dpr = devicePixelRatio; f.tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  f.platform = navigator.platform;
+  try { const g = document.createElement('canvas').getContext('webgl');
+        const d = g && g.getExtension('WEBGL_debug_renderer_info');
+        f.gl = d ? [g.getParameter(d.UNMASKED_VENDOR_WEBGL), g.getParameter(d.UNMASKED_RENDERER_WEBGL)] : null; }
+  catch (e) { f.gl = 'err'; }
+  const h = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x.toString(16); };
+  const fonts = ['Arial','Helvetica','Times New Roman','Courier New','Verdana','Georgia','Liberation Sans','DejaVu Sans',
+                 'Noto Sans','Noto Serif','Ubuntu','Cantarell','Roboto','Segoe UI','Tahoma','Trebuchet MS','Comic Sans MS','Impact'];
+  f.fonts = h(fonts.map(n => document.fonts.check('12px "' + n + '"') ? 1 : 0).join(''));
+  try { const c = document.createElement('canvas'); c.width = 240; c.height = 40; const x = c.getContext('2d');
+        x.textBaseline = 'top'; x.font = '16px Arial'; x.fillStyle = '#f60'; x.fillRect(100, 1, 62, 20);
+        x.fillStyle = '#069'; x.fillText('drover fp \u263a 0123', 2, 4); f.canvas = h(c.toDataURL()); }
+  catch (e) { f.canvas = 'err'; }
+  return JSON.stringify(f); })()"""
+
+
+def fp_guard(b):
+    """⛔ Fingerprint baseline for a kept signed-in profile (detectability item
+    2). The first run stores the device record the page can read (cores,
+    memory, screen, GPU renderer, font set, canvas hash) in the profile; every
+    later run compares and REFUSES on drift, because an account that changes
+    device under it reads as a new device or a farm. DROVER_FP_RESET=1 re-records
+    it after a deliberate change (a new host, a new image)."""
+    if os.environ.get("DROVER_FP_GUARD") != "1" or not os.environ.get("DROVER_PROFILE"):
+        return None
+    try:
+        now = json.loads(b.eval(FP_JS))
+    except Exception as e:
+        print("fp_guard: could not read fingerprint (%s); not checked" % e, flush=True)
+        return None
+    path = os.path.join(os.environ["DROVER_PROFILE"], "drover-fp.json")
+    if os.environ.get("DROVER_FP_RESET") == "1" or not os.path.exists(path):
+        with open(path, "w") as f:
+            json.dump({"fp": now, "t": time.strftime("%Y-%m-%dT%H:%M:%S")}, f)
+        print("fp_guard: baseline recorded", json.dumps(now), flush=True)
+        return now
+    base = json.load(open(path)).get("fp", {})
+    drift = {k: [base.get(k), now.get(k)] for k in set(base) | set(now) if base.get(k) != now.get(k)}
+    if drift:
+        raise SystemExit("fp_guard: REFUSING -- this profile's device fingerprint drifted from its "
+                         "baseline %s: %s (DROVER_FP_RESET=1 if the change is deliberate)"
+                         % (path, json.dumps(drift)))
+    print("fp_guard: matches baseline", flush=True)
+    return now
 
 
 def start_audio():
@@ -289,6 +357,46 @@ def xdo(*chain):
     return p.stdout.strip()
 
 
+# ⭐ KEY HOLD (docs/detectability-2026-12-10.md item 4). `xdotool key` and
+# `type` press and release with no time between them, so every keystroke had a
+# dwell of ~0 ms -- a keystroke-dynamics marker any page can read from event
+# timestamps. Every key now goes down, is HELD 50-130 ms (humanmotion's mouse
+# dwell range), and comes up. DROVER_KEY_HOLD=0 restores the old press.
+_SYM = {" ": "space", "\n": "Return", "\t": "Tab", "!": "exclam", '"': "quotedbl", "#": "numbersign",
+        "$": "dollar", "%": "percent", "&": "ampersand", "'": "apostrophe", "(": "parenleft",
+        ")": "parenright", "*": "asterisk", "+": "plus", ",": "comma", "-": "minus", ".": "period",
+        "/": "slash", ":": "colon", ";": "semicolon", "<": "less", "=": "equal", ">": "greater",
+        "?": "question", "@": "at", "[": "bracketleft", "\\": "backslash", "]": "bracketright",
+        "^": "asciicircum", "_": "underscore", "`": "grave", "{": "braceleft", "|": "bar",
+        "}": "braceright", "~": "asciitilde"}
+
+
+def _dwell():
+    return random.triangular(0.03, 0.11, 0.06)   # + ~25 ms xdotool overhead = 50-130 ms measured
+
+
+def xkey(*syms):
+    """Press each key (or chord, e.g. ctrl+a) with a human hold between down
+    and up. Replaces xkey(...)."""
+    if os.environ.get("DROVER_KEY_HOLD", "1") == "0":
+        return xdo("key", "--clearmodifiers", *syms)
+    for i, sym in enumerate(syms):
+        if i:
+            time.sleep(random.uniform(0.06, 0.16))
+        xdo("keydown", sym)
+        time.sleep(_dwell())
+        xdo("keyup", sym)
+
+
+def xchar(ch):
+    """Type one character as a held key. Letters and digits are their own
+    keysym; xdotool adds Shift for an uppercase or shifted symbol."""
+    sym = _SYM.get(ch, ch)
+    if os.environ.get("DROVER_KEY_HOLD", "1") == "0":
+        return xdo("type", "--clearmodifiers", "--delay", "0", "--", ch)
+    xkey(sym)
+
+
 # -------------------------------------------------------------------- CDP ---
 class Pipe:
     """CDP over the debugging pipe: NUL-terminated JSON, fd 3 in, fd 4 out."""
@@ -421,7 +529,8 @@ class Browser:
                 # 2026-10-24). It switches the automation feature off rather
                 # than faking a value, as nodriver does.
                 "--disable-blink-features=AutomationControlled",
-                f"--window-size={w},{h}", "--window-position=0,0",
+                *(["--start-maximized"] if shutil.which("openbox") and os.environ.get("DROVER_WM", "1") != "0"
+                  else [f"--window-size={w},{h}", "--window-position=0,0"]),
                 # ⛔ START ON data:, NOT about:blank. Chrome gives the OMNIBOX
                 # keyboard focus on an about:blank (or NTP) startup tab, and a
                 # CDP navigation does not always take it back: when the browser
@@ -889,6 +998,21 @@ class Browser:
         if referrer and not transition:
             transition = "link"
         self._pace(url)
+        if not getattr(self, "_warmed", False):
+            # ⭐ p0pp: on the first cold top-level navigation, outerWidth/Height read
+            # 0x0 at parse time -- the window had no bounds yet -- and sensors read
+            # the screen block early. Wait on the local startup page (data:,) until
+            # the window reports a real size, then navigate (detectability item 3).
+            self._warmed = True
+            end = time.time() + 8
+            while time.time() < end:
+                try:
+                    if (self.eval("outerWidth * outerHeight") or 0) > 0:
+                        break
+                except RuntimeError:
+                    pass
+                time.sleep(0.2)
+            time.sleep(random.uniform(0.4, 1.2))
         params = {"url": url}
         if referrer:
             params["referrer"] = referrer
@@ -1212,6 +1336,20 @@ class Hands:
         return self.b.eval("window.__dm")
 
     def calibrate(self):
+        # ⭐ GEOMETRY FIRST (detectability item 5). The walk below hops the real
+        # pointer across two or more scattered points on EVERY page before it
+        # heads for a target -- a repeated pattern in exactly the mousemove
+        # traces behavioural sensors score. The window's own bounds give the
+        # offset with no movement at all; each click still verifies that the
+        # page saw the pointer where it aimed, and falls back to geometry or a
+        # re-walk on a miss. The walk runs only when geometry is unavailable or
+        # implausible, or with DROVER_CAL_WALK=1.
+        if os.environ.get("DROVER_CAL_WALK") != "1":
+            g = self.geometry()
+            sw, sh = (int(v) for v in SCREEN.split("x")[:2])
+            if g and -5 <= g[0] <= sw // 2 and 30 <= g[1] <= 300:
+                self.dx, self.dy = g
+                return {"dx": g[0], "dy": g[1], "trusted": None, "via": "geometry"}
         self.b.eval(self.LISTEN)
         # ⛔ A point over a cross-origin iframe (an embedded form, a map)
         # delivers its mousemoves to the frame, not the top page, so one point
@@ -1458,7 +1596,9 @@ class Hands:
             elif op["op"] == "key":
                 chain = []
                 for _ in range(op["repeat"]):
-                    chain += ["key", op["key"], "sleep", f"{random.uniform(0.04, 0.11):.3f}"]
+                    # held like typed keys: a chained `key` measured 7-20 ms dwell (probe 12-10)
+                    chain += ["keydown", op["key"], "sleep", f"{_dwell():.3f}", "keyup", op["key"],
+                              "sleep", f"{random.uniform(0.04, 0.11):.3f}"]
                 xdo(*chain)
 
     def drag(self, from_selector, to_selector):
@@ -1658,7 +1798,7 @@ class Hands:
         for op in hm.type_program(text, CFG, sensitive=sensitive):
             time.sleep(op["delay"])
             if op["op"] == "backspace":
-                xdo("key", "--clearmodifiers", "BackSpace")
+                xkey("BackSpace")
             elif ord(op["char"][0]) > 127:
                 # ⛔ xdotool cannot type a character the US keymap lacks: it
                 # remaps a spare keycode, sends, and reverts before Chrome has
@@ -1669,7 +1809,7 @@ class Hands:
                 # as text.
                 self.b.send("Input.insertText", {"text": op["char"]})
             else:
-                xdo("type", "--clearmodifiers", "--delay", "0", "--", op["char"])
+                xchar(op["char"])
 
     def ensure_focus(self, tries=8):
         """Give the Chrome window X INPUT FOCUS so XTEST keystrokes reach it.
@@ -1806,7 +1946,7 @@ class Hands:
         """Press a named key over XTEST -- Enter to submit, Space to toggle a
         focused checkbox, Tab to move on. isTrusted hardware key, like type()."""
         sym = self.KEYMAP.get(name, (name,))[-1]
-        xdo("key", "--clearmodifiers", sym)
+        xkey(sym)
 
 
 # ------------------------------------------------------------------- jobs ---
@@ -1984,7 +2124,9 @@ def job_session(b, url, steps, out, shot):
     # needs none of the dx/dy calibration that aiming does.
     try:
         sw, sh = (int(v) for v in SCREEN.split("x")[:2])
-        xdo("mousemove", str(sw // 2), str(sh // 2))
+        # Not the exact screen centre a fresh Xvfb starts at (detectability
+        # item 5): somewhere a hand might rest, lower right of the page.
+        xdo("mousemove", str(int(sw * random.uniform(0.55, 0.88))), str(int(sh * random.uniform(0.5, 0.82))))
     except (RuntimeError, ValueError):
         pass
     # Pointer calibration is for AIMING only, and it can fail outright on a
@@ -2038,7 +2180,7 @@ def job_session(b, url, steps, out, shot):
         if not armed:
             return False
         try:
-            xdo("key", "Shift_L")
+            xkey("Shift_L")
         except RuntimeError:
             pass
         hit, end = False, time.time() + wait
@@ -2298,7 +2440,7 @@ def job_session(b, url, steps, out, shot):
                             # password attempt (unibrowse 12-09). The canary/length
                             # check cannot see it: it measures growth from s0. Clear
                             # first and prove it empty; `append: true` opts out.
-                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            xkey("ctrl+a")
                             time.sleep(0.15)
                             h.press("BackSpace")
                             time.sleep(0.25)
@@ -2322,7 +2464,7 @@ def job_session(b, url, steps, out, shot):
                             # (health 2026-11-25: msgmngr.com #firstName drops "0")
                             s1 = None
                             for ck in st.get("canary") or ("0", "a"):
-                                xdo("key", "--clearmodifiers", ck)
+                                xkey(ck)
                                 time.sleep(0.25)
                                 s1 = b.eval(chk)
                                 if not s1 or s1.get("v") != s0["v"]:
@@ -2358,7 +2500,7 @@ def job_session(b, url, steps, out, shot):
                             # "est" left in the box went out as "estLive test: …"
                             # (thread-business-19 12-10, msg 1580564839879680163).
                             # Clear and prove it empty; `append: true` opts out.
-                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            xkey("ctrl+a")
                             time.sleep(0.15)
                             h.press("BackSpace")
                             time.sleep(0.25)
@@ -2386,7 +2528,7 @@ def job_session(b, url, steps, out, shot):
                             # A key really dropped (same steps pass on retry).
                             # The field started empty, so clear it and retype
                             # once; focus was already proven above.
-                            xdo("key", "--clearmodifiers", "ctrl+a")
+                            xkey("ctrl+a")
                             time.sleep(0.15)
                             h.press("BackSpace")
                             time.sleep(0.25)
@@ -3251,7 +3393,7 @@ def job_serve(b, port, outdir):
                         if not b.eval("(e => { if (!e) return false; e.focus(); return document.hasFocus() && document.activeElement === e; })(%s)" % el(target_loc)):
                             tries.append({"attempt": attempt, "skip": "keyboard path: target would not take focus"})
                             continue
-                        xdo("key", "--clearmodifiers", "space" if how == "check" else "Return")
+                        xkey("space" if how == "check" else "Return")
                 elif how == "type":
                     hands.click(loc)
                     if c.get("sensitive"):
@@ -3263,7 +3405,7 @@ def job_serve(b, port, outdir):
                             tries.append({"attempt": attempt, "refused": "secret: target field does not hold focus"})
                             continue
                     if c.get("clear"):
-                        xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
+                        xkey("ctrl+a", "BackSpace")
                     hands.type(c["value"], sensitive=c.get("sensitive", False))
                 elif how == "paste":
                     # A PASTE, not keystrokes: what a person does with a block of
@@ -3277,12 +3419,12 @@ def job_serve(b, port, outdir):
                         tries.append({"attempt": attempt, "refused": "paste: target field does not hold focus"})
                         continue
                     if c.get("clear", True):
-                        xdo("key", "--clearmodifiers", "ctrl+a", "BackSpace")
+                        xkey("ctrl+a", "BackSpace")
                     b.send("Input.insertText", {"text": c["value"]})
                 elif how == "select":
                     pick_option(loc, c["value"], t)
                 elif how == "key":
-                    xdo("key", "--clearmodifiers", c["key"])
+                    xkey(c["key"])
             except RuntimeError as e:
                 tries.append({"attempt": attempt, "error": str(e)[:200]})
                 continue
@@ -3328,7 +3470,7 @@ def job_serve(b, port, outdir):
         if not t.get("dropdownPrompt"):
             hands.click(loc); time.sleep(0.4)
             hands.type(value, sensitive=True)
-            xdo("key", "--clearmodifiers", "Return"); time.sleep(0.3)
+            xkey("Return"); time.sleep(0.3)
             return
         prompt = t.get("dropdownPrompt")
         if not prompt:
@@ -3346,7 +3488,7 @@ def job_serve(b, port, outdir):
         # 2026-11-21). Close buttons on the coverer are still tried below.
         held = b.eval("""(() => document.querySelectorAll('textarea[name="g-recaptcha-response"], textarea[name="h-captcha-response"], input[name="cf-turnstile-response"], iframe[src*="recaptcha"], iframe[src*="hcaptcha"], iframe[src*="challenges.cloudflare"]').length)()""")
         if not held:
-            xdo("key", "--clearmodifiers", "Escape"); time.sleep(0.4)
+            xkey("Escape"); time.sleep(0.4)
         s0 = b.eval("(%s)(null)" % SENSE_JS) or {}
         for bl in s0.get("blockers") or []:
             if bl.get("close"):
@@ -3512,7 +3654,7 @@ def job_serve(b, port, outdir):
             # the option without typos, then Enter closes it.
             ready(); hands.click(c["sel"]); time.sleep(0.4)
             hands.type(c["text"], sensitive=True)
-            xdo("key", "--clearmodifiers", "Return"); time.sleep(0.3)
+            xkey("Return"); time.sleep(0.3)
             got = b.eval(f"(e => e.options[e.selectedIndex] && e.options[e.selectedIndex].text)"
                          f"(document.querySelector({json.dumps(c['sel'])}))")
             return {"selected": got}
@@ -3535,7 +3677,7 @@ def job_serve(b, port, outdir):
                     "window": b.send("Browser.getWindowForTarget", {}),
                     "viewport": b.eval("[innerWidth, innerHeight, outerWidth, outerHeight, devicePixelRatio]")}
         if op == "key":
-            xdo("key", "--clearmodifiers", c["key"]); time.sleep(c.get("after", 0.5))
+            xkey(c["key"]); time.sleep(c.get("after", 0.5))
             return {"ok": True}
         if op == "click_at":
             # A CLIENT point, for a target the top document cannot query: a
@@ -3647,6 +3789,8 @@ def main():
                          "a login driven into a temp profile is discarded on exit")
     b = Browser(ident, extra)
     try:
+        if a.job in ("session", "serve"):
+            fp_guard(b)
         if a.job == "probe":
             r = job_probe(b, a.url, a.out)
             d = r.get("driver", {})
