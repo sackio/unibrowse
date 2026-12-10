@@ -16,7 +16,7 @@ O_=sys.argv[1]; SHOP={l.split('\t')[0] for l in open(f'{O_}/drover-formcheck.tsv
 SHOP|={l.split('\t')[2] for l in open(f'{O_}/drover-signups-done.tsv') if 'shopify contact form' in l}
 SHOP|={l.split('\t')[1].split(':',1)[-1] for l in open(f'{O_}/r75-forms-done.tsv') if 'shopify contact form' in l}
 def shop(u): h=u.split('/')[2].lower() if '//' in u else ''; h=h[4:] if h.startswith('www.') else h; return '/pages/contact' in u or h in SHOP
-AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' '})
+AM=str.maketrans({'\u2019':"'",'\u2018':"'",'\u201c':'"','\u201d':'"','\u2014':'-','\u2013':'-','\u00b7':'-','\u2026':'.','\u00a0':' ','\u00a2':' cents'})  # unibrowse 12-10: er: award rows say 14.69¢; asciify maps it too
 sys.path.insert(0,'/mnt/nas/data/code/drover/drover/outreach/lanes'); import pbcap; PBL=pbcap.left('pb:')
 left=1500; seen=set()  # per-RUN batch, not a daily cap: one job's configmap holds <3 MB (11-09: 18,987 rows refused). no daily cap: 500/day is a floor, not a cap (business 11-08 16:38, Ben a0ll 'try every form we can'); r75intl runs first
 print('url\taddress\tfirst\tlast\tkey\ttown\tsubject\tmessage')

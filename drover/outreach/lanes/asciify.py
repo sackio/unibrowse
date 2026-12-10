@@ -3,7 +3,7 @@
 import sys,re
 M={'’':"'",'‘':"'",'“':'"','”':'"','—':'-','–':'-','·':'-','…':'...',' ':' '}
 p=sys.argv[1]; s=open(p,encoding='utf-8').read()
-t=s.translate(str.maketrans({k:v for k,v in M.items() if len(v)==1})).replace('…','...')
+t=s.translate(str.maketrans({k:v for k,v in M.items() if len(v)==1})).replace('…','...').replace('\u00a2',' cents')  # unibrowse 12-10: er: award rows ('14.69\u00a2 a kWh') were all held
 L=t.split('\n'); keep=[L[0]]+[l for l in L[1:] if not re.search(r'[^\x00-\x7f]',l)]
 held=[l for l in L[1:] if re.search(r'[^\x00-\x7f]',l)]
 # rows still holding non-ASCII (é, ö...) are HELD: XTEST keysyms drop them (measured 10-31: 1 of 3 é lost)
