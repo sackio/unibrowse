@@ -17,7 +17,7 @@ Chrome). The first run only seeds the state, so a backlog is not replayed.
 Exit 0 = ran or skipped, 2 = the feed did not parse (signed out?), DM'd once
 per state change so a dead session is not repeated every tick.
 """
-import argparse, html, json, os, re, sys, time, urllib.request
+import argparse, html, json, os, re, signal, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import _lock
@@ -52,6 +52,8 @@ def main():
     ap.add_argument("--to", required=True, help="ATC seat to DM")
     ap.add_argument("--seat", default="inbox-watch", help="reservation holder name")
     a = ap.parse_args()
+    # cron's `timeout` sends SIGTERM: unwind through Live.__exit__ so the container stops
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     state_f = os.path.join(STATE_DIR, a.profile + ".inbox-watch.json")
     st = json.load(open(state_f)) if os.path.exists(state_f) else {}
 
