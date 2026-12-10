@@ -41,7 +41,7 @@ WIDGETS = [
 ]
 TOKEN = ("(n => [...document.querySelectorAll(`textarea[name=\"${n}\"],input[name=\"${n}\"]`)]"
          ".some(e => e.value.length > 20))")
-CAPTCHA_PRESENT = ("!!document.querySelector(\"[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile,"
+CAPTCHA_PRESENT = ("!!document.querySelector(\"[data-sitekey],.g-recaptcha,.h-captcha,.cf-turnstile,.lp-turnstile,input[name=cf-turnstile-response],"
                    "script[src*='recaptcha/api.js'],script[src*='recaptcha/enterprise.js'],script[src*='hcaptcha.com/1/api.js']\")")
 
 
@@ -554,6 +554,24 @@ CHALLENGE = re.compile(r"just a moment|verifying your connection|attention requi
 # closed shadow root, so its box is read off the host that holds the hidden response input (a full-width
 # container, 896x68 on ucfsd 12-09; the 300px widget is left-aligned in it, checkbox ~28px in).
 CF_WAIT_S = int(os.environ.get("CF_WAIT_S", "35"))
+# An in-form Turnstile whose iframe is in a CLOSED shadow root (Luxury Presence realtor sites, 12-10:
+# 7 realf rows "SUBMIT | net:no-request", the widget's checkbox under the submit button). WIDGETS'
+# iframe selector cannot see it; the hidden response input's host gives the box. Scrolls it into view.
+TS_BOX = r"""(() => {
+  const i = document.querySelector("input[name='cf-turnstile-response']"); if (i && i.value.length > 20) return null;
+  const vis = r => r.width >= 150 && r.width <= 1000 && r.height >= 40 && r.height <= 120;
+  // Explicit-render widgets (LP: div.lp-turnstile, one per form on the page) -- the one by the filled form
+  const f = (document.querySelector("[data-ub-f='message']") || document.querySelector("[data-ub-f='email']") || document.body);
+  const form = f.closest('form') || document.body;
+  let hosts = [...form.querySelectorAll('.lp-turnstile,.cf-turnstile')];
+  if (i) for (let e = i.parentElement; e && e !== document.body; e = e.parentElement) hosts.push(e);
+  for (const e of hosts) {
+    let r = e.getBoundingClientRect(); if (!vis(r)) continue;
+    if (r.top < 60 || r.bottom > innerHeight - 60) { e.scrollIntoView({block: 'center'}); r = e.getBoundingClientRect(); }
+    return JSON.stringify({box: [r.left, r.top, r.width, r.height], dpr: devicePixelRatio, input: !!i});
+  }
+  return null;
+})()"""
 CF_STATE = r"""(() => {
   const t = document.title || '', bt = (document.body && document.body.innerText || '').slice(0, 2500);
   const rx = /just a moment|verifying your connection|verify(ing)? you are (a )?human|checking your browser|ddos-guard|performing security verification/i;
@@ -1459,6 +1477,28 @@ def job_contact(b, row, cfg, w, dry=False, shot=None):
                     break
             break
         token = any(b.eval(TOKEN + f"({json.dumps(f)})") for *_, f in WIDGETS)
+        if not token and kind == "captcha":
+            try:
+                st = json.loads(b.eval(TS_BOX) or "null")
+            except Exception:
+                st = None
+            if st and st.get("box"):
+                kind = "turnstile"
+                time.sleep(random.uniform(0.6, 1.4))
+                bx = st["box"]; x = bx[0] + random.uniform(22, 34); y = bx[1] + bx[3] / 2 + random.uniform(-4, 4)
+                hands.move_screen(round(hands.dx + x * st["dpr"]), round(hands.dy + y * st["dpr"]), width=24 * st["dpr"])
+                pre, dwell = w.hm.press_timing(w.CFG)
+                w.xdo("sleep", f"{pre:.3f}", "mousedown", "1", "sleep", f"{dwell:.3f}", "mouseup", "1")
+                for _ in range(12):
+                    time.sleep(1)
+                    if b.eval(TOKEN + '("cf-turnstile-response")'):
+                        token = True; kind += "+pressed"
+                        break
+                else:
+                    if not st.get("input"):
+                        # Widget in a closed shadow root: its token is not readable here. Submit after the
+                        # press; the network grade (net:no-request vs a POST) still says if it went.
+                        token = True; kind += "+pressed?"
         if signup and not token and kind == "captcha":
             # Score-only reCAPTCHA (v3): no widget, nothing to press or buy;
             # the page mints its own token on submit. Signups never buy one.
