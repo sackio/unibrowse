@@ -37,19 +37,17 @@ try:
     print("button", r)
     if not isinstance(r,str) or not r.startswith('{'): abort("no Authorize button: "+str(r))
     pt=json.loads(r)
-    try: print("click", str(sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":pt["x"],"y":pt["y"]}))[:150])
-    except SystemExit as e: print("realistic_click err",str(e)[:200])
+    # 12-11: the hCaptcha iframes on /oauth/authorize are INVISIBLE hCaptcha, present before any click;
+    # there is no challenge for a human (Ben: "it's not showing a captcha"). What fails is that the first
+    # touch tap on Authorize sometimes does not register. Re-tap (up to 4x, 8s apart) until the page leaves
+    # /oauth/authorize; the code page is /oauth/code/callback with the code#state in the body text.
+    for k in range(4):
+        try: print("tap",k, str(sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":pt["x"],"y":pt["y"]}))[:80])
+        except SystemExit as e: print("realistic_click err",str(e)[:200])
+        time.sleep(8)
+        if '/oauth/authorize' not in str(ev("location.pathname")): break
     code=st=None
-    # 12-11: claude.ai raises an hCaptcha after Authorize inside the phone container; the page sits on
-    # /oauth/authorize until a human solves it. Hand THAT to Ben (the container is on his phone) and wait.
-    time.sleep(20)
-    if '/oauth/authorize' in str(ev("location.pathname")) and 'hcaptcha' in str(ev("[...document.querySelectorAll('iframe')].map(f=>f.src).join(' ')")):
-        try: sm.mcp("browser_request_user_action",{"extensionId":cid,"tabTarget":1,"timeout":600,
-             "request":"Claude Code login for server1 (agents@sack.io): solve the hCaptcha, then tap Authorize if it is still showing. Then tap Done.  [[from:unibrowse]]"})
-        except BaseException as e: print("request_user_action (notification fires anyway):",str(e)[:120])
-        print("handed hCaptcha to Ben; waiting up to 10 min")
-        polls=120
-    else: polls=24
+    polls=24
     for i in range(polls):
         time.sleep(5)
         h=ev("location.href")
@@ -65,7 +63,7 @@ try:
         print("DUMP iframes:", str(ev("[...document.querySelectorAll('iframe')].map(f=>f.src.slice(0,80)).join(' ; ')")))
         try: print("DUMP shot:", str(sm.mcp("browser_screenshot",{"extensionId":cid,"tabTarget":1}))[:200])
         except BaseException as e: print("shot err",str(e)[:150])
-    if not (code and st): abort("no code after ~120s; last="+str(ev("location.host+location.pathname")))
+    if not (code and st): abort("no code after re-taps + 120s; last="+str(ev("location.host+location.pathname")))
     if len(code)<20: abort("implausible code len %d"%len(code))
     print("got code len",len(code))
     p=subprocess.run(['host-login-swap','paste',host,sess,code,st],capture_output=True,text=True,timeout=300); print("paste rc",p.returncode, p.stdout[-300:].replace(code,'<c>'))
