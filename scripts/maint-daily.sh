@@ -71,7 +71,13 @@ for f in /tmp/drover-*-warm.log; do
   grep -qF "$f" <<<"$ACTIVE_CRON" || continue
   # The logs carry no timestamps, so judge the CURRENT state: the last warm/LOGGED line only.
   [ "$(find "$f" -mmin -1500 2>/dev/null)" ] || { echo "(5) $(basename "$f" .log): no run in 25h"; continue; }
-  grep -E 'WARM|warm ok' "$f" | tail -1 | grep -iE 'logged.?out|not logged' \
-    | sed "s|^|(5) $(basename "$f" .log): |"
+  # Count the trailing streak of LOGGED OUT lines and stamp the log's age, so a miss that predates
+  # a manual re-sign-in (mtime older than the re-sign-in) is visibly stale, and a 7-run streak
+  # is not read as a one-off (doordash, 12-11).
+  last=$(grep -E 'WARM|warm ok' "$f" | tail -1)
+  if grep -qiE 'logged.?out|not logged' <<<"$last"; then
+    streak=$(grep -E 'WARM|warm ok' "$f" | tac | awk '/warm ok/{exit} {n++} END{print n+0}')
+    echo "(5) $(basename "$f" .log): $last [streak=$streak, last run $(date -r "$f" +%m-%dT%H:%M)]"
+  fi
 done
 exit 0
