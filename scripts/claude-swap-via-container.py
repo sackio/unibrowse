@@ -30,18 +30,43 @@ try:
     ev("location.href=%s"%json.dumps(url)); time.sleep(10)
     print("page", ev("location.host+location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,160)"))
     okacct=ev("document.body.innerText.includes(%s)"%json.dumps(want)); print("consent shows account:",okacct)
-    clicked=ev("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^\\s*authori[sz]e\\s*$/i.test(b.innerText));if(!b)return 'nobtn';b.click();return 'clicked'})()"); print(clicked)
+    # A synthetic .click() on Authorize is ignored by claude.ai (12-11: page stayed on /oauth/authorize).
+    # Use a trusted CDP click at the button's viewport centre.
+    ev("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^\\s*authori[sz]e\\s*$/i.test(b.innerText));b&&b.scrollIntoView({block:'center'})})()"); time.sleep(1.5)
+    r=ev("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^\\s*authori[sz]e\\s*$/i.test(b.innerText));if(!b)return 'nobtn';const q=b.getBoundingClientRect();return JSON.stringify({x:Math.round(q.x+q.width/2),y:Math.round(q.y+q.height/2),dis:b.disabled})})()")
+    print("button", r)
+    if not isinstance(r,str) or not r.startswith('{'): abort("no Authorize button: "+str(r))
+    pt=json.loads(r)
+    try: print("click", str(sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":pt["x"],"y":pt["y"]}))[:150])
+    except SystemExit as e: print("realistic_click err",str(e)[:200])
     code=st=None
-    for i in range(24):
+    # 12-11: claude.ai raises an hCaptcha after Authorize inside the phone container; the page sits on
+    # /oauth/authorize until a human solves it. Hand THAT to Ben (the container is on his phone) and wait.
+    time.sleep(20)
+    if '/oauth/authorize' in str(ev("location.pathname")) and 'hcaptcha' in str(ev("[...document.querySelectorAll('iframe')].map(f=>f.src).join(' ')")):
+        try: sm.mcp("browser_request_user_action",{"extensionId":cid,"tabTarget":1,"timeout":600,
+             "request":"Claude Code login for server1 (agents@sack.io): solve the hCaptcha, then tap Authorize if it is still showing. Then tap Done.  [[from:unibrowse]]"})
+        except BaseException as e: print("request_user_action (notification fires anyway):",str(e)[:120])
+        print("handed hCaptcha to Ben; waiting up to 10 min")
+        polls=120
+    else: polls=24
+    for i in range(polls):
         time.sleep(5)
         h=ev("location.href")
-        if isinstance(h,str) and 'code=' in h and 'callback' in h:
+        if isinstance(h,str) and '/callback' in urllib.parse.urlparse(h).path and 'code=' in h:  # authorize URL itself carries code=true + redirect_uri=...callback
             q=urllib.parse.parse_qs(urllib.parse.urlparse(h).query); code=q.get('code',[None])[0]; st=q.get('state',[None])[0]; break
         if isinstance(h,str) and i%4==0:
             t=ev("document.body.innerText.replace(/\\s+/g,' ').slice(0,200)")
             m=re.search(r'([A-Za-z0-9_-]{20,}#[A-Za-z0-9_-]{20,})',str(t))
             if m: code,st=m.group(1).split('#',1); break
+    if not (code and st):
+        print("DUMP text:", str(ev("document.body.innerText.replace(/\\s+/g,' ').slice(0,700)")))
+        print("DUMP btns:", str(ev("[...document.querySelectorAll('button')].map(b=>b.innerText.trim()+(b.disabled?'[dis]':'')).join(' | ')")))
+        print("DUMP iframes:", str(ev("[...document.querySelectorAll('iframe')].map(f=>f.src.slice(0,80)).join(' ; ')")))
+        try: print("DUMP shot:", str(sm.mcp("browser_screenshot",{"extensionId":cid,"tabTarget":1}))[:200])
+        except BaseException as e: print("shot err",str(e)[:150])
     if not (code and st): abort("no code after ~120s; last="+str(ev("location.host+location.pathname")))
+    if len(code)<20: abort("implausible code len %d"%len(code))
     print("got code len",len(code))
     p=subprocess.run(['host-login-swap','paste',host,sess,code,st],capture_output=True,text=True,timeout=300); print("paste rc",p.returncode, p.stdout[-300:].replace(code,'<c>'))
     f=subprocess.run(['host-login-swap','finish',host,acct,sess],capture_output=True,text=True,timeout=200); print("finish rc",f.returncode,f.stdout[-300:])
