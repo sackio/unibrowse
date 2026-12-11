@@ -355,7 +355,8 @@ def run_dwi(email, width):
     task_url = u.split("?")[0].split("#")[0]
     em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
     on_origin(DWI)
-    op(op="type", sel=em_sel, text=email); time.sleep(0.5)
+    if vis(em_sel):                                                      # a1do (12-10): the order page has no email field; Stripe asks
+        op(op="type", sel=em_sel, text=email); time.sleep(0.5)
     for _ in range(3):
         op(op="act", do="click", sel=go_sel)
         for _ in range(20):
