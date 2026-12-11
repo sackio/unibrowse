@@ -3,6 +3,7 @@
 set -u; D=$(cd "$(dirname "$0")" && pwd); umask 077
 exec 9>"$D/.lock"; flock -n 9 || { echo "lane busy: a run is already in progress"; exit 0; }  # day and off-hours runs must not overlap (duplicate sends)
 O=/mnt/nas/data/code/business/outreach/data; LOG=$O/browser-log.tsv
+python3 /mnt/nas/data/code/business/outreach/bin/figurine_forms_build.py || { echo "figf HOLD: builder refused (live price gate)"; exit 0; }  # business 12-10 21:15: no figurine text unless its retail price matches the live shop
 K="kubectl --kubeconfig=/mnt/nas/data/code/server_admin/k8s-credentials/clusters/barn-cluster.yaml -n drover"  # barn again, priorityClass drover-batch (cluster 11-08 10:31, step 1: 4 pods); office docker runner kept as run.sh.office
 [ "${LANE_K:-}" = office ] && K="/mnt/nas/data/code/drover/drover/outreach/lanes/kl.sh"  # 11-20: lanecron office fallback
 python3 - "$O" <<'PY' > "$D/rows.tsv"
