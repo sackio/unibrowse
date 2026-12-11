@@ -22,6 +22,28 @@ If Ben has already approved the step (a checkbox, a sign-in, terms, signing for 
 3. **Slipway**, ONLY when the step truly needs Ben's own hands: a challenge only he can solve, a
    2FA on his device, or a login he has to do himself.
 
+## ⭐ Background Slipway — no notification, no Ben (Ben, #unibrowse 2026-12-11)
+
+Ben, #unibrowse 2026-12-11 09:48, verbatim: *"it should be pretty seamless for you guys to use
+slipway on my phone often times not even requiring me doesn't even bother me when you use it it's
+all in the background to get sessions going and then transfer them to drover or whatever"*.
+
+Seats may use a Slipway phone container IN THE BACKGROUND, without notifying Ben:
+
+1. `drover handoff start <profile> --seat <you> --url <u> --no-notify`
+2. Drive the isolated container yourself with the unibrowse `browser_*` tools, using the
+   `extensionId` from the start output.
+3. Type secrets from a script via `sm.mcp(...)` so the value never enters your context.
+4. `drover handoff finish <profile> --seat <you>` transfers the session back into drover.
+
+Measured 2026-12-11 by `unibrowse`: claude.ai's hCaptcha passed invisibly in the phone container
+while drover's magic-link page hung on "Loading…"; `pushbuild` and `agents` were signed in this way
+and Ben was never touched. An Amazon password step-up for family@sack.io also cleared this way,
+after drover's keystrokes could not reach the field (drover window `hasFocus` false).
+
+⛔ Notify Ben (drop `--no-notify`) only when his own hands are truly needed, and fill in everything
+else yourself first. Do not make him type an email you could type.
+
 ## Ben's Slipway rules, newest wins (merged 2026-11-17 from assistant's 30-day sweep)
 - **Lane order (newest, #unibrowse 2026-11-17 10:55-10:56):** drover first, then Pushbuild Connect human mode, and Slipway only when it truly needs him. Tell him every time drover fails and Connect works. See the section above.
 - **It replaces the old captcha links.** Ben: *"make sure that this replaces any other captcha requests that would have come to me the old system"* (#unibrowse-slipway 2026-11-04). ⛔ Never use `browser_request_captcha_solve` links.

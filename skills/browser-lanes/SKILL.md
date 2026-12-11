@@ -23,6 +23,8 @@ to stop.
 | 2 | **Pushbuild Connect, human mode** | Ben's real MacBook or office desktop, driven by `unibrowse`. On office it goes through AT-SPI, never coordinate clicks. | Only after drover failed. **DM `unibrowse`**: it does the step here and then fixes drover so the next run does not need it. |
 | 3 | **Slipway** | Ben's phone browser. He does one step and taps ✓ Done. Skill: `slipway-handoff`. | Only when the step truly needs Ben's hands: his own sign-in, a 2FA tap, a captcha that will not relay. One hand-off, never a pile of them. |
 
+⭐ **drover walled on a login?** Run it in a background Slipway phone container yourself (`drover handoff start <profile> --seat <you> --url <u> --no-notify`, no Ben needed), then `drover handoff finish` back into drover. Skill `slipway-handoff`, section "Background Slipway" (Ben, #unibrowse 2026-12-11).
+
 **Have a unibrowse macro for the site? Run its human-mode twin on drover first:**
 `/mnt/nas/data/code/drover/drover/flows/humanize.py run <macro> --profile <p> --seat <you>`
 (`humanize.py show <macro>` first). Every stored macro is converted: reads stay programmatic,
