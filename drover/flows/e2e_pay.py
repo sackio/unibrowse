@@ -434,7 +434,8 @@ def run_dwi_replay(email, width):
     op(op="act", do="click", sel=".dwa-x, .dwa-close" if vis(".dwa-x, .dwa-close") else "body"); time.sleep(1)
     em_sel, go_sel = ("#oemail", "#ogo") if vis("#ogo") else ("#bemail", "#bgo")
     on_origin(DWI_PROD)
-    op(op="type", sel=em_sel, text=email); time.sleep(1)
+    if vis(em_sel):                                                      # a1do (12-10): no email field on the order page
+        op(op="type", sel=em_sel, text=email); time.sleep(1)
     op(op="act", do="click", sel=go_sel)
     on_stripe, sid = False, ""
     for _ in range(25):
