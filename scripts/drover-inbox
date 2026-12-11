@@ -1,0 +1,21 @@
+#!/bin/bash
+# drover-inbox <shots-dir> <inbox-name> <steps.json|-> [maxwait]: hand steps to a live drover `inbox` session,
+# wait until consumed AND executed (log grows past them), print new reads + log tail. One call per step batch.
+D=$1; n=$2; st=$3; mx=${4:-300}; f=$D/$n.inbox.json; sf=$f.state.json
+before=$(python3 -c "import json;print(len(json.load(open('$sf'))['log']))" 2>/dev/null || echo 0)
+want=$( ( [ "$st" = - ] && cat || cat "$st" ) | tee "$f.tmp" | python3 -c "import json,sys;print(len(json.load(sys.stdin)))")
+mv "$f.tmp" "$f"
+for i in $(seq 1 $mx); do
+  [ -f "$f" ] || { python3 - "$sf" "$before" "$want" <<'P' && break
+import json,sys;d=json.load(open(sys.argv[1]));L=d['log'][int(sys.argv[2]):]
+sys.exit(0 if len(L)>=int(sys.argv[3])+1 or any(l.get('status') in('error','inbox-resume') for l in L) else 1)
+P
+  }; sleep 1; done
+python3 - "$sf" "$before" <<'P'
+import json,sys;d=json.load(open(sys.argv[1]));L=d['log'][int(sys.argv[2]):]
+keys={l.get('as') for l in L}
+for l in L:
+  if l.get('do')=='eval' and l.get('as'): print('READ',l['as'],'=>',str(d['reads'].get(l['as']))[:1500])
+print('LOG',[(l['i'],l['do'],l['status'],str(l.get('error',''))[:80]) for l in L if l['do']!='eval'][-8:])
+print('URL',d.get('url','')[:150])
+P
