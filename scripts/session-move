@@ -26,7 +26,7 @@ Only names and counts are printed.
 """
 import argparse, json, os, pathlib, shutil, sys, time, urllib.parse, urllib.request
 
-MCP = os.environ.get("UNIBROWSE_MCP", "http://127.0.0.1:9010/mcp")
+MCP = os.environ.get("UNIBROWSE_MCP", "http://192.168.1.168:9010/mcp")
 PHONE = "ext_ea841696-207b-471f-9263-d6e2de9a0f00"
 SEAT = os.environ.get("ATC_SUBSCRIBER_ID", "unibrowse")
 DROVER_FLOWS = "/mnt/nas/data/code/drover/drover/flows"
