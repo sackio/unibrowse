@@ -20,6 +20,20 @@ for line in open("/mnt/nas/data/.secrets/pushbuild-connect-agent.env"):
         os.environ.setdefault(k, v)
 
 name, args = sys.argv[1], json.loads(sys.argv[2])
+# A string arg "@secret:<file in /mnt/nas/data/.secrets>:<KEY>" is replaced here, in-process, by that
+# key's value, so a password reaches connect_type without passing through argv, a log or an agent.
+def _sub(v):
+    if isinstance(v, dict): return {k: _sub(x) for k, x in v.items()}
+    if isinstance(v, list): return [_sub(x) for x in v]
+    if isinstance(v, str) and v.startswith("@secret:"):
+        f, key = v[8:].rsplit(":", 1)
+        p = os.path.realpath(os.path.join("/mnt/nas/data/.secrets", f))
+        if not p.startswith("/mnt/nas/data/.secrets/"): sys.exit("secret path outside .secrets")
+        for line in open(p):
+            if line.startswith(key + "="): return line.rstrip("\n").split("=", 1)[1]
+        sys.exit(f"no {key} in {f}")
+    return v
+args = _sub(args)
 png = sys.argv[sys.argv.index("--png") + 1] if "--png" in sys.argv else None
 req = urllib.request.Request(os.environ["MCP"], json.dumps(
     {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}}).encode(),
