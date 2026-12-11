@@ -27,10 +27,15 @@ def _sub(v):
     if isinstance(v, list): return [_sub(x) for x in v]
     if isinstance(v, str) and v.startswith("@secret:"):
         f, key = v[8:].rsplit(":", 1)
+        key, _, fmt = key.partition("|")   # "|mmyy": MM/YYYY -> MM/YY for card-expiry fields
         p = os.path.realpath(os.path.join("/mnt/nas/data/.secrets", f))
         if not p.startswith("/mnt/nas/data/.secrets/"): sys.exit("secret path outside .secrets")
         for line in open(p):
-            if line.startswith(key + "="): return line.rstrip("\n").split("=", 1)[1]
+            if line.startswith(key + "="):
+                val = line.rstrip("\n").split("=", 1)[1]
+                if fmt == "mmyy":
+                    m, y = val.split("/"); val = f"{int(m):02d}/{y[-2:]}"
+                return val
         sys.exit(f"no {key} in {f}")
     return v
 args = _sub(args)
