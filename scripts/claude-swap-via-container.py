@@ -25,7 +25,9 @@ def ev(js):
     except SystemExit as e: return "ERR "+str(e)[:150]
 try:
     time.sleep(4); who=ev("(()=>{try{const x=new XMLHttpRequest();x.open('GET','/api/account',false);x.send();return JSON.parse(x.responseText).email_address||'none'}catch(e){return 'err '+e}})()"); print("container account",who)
-    want={'agents':'agents@sack.io','pushbuild':'bsack@pushbuild.com'}[acct]
+    want={'ben':'ben@sack.io','admin':'admin@laurasack.com','pushbuild':'bsack@pushbuild.com','agents':'agents@sack.io',
+          'agents2':'agents2@sack.io','agents3':'agents3@sack.io','condor':'condor@sack.io'}.get(acct)  # = claude-login-auto EMAIL[]
+    if not want: abort('unknown account '+acct)
     if who!=want: abort("container not "+want)
     ev("location.href=%s"%json.dumps(url)); time.sleep(10)
     print("page", ev("location.host+location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,160)"))
