@@ -30,34 +30,57 @@ try:
     if not want: abort('unknown account '+acct)
     if who!=want: abort("container not "+want)
     ev("location.href=%s"%json.dumps(url)); time.sleep(10)
-    # 12-13: /oauth/authorize can bounce to /login?reauth=1 however fresh the session is. The
-    # gate clears only when the sign-in happens ON that page: submit the email there, open the
-    # magic link in this tab, take "Sign in here instead", then load the authorize URL again.
-    if 'reauth' in str(ev("location.search")):
-        print("reauth wall: signing in on /login?reauth=1")
+    # 12-13: /oauth/authorize bounces to /login?reauth=1 however fresh the session is, and a
+    # session made by "Sign in here instead" reaches the consent page but Authorize then says
+    # "Sign in again to continue ... granting this access requires a recent sign-in" (server1 ->
+    # condor 16:40Z). So the sign-in must COMPLETE IN THIS FLOW: submit the email on the reauth
+    # page, open the magic link in a disposable drover browser that only READS the 6-digit code
+    # (fetch_code), and type that code into this page's "enter it here" field.
+    def xy(js):
+        v=ev(js); return json.loads(v) if isinstance(v,str) and v.startswith('{') else None
+    def tap(pt): sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":pt["x"],"y":pt["y"]})
+    def reauth_signin():
+        print("reauth: signing in on", ev("location.pathname+'?'+[...new URLSearchParams(location.search).keys()].join(',')"))
         t0=time.time()-60
-        fld=ev("(()=>{const e=document.querySelector('input[type=email]');if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
-        if not str(fld).startswith('{'): abort("reauth page has no email field")
-        f=json.loads(fld); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":f["x"],"y":f["y"]}); time.sleep(1)
+        f=xy("(()=>{const e=document.querySelector('input[type=email]');if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not f: abort("reauth page has no email field")
+        tap(f); time.sleep(1)
         sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":want}); time.sleep(1)
-        b=ev("(()=>{const e=[...document.querySelectorAll('button')].find(b=>/continue with email/i.test(b.innerText));if(!e)return 'none';const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
-        if not str(b).startswith('{'): abort("reauth page has no Continue with email")
-        b=json.loads(b); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":b["x"],"y":b["y"]}); time.sleep(10)
+        b=xy("(()=>{const e=[...document.querySelectorAll('button')].find(b=>/continue with email/i.test(b.innerText));if(!e)return 'none';const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not b: abort("reauth page has no Continue with email")
+        tap(b); time.sleep(10)
         posted=str(ev("(document.body.innerText.match(/check your email|too many login attempts|try again later/i)||['?'])[0]"))
         print("reauth posted:",posted)
         if not re.search(r'check your email',posted,re.I): abort("reauth email not sent: "+posted)
+        print("reauth code fields:", ev("JSON.stringify([...document.querySelectorAll('input')].filter(e=>e.offsetWidth>0).map(e=>[e.type,e.name,e.getAttribute('inputmode'),e.getAttribute('maxlength'),e.getAttribute('autocomplete')]))"))
         link=None
         for _ in range(40):
             time.sleep(8)
             g=subprocess.run([sys.executable,'/mnt/nas/data/code/unibrowse/scripts/console-credits/magiclink.py',want,'ai',str(t0)],capture_output=True,text=True)
             if g.returncode==0 and g.stdout.strip().startswith('https://claude.ai/magic-link'): link=g.stdout.strip(); break
         if not link: abort("no magic link for the reauth")
-        ev("location.href=%s"%json.dumps(link)); link=None; time.sleep(10)
-        h=ev("(()=>{const a=[...document.querySelectorAll('a,button')].find(e=>/sign in here/i.test(e.innerText));if(!a)return 'none';a.scrollIntoView({block:'center'});const r=a.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
-        if str(h).startswith('{'):
-            h=json.loads(h); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":h["x"],"y":h["y"]}); time.sleep(15)
-        print("after reauth sign-in:", ev("location.pathname+location.search.slice(0,40)"))
-        ev("location.href=%s"%json.dumps(url)); time.sleep(10)
+        import _drover, tempfile, shutil
+        tmp=tempfile.mkdtemp(prefix="reauth-code-")
+        for d in ("share","out"): os.makedirs(os.path.join(tmp,d),mode=0o777,exist_ok=True); os.chmod(os.path.join(tmp,d),0o777)
+        try:
+            code,_page=_drover.fetch_code(want, link, os.path.join(tmp,"share"), os.path.join(tmp,"out"))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        link=None; _page=None
+        if not code: abort("disposable browser showed no 6-digit code")
+        print("reauth: code read (%d digits) in a disposable browser"%len(code))
+        f=xy("(()=>{const e=[...document.querySelectorAll('input')].find(e=>e.offsetWidth>0&&!/email|hidden|checkbox/.test(e.type));if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not f: abort("reauth page has no code field")
+        tap(f); time.sleep(1)
+        sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":code}); code=None; time.sleep(1)
+        b=xy("(()=>{const e=[...document.querySelectorAll('button')].find(b=>/verify|continue|sign in/i.test(b.innerText)&&!/google|apple|sso|email/i.test(b.innerText)&&b.offsetWidth>0);if(!e)return 'none';const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if b: tap(b)
+        time.sleep(15)
+        print("reauth after Verify:", re.sub(r'\b\d{6}\b','<6d>',str(ev("location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,300)"))))
+        if '/oauth/authorize' not in str(ev("location.pathname")):
+            ev("location.href=%s"%json.dumps(url)); time.sleep(10)
+    if 'reauth' in str(ev("location.search")):
+        reauth_signin()
     print("page", ev("location.host+location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,160)"))
     okacct=ev("document.body.innerText.includes(%s)"%json.dumps(want)); print("consent shows account:",okacct)
     # A synthetic .click() on Authorize is ignored by claude.ai (12-11: page stayed on /oauth/authorize).
@@ -76,6 +99,28 @@ try:
         except SystemExit as e: print("realistic_click err",str(e)[:200])
         time.sleep(8)
         if '/oauth/authorize' not in str(ev("location.pathname")): break
+    if re.search(r'sign in again', str(ev("document.body.innerText")), re.I) and '/oauth/authorize' in str(ev("location.pathname")):
+        # The grant refused: "granting this access requires a recent sign-in". Enter the reauth
+        # flow through the consent page's own "Sign in again" button, so the sign-in is tied to
+        # this grant, then Authorize again.
+        print("consent says 'Sign in again' — reauth through its button")
+        b=xy("(()=>{const e=[...document.querySelectorAll('button,a')].find(b=>/sign in again/i.test(b.innerText));if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not b: abort("no 'Sign in again' button")
+        tap(b); time.sleep(10)
+        print("after 'Sign in again':", ev("location.pathname+'?'+[...new URLSearchParams(location.search).keys()].join(',')"))
+        if 'reauth' in str(ev("location.search")) or ev("!!document.querySelector('input[type=email]')") is True:
+            reauth_signin()
+        ev("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^\\s*authori[sz]e\\s*$/i.test(b.innerText));b&&b.scrollIntoView({block:'center'})})()"); time.sleep(1.5)
+        pt=xy("(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^\\s*authori[sz]e\\s*$/i.test(b.innerText));if(!b)return 'nobtn';const q=b.getBoundingClientRect();return JSON.stringify({x:Math.round(q.x+q.width/2),y:Math.round(q.y+q.height/2)})})()")
+        print("button after reauth", pt)
+        if not pt: abort("no Authorize button after reauth")
+        for k in range(4):
+            try: print("tap",k, str(sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":pt["x"],"y":pt["y"]}))[:80])
+            except SystemExit as e: print("realistic_click err",str(e)[:200])
+            time.sleep(8)
+            if '/oauth/authorize' not in str(ev("location.pathname")): break
+        if re.search(r'sign in again', str(ev("document.body.innerText")), re.I):
+            print("STILL 'Sign in again':", str(ev("document.body.innerText.replace(/\\s+/g,' ').slice(0,300)")))
     code=st=None
     polls=24
     for i in range(polls):
