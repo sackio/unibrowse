@@ -30,6 +30,34 @@ try:
     if not want: abort('unknown account '+acct)
     if who!=want: abort("container not "+want)
     ev("location.href=%s"%json.dumps(url)); time.sleep(10)
+    # 12-13: /oauth/authorize can bounce to /login?reauth=1 however fresh the session is. The
+    # gate clears only when the sign-in happens ON that page: submit the email there, open the
+    # magic link in this tab, take "Sign in here instead", then load the authorize URL again.
+    if 'reauth' in str(ev("location.search")):
+        print("reauth wall: signing in on /login?reauth=1")
+        t0=time.time()-60
+        fld=ev("(()=>{const e=document.querySelector('input[type=email]');if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not str(fld).startswith('{'): abort("reauth page has no email field")
+        f=json.loads(fld); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":f["x"],"y":f["y"]}); time.sleep(1)
+        sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":want}); time.sleep(1)
+        b=ev("(()=>{const e=[...document.querySelectorAll('button')].find(b=>/continue with email/i.test(b.innerText));if(!e)return 'none';const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if not str(b).startswith('{'): abort("reauth page has no Continue with email")
+        b=json.loads(b); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":b["x"],"y":b["y"]}); time.sleep(10)
+        posted=str(ev("(document.body.innerText.match(/check your email|too many login attempts|try again later/i)||['?'])[0]"))
+        print("reauth posted:",posted)
+        if not re.search(r'check your email',posted,re.I): abort("reauth email not sent: "+posted)
+        link=None
+        for _ in range(40):
+            time.sleep(8)
+            g=subprocess.run([sys.executable,'/mnt/nas/data/code/unibrowse/scripts/console-credits/magiclink.py',want,'ai',str(t0)],capture_output=True,text=True)
+            if g.returncode==0 and g.stdout.strip().startswith('https://claude.ai/magic-link'): link=g.stdout.strip(); break
+        if not link: abort("no magic link for the reauth")
+        ev("location.href=%s"%json.dumps(link)); link=None; time.sleep(10)
+        h=ev("(()=>{const a=[...document.querySelectorAll('a,button')].find(e=>/sign in here/i.test(e.innerText));if(!a)return 'none';a.scrollIntoView({block:'center'});const r=a.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
+        if str(h).startswith('{'):
+            h=json.loads(h); sm.mcp("browser_realistic_click",{"extensionId":cid,"tabTarget":1,"x":h["x"],"y":h["y"]}); time.sleep(15)
+        print("after reauth sign-in:", ev("location.pathname+location.search.slice(0,40)"))
+        ev("location.href=%s"%json.dumps(url)); time.sleep(10)
     print("page", ev("location.host+location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,160)"))
     okacct=ev("document.body.innerText.includes(%s)"%json.dumps(want)); print("consent shows account:",okacct)
     # A synthetic .click() on Authorize is ignored by claude.ai (12-11: page stayed on /oauth/authorize).
