@@ -83,7 +83,7 @@ try:
         tap(f); time.sleep(1)
         print("code field focused:", ev("(()=>{const e=%s;return !!e&&document.activeElement===e})()" % FIELD))
         r=sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":code}); code=None
-        print("typed:", str(r)[:12].replace('"',''), "| state:", ev(STATE)); time.sleep(6)
+        print("typed:", "ok" if "Typed" in str(r) else str(r)[:40].replace(want,'<email>'), "| state:", ev(STATE))  # never echo the typed code; time.sleep(6)
         st1=ev(STATE); print("after 6s (auto-submit?):", st1)
         if '"checkEmail":true' in str(st1):
             try: sm.mcp("browser_press_key",{"extensionId":cid,"tabTarget":1,"key":"Enter"}); print("pressed Enter")
