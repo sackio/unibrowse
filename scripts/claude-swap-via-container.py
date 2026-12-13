@@ -69,14 +69,32 @@ try:
         link=None; _page=None
         if not code: abort("disposable browser showed no 6-digit code")
         print("reauth: code read (%d digits) in a disposable browser"%len(code))
-        f=xy("(()=>{const e=[...document.querySelectorAll('input')].find(e=>e.offsetWidth>0&&!/email|hidden|checkbox/.test(e.type));if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
-        if not f: abort("reauth page has no code field")
+        # 12-13 17:10Z: the old matcher dropped any button whose text had "email" in it, so a
+        # "Verify Email Address" submit was never clicked and the page sat on "Check your email".
+        # Now: focus the one-time-code field, type real keystrokes, READ BACK the value length,
+        # give an auto-submit 6s, then Enter, then the form's own submit button. Every step logged.
+        FIELD="[...document.querySelectorAll('input')].find(e=>e.offsetWidth>0&&(e.autocomplete==='one-time-code'||e.inputMode==='numeric'))"
+        STATE=("JSON.stringify({path:location.pathname,valLen:((%s)||{value:''}).value.length,"
+               "btns:[...document.querySelectorAll('button')].filter(b=>b.offsetWidth>0).map(b=>[b.type,b.innerText.trim().slice(0,30),b.disabled]),"
+               "err:[...document.querySelectorAll('[role=alert],[aria-invalid=true],.text-danger,[class*=error]')].map(e=>e.innerText.trim()).filter(Boolean).join(' / ').slice(0,200),"
+               "checkEmail:/check your email/i.test(document.body.innerText)})") % FIELD
+        f=xy("(()=>{const e=%s;if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()" % FIELD)
+        if not f: abort("reauth page has no one-time-code field")
         tap(f); time.sleep(1)
-        sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":code}); code=None; time.sleep(1)
-        b=xy("(()=>{const e=[...document.querySelectorAll('button')].find(b=>/verify|continue|sign in/i.test(b.innerText)&&!/google|apple|sso|email/i.test(b.innerText)&&b.offsetWidth>0);if(!e)return 'none';const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()")
-        if b: tap(b)
-        time.sleep(15)
-        print("reauth after Verify:", re.sub(r'\b\d{6}\b','<6d>',str(ev("location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,300)"))))
+        print("code field focused:", ev("(()=>{const e=%s;return !!e&&document.activeElement===e})()" % FIELD))
+        r=sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":code}); code=None
+        print("typed:", str(r)[:12].replace('"',''), "| state:", ev(STATE)); time.sleep(6)
+        st1=ev(STATE); print("after 6s (auto-submit?):", st1)
+        if '"checkEmail":true' in str(st1):
+            try: sm.mcp("browser_press_key",{"extensionId":cid,"tabTarget":1,"key":"Enter"}); print("pressed Enter")
+            except SystemExit as e: print("Enter err", str(e)[:120])
+            time.sleep(8); st2=ev(STATE); print("after Enter:", st2)
+            if '"checkEmail":true' in str(st2):
+                b=xy("(()=>{const f=(%s);const form=f&&f.closest('form');const bs=[...(form||document).querySelectorAll('button')].filter(b=>b.offsetWidth>0&&!b.disabled&&!/google|apple|sso|try sending|change email|continue with email/i.test(b.innerText));const e=bs.find(b=>b.type==='submit')||bs.find(b=>/verify|continue|submit|sign in/i.test(b.innerText));if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),txt:e.innerText.trim().slice(0,30),type:e.type})})()" % FIELD)
+                print("submit button matched:", b)
+                if b: tap(b); time.sleep(12); print("after submit button:", ev(STATE))
+        time.sleep(4)
+        print("reauth after submit:", re.sub(r'\b\d{6}\b','<6d>',str(ev("location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,300)"))))
         if '/oauth/authorize' not in str(ev("location.pathname")):
             ev("location.href=%s"%json.dumps(url)); time.sleep(10)
     if 'reauth' in str(ev("location.search")):
