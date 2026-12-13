@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { zodToJsonSchema } from "zod-to-json-schema";
 
 import {
@@ -266,6 +268,70 @@ export const setDeviceMetrics: Tool = {
   },
 };
 
+/** Profile name of the Slipway phone peer this call routes to, or null for any other browser. */
+function phonePeerFor(context: any, p: { extensionId?: string; tabTarget?: number | string }): string | null {
+  let ws: any;
+  try { ws = context.wsFor({ extensionId: p.extensionId, tabTarget: p.tabTarget }); } catch { return null; }
+  const conn = context.listExtensions().find((c: any) => c.ws === ws);
+  const prof: string | undefined = conn?.meta?.profileName;
+  return prof && prof.startsWith("slipway-phone") ? prof : null;
+}
+
+const PHONE_FILE_MAX = 25 * 1024 * 1024;
+const PHONE_TOTAL_MAX = 40 * 1024 * 1024;
+const MIME: Record<string, string> = {
+  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif",
+  webp: "image/webp", heic: "image/heic", svg: "image/svg+xml", txt: "text/plain", csv: "text/csv",
+  json: "application/json", html: "text/html", xml: "application/xml", zip: "application/zip",
+  doc: "application/msword", mp4: "video/mp4", mov: "video/quicktime", mp3: "audio/mpeg",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+const mimeOf = (name: string) => MIME[name.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
+
+/**
+ * Where a caller's path is readable from INSIDE this container. Callers write host
+ * paths; the mcp-server sees the same bytes under its bind mounts (docker-compose*.yml).
+ */
+function readablePath(p: string): string | null {
+  const fetchedHost = process.env.UNIBROWSE_FETCHED_HOST || "/mnt/nas/data/files/unibrowse-fetched";
+  const fetchedCtr = process.env.UNIBROWSE_FETCHED_CONTAINER || "/app/fetched";
+  const maps: Array<[string, string]> = [
+    [fetchedHost, fetchedCtr],
+    ["/mnt/nas/data/code/unibrowse/chrome-profiles", "/app/.chrome-profiles"],
+    ["/home/ben/code/unibrowse/chrome-profiles", "/app/.chrome-profiles"],
+    ["/mnt/nas/data/code/unibrowse/recordings", "/app/recordings"],
+  ];
+  const tries = [p, ...maps.filter(([h]) => p.startsWith(h + "/")).map(([h, c]) => c + p.slice(h.length))];
+  return tries.find((t) => fs.existsSync(t) && fs.statSync(t).isFile()) ?? null;
+}
+
+type PhoneFile = { name: string; mimeType?: string; base64?: string; url?: string };
+function phoneFilesFor(paths: string[]): PhoneFile[] {
+  let total = 0;
+  return paths.map((p): PhoneFile => {
+    if (/^https?:\/\//i.test(p)) {
+      const name = decodeURIComponent(new URL(p).pathname.split("/").pop() || "upload");
+      return { name, mimeType: mimeOf(name), url: p };
+    }
+    const at = readablePath(p);
+    if (!at) {
+      throw new Error(
+        `${p} is not readable by the mcp-server, and the Slipway phone cannot read server paths. ` +
+        `Stage it under /mnt/nas/data/files/unibrowse-fetched (= /app/fetched) or the chrome-profiles dir, ` +
+        `or pass an http(s) URL the phone can fetch (e.g. an /atc-files link).`,
+      );
+    }
+    const size = fs.statSync(at).size;
+    total += size;
+    if (size > PHONE_FILE_MAX || total > PHONE_TOTAL_MAX) {
+      throw new Error(`${p} is too large to send to the phone (${size} bytes; cap 25 MB per file, 40 MB per call) — pass an http(s) URL instead`);
+    }
+    const name = path.basename(at);
+    return { name, mimeType: mimeOf(name), base64: fs.readFileSync(at).toString("base64") };
+  });
+}
+
 /**
  * Attach local file(s) to an <input type=file> via CDP DOM.setFileInputFiles —
  * the only programmatic way to populate a file input (JS can't set input.files).
@@ -283,14 +349,30 @@ export const setFileInput: Tool = {
       const { max_tokens } = params || {};
       await context.ensureAttachedFromParams(params);
       const validatedParams = SetFileInputTool.shape.arguments.parse(params);
-      const result: any = await context.sendSocketMessage(
-        "browser_set_file_input",
-        validatedParams,
-      );
-      const count = result?.count ?? validatedParams.paths.length;
+      // ⭐ THE SLIPWAY PHONE (main app 'slipway-phone' or a container
+      // 'slipway-phone-cN') cannot read a path on any server, so the bytes go
+      // WITH the call: same {selector, paths, tabTarget} the desktop extension
+      // gets, plus `files` — each {name, mimeType, base64} read here, or
+      // {name, url} for an http(s) path the phone fetches itself. Ben, #unibrowse
+      // 2026-12-13: "make a version of slipway that allows for the attaching of files".
+      const phone = phonePeerFor(context, validatedParams);
+      const result: any = phone
+        ? await context.sendSocketMessage(
+            "browser_set_file_input",
+            { ...validatedParams, files: phoneFilesFor(validatedParams.paths) },
+            // The phone writes the files, opens the chooser with a trusted tap and
+            // waits for the page's change event: longer than the 30s default.
+            { timeoutMs: 60_000 },
+          )
+        : await context.sendSocketMessage(
+            "browser_set_file_input",
+            validatedParams,
+          );
+      const count = result?.count ?? result?.attached ?? validatedParams.paths.length;
       const note = result?.note ? ` — NOTE: ${result.note}` : "";
+      const via = phone ? ` (Slipway ${phone}${result?.names ? `, input now holds: ${result.names.join(", ")}` : ""})` : "";
       return textResponse(
-        `Set ${count} file(s) on ${validatedParams.selector}: ${validatedParams.paths.join(", ")}${note}`,
+        `Set ${count} file(s) on ${validatedParams.selector}: ${validatedParams.paths.join(", ")}${via}${note}`,
         max_tokens,
       );
     } catch (error) {

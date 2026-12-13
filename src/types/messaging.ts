@@ -92,6 +92,8 @@ export interface SocketMessageMap {
   browser_set_file_input: {
     selector: string;
     paths: string[];
+    /** Slipway phone only: the bytes (or a URL to fetch), since it cannot read `paths`. */
+    files?: Array<{ name: string; mimeType?: string; base64?: string; url?: string }>;
     tabTarget?: number | string;
     extensionId?: string;
   };

@@ -251,7 +251,12 @@ export const SetFileInputTool = z.object({
     "`note` when the input was cleared); confirm via the form's own filename chip/UI. " +
     "SELECTORS on framework forms: the real <input type=file> is often hidden behind a " +
     "styled dropzone/button and keyed by `id` (which may contain dots/brackets) rather than " +
-    "`name` — target the underlying input via input[id=\"...\"], not the visible button."
+    "`name` — target the underlying input via input[id=\"...\"], not the visible button. " +
+    "SLIPWAY PHONE (profile 'slipway-phone' or an isolated container 'slipway-phone-cN'): the " +
+    "server reads each path from ITS OWN mounts (/mnt/nas/data/files/unibrowse-fetched = /app/fetched, " +
+    "or the chrome-profiles dir) and sends the bytes; an http(s) URL in `paths` is fetched by the " +
+    "phone itself. The phone opens the page's chooser with a real tap and answers it with those files " +
+    "(no picker, no human needed); result names what the input then holds."
   ),
   arguments: z.object({
     selector: z.string().describe(
@@ -261,7 +266,8 @@ export const SetFileInputTool = z.object({
     paths: z.array(z.string()).min(1).describe(
       "Absolute file path(s) on the BROWSER HOST (the chromium-host sidecar container for " +
       "isolated chromes), e.g. ['/app/.chrome-profiles/_uploads/foo/id-front.jpg']. Order preserved. " +
-      "One path for a normal input; multiple for a `multiple` input."
+      "One path for a normal input; multiple for a `multiple` input. On the Slipway phone, a path " +
+      "the mcp-server can read, or an http(s) URL."
     ),
   }).merge(TabTargetSchema).merge(ExtensionIdSchema).merge(MaxTokensSchema),
 });
