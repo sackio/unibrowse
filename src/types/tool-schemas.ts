@@ -256,18 +256,41 @@ export const SetFileInputTool = z.object({
     "server reads each path from ITS OWN mounts (/mnt/nas/data/files/unibrowse-fetched = /app/fetched, " +
     "or the chrome-profiles dir) and sends the bytes; an http(s) URL in `paths` is fetched by the " +
     "phone itself. The phone opens the page's chooser with a real tap and answers it with those files " +
-    "(no picker, no human needed); result names what the input then holds."
+    "(no picker, no human needed); result names what the input then holds. " +
+    "ARMED MODE (Slipway only) for an uploader with no reachable <input type=file> — e.g. inside a " +
+    "CROSS-ORIGIN IFRAME (Google AdSense identity verification on payments.google.com), or one that " +
+    "only creates its input when 'Browse files' is tapped: call with armOnly:true and paths (no " +
+    "selector). The phone stores the files and answers the NEXT file chooser on THAT tab within " +
+    "armTtlMs (default 60s, max 120s); then tap the page's upload button with browser_realistic_click " +
+    "(x,y CSS px of the main page — the tap reaches into the iframe). That click's result says " +
+    "'armed file chooser FIRED' or 'did NOT fire'. Check later with armStatus:true (no paths); drop an " +
+    "unused slot with disarm:true. A chooser on any other tab is never given the files."
   ),
   arguments: z.object({
-    selector: z.string().describe(
+    selector: z.string().optional().describe(
       "CSS selector for the target <input type=file> (e.g. 'input[type=file]', " +
-      "'#idFront', 'input[name=\"receipt\"]'). Must resolve to exactly one file input."
+      "'#idFront', 'input[name=\"receipt\"]'). Must resolve to exactly one file input. " +
+      "Required except in Slipway armed mode (armOnly / armStatus / disarm)."
     ),
-    paths: z.array(z.string()).min(1).describe(
+    armOnly: z.boolean().optional().describe(
+      "Slipway phone only: do not look for an input — arm `paths` for the next file chooser on this " +
+      "tab (within armTtlMs), then open that chooser yourself with browser_realistic_click."
+    ),
+    armTtlMs: z.number().int().min(5000).max(120000).optional().describe(
+      "Slipway armed mode: how long the armed files wait for a chooser. Default 60000, max 120000."
+    ),
+    armStatus: z.boolean().optional().describe(
+      "Slipway phone only: report this tab's armed slot (armed / FIRED / expired, file count, accept " +
+      "types). No paths needed."
+    ),
+    disarm: z.boolean().optional().describe(
+      "Slipway phone only: drop this tab's armed slot if it has not fired, then report it. No paths needed."
+    ),
+    paths: z.array(z.string()).default([]).describe(
       "Absolute file path(s) on the BROWSER HOST (the chromium-host sidecar container for " +
       "isolated chromes), e.g. ['/app/.chrome-profiles/_uploads/foo/id-front.jpg']. Order preserved. " +
       "One path for a normal input; multiple for a `multiple` input. On the Slipway phone, a path " +
-      "the mcp-server can read, or an http(s) URL."
+      "the mcp-server can read, or an http(s) URL. Required (at least one) except for armStatus/disarm."
     ),
   }).merge(TabTargetSchema).merge(ExtensionIdSchema).merge(MaxTokensSchema),
 });

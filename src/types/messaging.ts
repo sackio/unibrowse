@@ -90,7 +90,13 @@ export interface SocketMessageMap {
     tabTarget?: number | string;
   };
   browser_set_file_input: {
-    selector: string;
+    /** Absent only in Slipway armed mode (armOnly / armStatus / disarm). */
+    selector?: string;
+    /** Slipway 0.11.29+: arm the files for the next chooser on the tab instead of finding an input. */
+    armOnly?: boolean;
+    armTtlMs?: number;
+    armStatus?: boolean;
+    disarm?: boolean;
     paths: string[];
     /** Slipway phone only: the bytes (or a URL to fetch), since it cannot read `paths`. */
     files?: Array<{ name: string; mimeType?: string; base64?: string; url?: string }>;

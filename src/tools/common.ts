@@ -356,6 +356,34 @@ export const setFileInput: Tool = {
       // {name, url} for an http(s) path the phone fetches itself. Ben, #unibrowse
       // 2026-12-13: "make a version of slipway that allows for the attaching of files".
       const phone = phonePeerFor(context, validatedParams);
+      const armMode = !!(validatedParams.armOnly || validatedParams.armStatus || validatedParams.disarm);
+      if (armMode && !phone) {
+        throw new Error("armOnly / armStatus / disarm are Slipway-phone only; on a desktop browser pass a selector");
+      }
+      // ⭐ ARMED MODE (Slipway 0.11.29+): the files wait on the phone for the NEXT file
+      // chooser on this tab, which the caller opens with browser_realistic_click — for an
+      // uploader inside a cross-origin iframe (AdSense identity verification) that has no
+      // <input type=file> the main frame can reach. armStatus / disarm send no files.
+      if (phone && armMode) {
+        const query = !!(validatedParams.armStatus || validatedParams.disarm);
+        if (!query && validatedParams.paths.length === 0) throw new Error("armOnly needs at least one path");
+        const r: any = await context.sendSocketMessage(
+          "browser_set_file_input",
+          query
+            ? { ...validatedParams, paths: [] }
+            : { ...validatedParams, files: phoneFilesFor(validatedParams.paths) },
+          { timeoutMs: 60_000 },
+        );
+        if (!query && r?.armed !== true) {
+          throw new Error(
+            `the Slipway peer ${phone} did not arm the files — it predates armed mode (needs 0.11.29+)` +
+            (r?.message ? `: ${r.message}` : ""),
+          );
+        }
+        return textResponse(`${r?.message ?? JSON.stringify(r)} (Slipway ${phone})`, max_tokens);
+      }
+      if (!validatedParams.selector) throw new Error("selector is required");
+      if (validatedParams.paths.length === 0) throw new Error("paths needs at least one file");
       const result: any = phone
         ? await context.sendSocketMessage(
             "browser_set_file_input",
