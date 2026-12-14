@@ -58,27 +58,34 @@ async function inject(context: any, rv: Review): Promise<string> {
   return String(await evalIn(context, rv.route, `(${REVIEW_OVERLAY_JS})(${JSON.stringify(seed)})`));
 }
 
-/** Scroll the page top to bottom, capture each visual viewport, stack them. */
+/**
+ * Capture the page top to bottom and stack the frames.
+ * ⛔ NOT BY SCROLLING. An off-screen Slipway container does not repaint for a scroll, so every
+ * frame came back showing the top of the page (measured 12-14 on en.wikipedia.org in c1: a
+ * 5,408px "full page" that was the first screen twice). A style change DOES repaint, so the
+ * page is shifted with a transform on <html> instead, and the old value is restored.
+ */
 async function capturePage(context: any, r: Route): Promise<{ png: Buffer; pxPerCss: number; w: number; h: number }> {
   await evalIn(context, r, "window.__pbReview&&__pbReview.capture(true)");
-  const dims = await evalIn(context, r, "JSON.stringify({H:Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0),vh:(visualViewport||{}).height||innerHeight,vw:(visualViewport||{}).width||innerWidth,sy:scrollY})");
+  const dims = await evalIn(context, r, "JSON.stringify({H:Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0),vh:(window.visualViewport||{}).height||innerHeight,vw:(window.visualViewport||{}).width||innerWidth,sx:scrollX,sy:scrollY,tf:document.documentElement.style.transform||''})");
   const slices: { img: Rgba; fromRow: number }[] = [];
   let covered = 0, k = 1;
   try {
+    await evalIn(context, r, "window.scrollTo(0,0)");
     for (let i = 0; i < 40; i++) {
-      await evalIn(context, r, `window.scrollTo(0, ${Math.round(i * dims.vh)})`);
-      await sleep(450);
-      const top = Number(await evalIn(context, r, "(visualViewport&&visualViewport.pageTop)||scrollY")) || 0;
+      const y = Math.round(Math.min(i * dims.vh, Math.max(0, dims.H - dims.vh)));
+      await evalIn(context, r, `document.documentElement.style.transform='translateY(-${y}px)'`);
+      await sleep(800);
       let shot: any = await context.sendSocketMessage("browser_screenshot", { tabTarget: r.tabTarget } as any, r);
       if (shot && typeof shot === "object") shot = shot.data ?? shot.base64 ?? shot.result;
       const img = decodePng(Buffer.from(String(shot), "base64"));
       k = img.width / dims.vw;
-      slices.push({ img, fromRow: Math.max(0, Math.round((covered - top) * k)) });
-      covered = top + img.height / k;
+      slices.push({ img, fromRow: Math.max(0, Math.round((covered - y) * k)) });
+      covered = y + img.height / k;
       if (covered >= dims.H - 2) break;
     }
   } finally {
-    await evalIn(context, r, `window.scrollTo(0, ${Math.round(dims.sy)});window.__pbReview&&__pbReview.capture(false)`).catch(() => {});
+    await evalIn(context, r, `document.documentElement.style.transform=${JSON.stringify(dims.tf)};window.scrollTo(${Math.round(dims.sx)},${Math.round(dims.sy)});window.__pbReview&&__pbReview.capture(false)`).catch(() => {});
   }
   let img = stack(slices);
   while (img.height > 12000 || img.width > 2400) { img = halve(img); k /= 2; }
