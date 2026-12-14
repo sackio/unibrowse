@@ -194,7 +194,7 @@ async function pickerList(): Promise<{ id: string; label: string }[]> {
   return dests
     .filter((d) => d && d.id && !/watch|sweep|stall|threshold|justify|promises/.test(d.id))
     .sort((a, b) => rank(a) - rank(b))
-    .slice(0, 80)
+    .slice(0, 400)
     .map((d) => ({ id: d.id, label: d.kind === "thread" && d.label && d.label !== d.id ? `${d.label} (${d.id})` : d.id }));
 }
 
