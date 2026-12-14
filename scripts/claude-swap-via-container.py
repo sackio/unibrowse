@@ -79,7 +79,18 @@ try:
                "err:[...document.querySelectorAll('[role=alert],[aria-invalid=true],.text-danger,[class*=error]')].map(e=>e.innerText.trim()).filter(Boolean).join(' / ').slice(0,200),"
                "checkEmail:/check your email/i.test(document.body.innerText)})") % FIELD
         f=xy("(()=>{const e=%s;if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()" % FIELD)
-        if not f: abort("reauth page has no one-time-code field")
+        for _try in range(4):  # unibrowse 12-14: server4->condor aborted here twice; xy() hides an ev() ERR (extension drop) and a page change alike
+            if f: break
+            raw=ev("(()=>{const e=%s;return e?'field':'nofield'})()+' | '+location.pathname+' | '+JSON.stringify([...document.querySelectorAll('input')].filter(e=>e.offsetWidth>0).map(e=>[e.type,e.autocomplete,e.inputMode]))+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,200)" % FIELD)
+            print("code field missing, try %d raw:" % _try, re.sub(r'\b\d{6}\b','<6d>',str(raw)).replace(want,'<email>')[:400])
+            time.sleep(5)
+            f=xy("(()=>{const e=%s;if(!e)return 'none';e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)})})()" % FIELD)
+        if not f:
+            pth=str(ev("location.pathname"))
+            if pth.startswith('ERR') or '/login' in pth or 'magic' in pth: abort("reauth page has no one-time-code field (raw state logged above) path="+pth[:60])
+            # the page left the code screen on its own (the magic-link open elsewhere can complete it): go straight to consent
+            print("code screen gone, path", pth, "- skipping code entry, reloading the authorize URL")
+            ev("location.href=%s"%json.dumps(url)); time.sleep(10); return
         tap(f); time.sleep(1)
         print("code field focused:", ev("(()=>{const e=%s;return !!e&&document.activeElement===e})()" % FIELD))
         r=sm.mcp("browser_realistic_type",{"extensionId":cid,"tabTarget":1,"text":code}); code=None
