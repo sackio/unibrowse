@@ -2561,8 +2561,9 @@ export const RequestReviewTool = z.object({
     "container by default; shared:true uses his signed-in profile), puts a review bar on the page — freehand Draw, " +
     "quick marks Overflow / Spacing / Color / Align, and Comment (tap any element, type a note) — and notifies him. " +
     "Returns at once. When he taps Send on the bar you get an ATC DM starting [slipway-review] listing every mark " +
-    "(type, comment, CSS selector, page rect in CSS px, viewport) plus file paths to a full-page screenshot with the " +
-    "marks drawn and a marks.json. Do NOT call twice for the same page: each call notifies him again. " +
+    "(type, comment, CSS selector, page rect in CSS px, viewport, scrollY) and a marks.json path, sent the moment " +
+    "he taps. A viewport screenshot (what he was looking at, marks drawn) follows in a second short DM; fullPage:true " +
+    "captures the whole page instead (slow, and useless on infinite scroll). Do NOT call twice for the same page: each call notifies him again. " +
     "collect:true (with the extensionId + tabTarget this returned) sends you whatever is marked so far."
   ),
   arguments: z.object({
@@ -2574,6 +2575,7 @@ export const RequestReviewTool = z.object({
     tabTarget: z.union([z.number(), z.string()]).optional().describe("Reuse an existing phone tab: its label or id."),
     collect: z.boolean().optional().describe("Send the marks on that tab now (after a server restart, or if he tapped the native Done)."),
     timeoutMinutes: z.number().optional().describe("Stop waiting after this many minutes and send what is marked (default 180)."),
+    fullPage: z.boolean().optional().describe("Follow up with a full-page screenshot instead of the viewport one. Default false: slow on long pages, never ends on infinite scroll."),
     phoneExtensionId: z.string().optional().describe("Slipway's main peer. Defaults to the connected browser with profile 'slipway-phone'."),
   }).merge(MaxTokensSchema),
 });

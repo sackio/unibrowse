@@ -43,6 +43,8 @@ interface Review {
   deadline: number; failures: number; timer?: NodeJS.Timeout; busy: boolean; finished: boolean;
   /** Set when Ben started the review himself: Send shows this seat/thread picker. */
   pick?: { id: string; label: string }[];
+  /** Requesting seat asked for a full-page capture; otherwise one viewport shot after the marks. */
+  fullPage?: boolean;
 }
 const reviews = new Map<string, Review>();
 
@@ -95,6 +97,22 @@ async function capturePage(context: any, r: Route): Promise<{ png: Buffer; pxPer
   return { png: encodePng(img), pxPerCss: k, w: img.width, h: img.height };
 }
 
+/** One screenshot of what Ben is looking at now, review bar hidden, marks still drawn. */
+async function captureViewport(context: any, r: Route): Promise<{ png: Buffer; pxPerCss: number; w: number; h: number; sx: number; sy: number }> {
+  await evalIn(context, r, "window.__pbReview&&__pbReview.capture(true)");
+  try {
+    const d = await evalIn(context, r, "JSON.stringify({vw:(window.visualViewport||{}).width||innerWidth,sx:Math.round(scrollX+((window.visualViewport||{}).offsetLeft||0)),sy:Math.round(scrollY+((window.visualViewport||{}).offsetTop||0))})");
+    await sleep(300);
+    let shot: any = await context.sendSocketMessage("browser_screenshot", { tabTarget: r.tabTarget } as any, r);
+    if (shot && typeof shot === "object") shot = shot.data ?? shot.base64 ?? shot.result;
+    const png = Buffer.from(String(shot), "base64");
+    const img = decodePng(png);
+    return { png, pxPerCss: img.width / d.vw, w: img.width, h: img.height, sx: d.sx, sy: d.sy };
+  } finally {
+    await evalIn(context, r, "window.__pbReview&&__pbReview.capture(false)").catch(() => {});
+  }
+}
+
 function fmtMark(m: any, i: number): string {
   const r = m.rect || {};
   const bits = [`${i + 1}. ${m.type}`, m.comment ? `"${m.comment}"` : "(no comment)",
@@ -110,18 +128,10 @@ async function finalize(context: any, rv: Review, why: "sent" | "timeout" | "los
   reviews.delete(rv.id);
   const dirC = path.join(FETCHED_CONTAINER, "reviews", rv.id), dirH = path.join(FETCHED_HOST, "reviews", rv.id);
   fs.mkdirSync(dirC, { recursive: true });
-  let shotLine = "Screenshot: not captured.";
+  // ⛔ Marks go out FIRST. Ben, #business-heritage 12-14: Send must be quick; a full-page capture
+  // of an infinite-scroll page (45f09849, 564×9449) held his marks back. The screenshot follows.
   let curUrl = "";
-  if (why !== "lost") {
-    try {
-      curUrl = String(await evalIn(context, rv.route, "location.href"));
-      const cap = await capturePage(context, rv.route);
-      fs.writeFileSync(path.join(dirC, "page.png"), cap.png);
-      shotLine = `Screenshot with marks drawn (full page, ${cap.w}×${cap.h}px, ${cap.pxPerCss.toFixed(3)} px per CSS px, so mark rects × that = image px): ${path.join(dirH, "page.png")}`;
-    } catch (e) {
-      shotLine = `Screenshot failed: ${(e as Error).message.slice(0, 160)}`;
-    }
-  }
+  if (why !== "lost") curUrl = String(await evalIn(context, rv.route, "location.href").catch(() => ""));
   const pages = [...rv.marks.entries()].filter(([, ms]) => ms.length);
   const all = pages.flatMap(([url, ms]) => ms.map((m) => ({ ...m, url })));
   fs.writeFileSync(path.join(dirC, "marks.json"), JSON.stringify({
@@ -137,14 +147,35 @@ async function finalize(context: any, rv: Review, why: "sent" | "timeout" | "los
     if (ms.length > 40) lines.push(`… ${ms.length - 40} more in marks.json`);
   }
   const vp = all[0]?.viewport;
-  if (vp) lines.push(`\nViewport (CSS px): ${vp.w}×${vp.h}, zoom ${Number(vp.scale).toFixed(2)}, dpr ${vp.dpr}. Rects are page CSS px.`);
-  lines.push(shotLine, `All fields (styles, tap point, viewport per mark): ${path.join(dirH, "marks.json")}`);
+  if (vp) lines.push(`\nViewport (CSS px): ${vp.w}×${vp.h}, zoom ${Number(vp.scale).toFixed(2)}, dpr ${vp.dpr}, scrolled to ${Math.round(vp.scrollX)},${Math.round(vp.scrollY)} at the first mark. Rects are page CSS px.`);
+  if (why !== "lost") lines.push(rv.fullPage ? `A full-page screenshot follows in a second DM.` : `A viewport screenshot (what Ben saw, marks drawn) follows in a second DM.`);
+  lines.push(`All fields (styles, tap point, viewport per mark): ${path.join(dirH, "marks.json")}`);
   lines.push(rv.isolated
     ? `Close the phone container when done: browser_finish_phone_solve({containerExtensionId:"${rv.route.extensionId}", apply:false})`
     : `Close the phone tab when done: browser_close_tab({extensionId:"${rv.route.extensionId}", tabTarget:${JSON.stringify(rv.route.tabTarget)}})`);
   const content = lines.join("\n");
   const sent = await sendBrokerMessage({ to: rv.seat, from: "slipway", subject: `review: ${all.length} marks`, content });
-  if (why !== "lost") await evalIn(context, rv.route, `window.__pbReview&&__pbReview.done(${JSON.stringify(sent.ok ? "Sent ✓ to " + rv.seat : "Send failed")})`).catch(() => {});
+  if (why !== "lost") {
+    await evalIn(context, rv.route, `window.__pbReview&&__pbReview.done(${JSON.stringify(sent.ok ? "Sent ✓ to " + rv.seat : "Send failed")})`).catch(() => {});
+    void (async () => {
+      let msg: string;
+      try {
+        if (rv.fullPage) {
+          const cap = await capturePage(context, rv.route);
+          fs.writeFileSync(path.join(dirC, "page.png"), cap.png);
+          msg = `Full page ${cap.w}×${cap.h}px, ${cap.pxPerCss.toFixed(3)} px per CSS px (mark rect × that = image px): ${path.join(dirH, "page.png")}`;
+        } else {
+          const cap = await captureViewport(context, rv.route);
+          fs.writeFileSync(path.join(dirC, "viewport.png"), cap.png);
+          msg = `Viewport ${cap.w}×${cap.h}px at page scroll ${cap.sx},${cap.sy}, ${cap.pxPerCss.toFixed(3)} px per CSS px: image px = (mark rect − scroll) × that. ${path.join(dirH, "viewport.png")}`;
+        }
+      } catch (e) {
+        msg = `Screenshot failed: ${(e as Error).message.slice(0, 160)}. The marks DM is complete without it.`;
+      }
+      await sendBrokerMessage({ to: rv.seat, from: "slipway", subject: `review ${rv.id}: screenshot`,
+        content: `[slipway-review] screenshot for review ${rv.id} (${curUrl}): ${msg}` }).catch(() => {});
+    })();
+  }
   return { ok: sent.ok, content };
 }
 
@@ -204,11 +235,11 @@ async function pickerList(): Promise<{ id: string; label: string }[]> {
  * which seat or thread gets the marks.
  */
 export async function startReview(context: any, o: {
-  route: Route; isolated: boolean; seat: string; request: string; notify: boolean; url?: string; timeoutMinutes?: number;
+  route: Route; isolated: boolean; seat: string; request: string; notify: boolean; url?: string; timeoutMinutes?: number; fullPage?: boolean;
 }): Promise<Review> {
   const rv: Review = { id: crypto.randomUUID().slice(0, 8), seat: o.seat, request: o.request, route: o.route, isolated: o.isolated,
     marks: new Map(), titles: new Map(), deadline: Date.now() + (o.timeoutMinutes ?? DEFAULT_MINUTES) * 60_000,
-    failures: 0, busy: false, finished: false, pick: o.seat ? undefined : await pickerList() };
+    failures: 0, busy: false, finished: false, fullPage: !!o.fullPage, pick: o.seat ? undefined : await pickerList() };
   let injected = "";
   for (let i = 0; i < 30 && !injected; i++) {
     try {
@@ -249,7 +280,7 @@ export const requestReview: Tool = {
         const route = { extensionId: p.extensionId, tabTarget: p.tabTarget };
         const existing = [...reviews.values()].find((r) => r.route.extensionId === route.extensionId && String(r.route.tabTarget) === String(route.tabTarget));
         const rv: Review = existing ?? { id: crypto.randomUUID().slice(0, 8), seat: p.agent, request: p.request, route,
-          isolated: route.extensionId !== phone, marks: new Map(), titles: new Map(), deadline: 0, failures: 0, busy: false, finished: false };
+          isolated: route.extensionId !== phone, marks: new Map(), titles: new Map(), deadline: 0, failures: 0, busy: false, finished: false, fullPage: !!p.fullPage };
         const st = await evalIn(context, route, "window.__pbReview?__pbReview.state():null");
         if (st && typeof st === "object") { rv.marks.set(st.url, st.marks || []); rv.titles.set(st.url, st.title || ""); }
         const out = await finalize(context, rv, "collect");
@@ -275,12 +306,12 @@ export const requestReview: Tool = {
         }
       }
 
-      const rv = await startReview(context, { route, isolated, seat: p.agent, request: p.request, notify: true, url: p.url, timeoutMinutes: p.timeoutMinutes });
+      const rv = await startReview(context, { route, isolated, seat: p.agent, request: p.request, notify: true, url: p.url, timeoutMinutes: p.timeoutMinutes, fullPage: p.fullPage });
 
       return jsonResponse({
         reviewId: rv.id, extensionId: route.extensionId, tabTarget: route.tabTarget, isolated, notified: true,
         message: `Ben has been notified. When he taps Send ✓ on the review bar you get an ATC DM starting [slipway-review] ` +
-          `with every mark (type, comment, selector, rect, viewport) and a full-page screenshot path. Do not call again ` +
+          `with every mark (type, comment, selector, rect, viewport) the moment he taps; a ${p.fullPage ? "full-page" : "viewport"} screenshot follows in a second DM. Do not call again ` +
           `for the same page — each call re-notifies him. If he taps the native Done bar instead, or this server restarted, ` +
           `call browser_request_review({collect:true, extensionId:"${route.extensionId}", tabTarget:${JSON.stringify(route.tabTarget)}, agent, request}).`,
       }, true, max_tokens);
