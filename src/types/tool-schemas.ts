@@ -2554,6 +2554,30 @@ export const SolveOnPhoneTool = z.object({
   }).merge(MaxTokensSchema),
 });
 
+export const RequestReviewTool = z.object({
+  name: z.literal("browser_request_review"),
+  description: z.literal(
+    "Ask Ben to REVIEW a page on his phone (Slipway) and get his annotations back. Opens the URL (in a sealed " +
+    "container by default; shared:true uses his signed-in profile), puts a review bar on the page — freehand Draw, " +
+    "quick marks Overflow / Spacing / Color / Align, and Comment (tap any element, type a note) — and notifies him. " +
+    "Returns at once. When he taps Send on the bar you get an ATC DM starting [slipway-review] listing every mark " +
+    "(type, comment, CSS selector, page rect in CSS px, viewport) plus file paths to a full-page screenshot with the " +
+    "marks drawn and a marks.json. Do NOT call twice for the same page: each call notifies him again. " +
+    "collect:true (with the extensionId + tabTarget this returned) sends you whatever is marked so far."
+  ),
+  arguments: z.object({
+    url: z.string().optional().describe("Page to review. Optional only with an existing extensionId + tabTarget."),
+    request: z.string().describe("What Ben should look at, in a few words, e.g. 'Heritage landing page on mobile — layout and color'."),
+    agent: z.string().describe("Your seat id. The [slipway-review] DM goes here."),
+    shared: z.boolean().optional().describe("Open in Ben's own signed-in phone profile instead of a sealed container (only for pages that need his login)."),
+    extensionId: z.string().optional().describe("Reuse an existing phone tab: its extensionId (container or phone)."),
+    tabTarget: z.union([z.number(), z.string()]).optional().describe("Reuse an existing phone tab: its label or id."),
+    collect: z.boolean().optional().describe("Send the marks on that tab now (after a server restart, or if he tapped the native Done)."),
+    timeoutMinutes: z.number().optional().describe("Stop waiting after this many minutes and send what is marked (default 180)."),
+    phoneExtensionId: z.string().optional().describe("Slipway's main peer. Defaults to the connected browser with profile 'slipway-phone'."),
+  }).merge(MaxTokensSchema),
+});
+
 export const FinishPhoneSolveTool = z.object({
   name: z.literal("browser_finish_phone_solve"),
   description: z.literal(

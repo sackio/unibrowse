@@ -12,6 +12,7 @@ import * as clipboard from "@/tools/clipboard";
 import * as common from "@/tools/common";
 import * as cookies from "@/tools/cookies";
 import * as phoneSolve from "@/tools/phone-solve";
+import * as review from "@/tools/review";
 import * as custom from "@/tools/custom";
 import * as downloads from "@/tools/downloads";
 import * as extensions from "@/tools/extensions";
@@ -109,6 +110,7 @@ const cookieTools: Tool[] = [
   cookies.captureSession,
   phoneSolve.solveOnPhone,
   phoneSolve.finishPhoneSolve,
+  review.requestReview,
   cookies.setCookie,
   cookies.deleteCookie,
   cookies.clearCookies,
