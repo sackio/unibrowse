@@ -22,6 +22,8 @@ If Ben has already approved the step (a checkbox, a sign-in, terms, signing for 
 3. **Slipway**, ONLY when the step truly needs Ben's own hands: a challenge only he can solve, a
    2FA on his device, or a login he has to do himself.
 
+⭐ **Need Ben to REVIEW a page** (overflow, spacing, color, alignment, drawings, comments)? Call `browser_request_review({url, request, agent})`. You get a `[slipway-review]` DM with each mark (selector, rect, comment) and a full-page screenshot with the marks drawn (Ben approved this line, ask unibrowse/ac1, 2026-12-14).
+
 ## ⭐ Background Slipway — no notification, no Ben (Ben, #unibrowse 2026-12-11)
 
 Ben, #unibrowse 2026-12-11 09:48, verbatim: *"it should be pretty seamless for you guys to use
