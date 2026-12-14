@@ -560,6 +560,27 @@ async function main() {
    * ⭐ The picker and the send-time validation read the SAME list, so a name
    * the picker offers can never be one the sender rejects.
    */
+  /**
+   * Slipway's Annotate button / "Annotate in Slipway" share target: put the review bar on
+   * the phone tab Ben is looking at. No requesting seat, so Send asks him where the marks go.
+   * Body: {tabTarget: "here-3" | 3}. LAN-only, like /mcp.
+   */
+  app.post("/slipway/review", requireLan, async (req: any, res: any) => {
+    try {
+      const phone = globalContext.listExtensions().find((c: any) => c.meta?.profileName === "slipway-phone")?.extensionId;
+      if (!phone) return res.status(503).json({ ok: false, error: "Slipway is not connected to this server" });
+      const tabTarget = req.body?.tabTarget;
+      if (tabTarget == null || tabTarget === "") return res.status(400).json({ ok: false, error: "tabTarget is required" });
+      const rv = await review.startReview(globalContext, {
+        route: { extensionId: phone, tabTarget }, isolated: false, seat: "",
+        request: "Ben's own review" + (req.body?.url ? ` of ${req.body.url}` : ""), notify: false, url: req.body?.url,
+      });
+      res.json({ ok: true, reviewId: rv.id });
+    } catch (e: any) {
+      res.status(500).json({ ok: false, error: e?.message || String(e) });
+    }
+  });
+
   app.get("/destinations", async (_req: any, res: any) => {
     try {
       const destinations = await fetchDestinations();

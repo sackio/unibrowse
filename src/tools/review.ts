@@ -6,6 +6,7 @@ import { zodToJsonSchema } from "zod-to-json-schema";
 import { RequestReviewTool } from "@/types/tool-schemas";
 import { jsonResponse, errorResponse } from "@/utils/response-helpers";
 import { sendBrokerMessage } from "@/utils/atc-publish";
+import { fetchDestinations } from "./send-to-agent";
 import { decodePng, encodePng, halve, stack, type Rgba } from "@/utils/png";
 import { REVIEW_OVERLAY_JS } from "./review-overlay";
 import { maybeIsolatedPhoneTab } from "./phone-solve";
@@ -40,6 +41,8 @@ interface Review {
   id: string; seat: string; request: string; route: Route; isolated: boolean;
   marks: Map<string, any[]>; titles: Map<string, string>;
   deadline: number; failures: number; timer?: NodeJS.Timeout; busy: boolean; finished: boolean;
+  /** Set when Ben started the review himself: Send shows this seat/thread picker. */
+  pick?: { id: string; label: string }[];
 }
 const reviews = new Map<string, Review>();
 
@@ -54,7 +57,7 @@ const evalIn = async (context: any, r: Route, expression: string) =>
 
 async function inject(context: any, rv: Review): Promise<string> {
   const href = String(await evalIn(context, rv.route, "location.href"));
-  const seed = { marks: rv.marks.get(href) ?? [] };
+  const seed = { marks: rv.marks.get(href) ?? [], pick: rv.pick ?? null };
   return String(await evalIn(context, rv.route, `(${REVIEW_OVERLAY_JS})(${JSON.stringify(seed)})`));
 }
 
@@ -159,12 +162,71 @@ async function poll(context: any, rv: Review) {
     }
     rv.marks.set(st.url, st.marks || []);
     rv.titles.set(st.url, st.title || "");
-    if (st.sent) await finalize(context, rv, "sent");
+    if (st.sent) {
+      if (st.seat) { rv.seat = String(st.seat); rememberPick(rv.seat); }
+      if (!rv.seat) return; // picker still open
+      await finalize(context, rv, "sent");
+    }
   } catch {
     if (++rv.failures >= 40) await finalize(context, rv, "lost"); // ~2 min unreachable
   } finally {
     rv.busy = false;
   }
+}
+
+
+const RECENT_FILE = path.join(FETCHED_CONTAINER, "reviews", "recent-seats.json");
+function recentPicks(): string[] {
+  try { return JSON.parse(fs.readFileSync(RECENT_FILE, "utf8")); } catch { return []; }
+}
+function rememberPick(seat: string) {
+  try {
+    const list = [seat, ...recentPicks().filter((s) => s !== seat)].slice(0, 30);
+    fs.mkdirSync(path.dirname(RECENT_FILE), { recursive: true });
+    fs.writeFileSync(RECENT_FILE, JSON.stringify(list));
+  } catch { /* ordering only */ }
+}
+/** Seats and threads for Ben's picker: his recent picks first, then most recently active. */
+async function pickerList(): Promise<{ id: string; label: string }[]> {
+  const dests: any[] = await fetchDestinations().catch(() => []);
+  const recent = recentPicks();
+  const rank = (d: any) => { const i = recent.indexOf(d.id); return i >= 0 ? -1e15 + i : -(d.lastActivityMs ?? 0); };
+  return dests
+    .filter((d) => d && d.id && !/watch|sweep|stall|threshold|justify|promises/.test(d.id))
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, 80)
+    .map((d) => ({ id: d.id, label: d.kind === "thread" && d.label && d.label !== d.id ? `${d.label} (${d.id})` : d.id }));
+}
+
+/**
+ * Put the review bar on an already-open phone tab and start watching it.
+ * seat "" = Ben started it himself (Slipway's Annotate button / share sheet): Send asks him
+ * which seat or thread gets the marks.
+ */
+export async function startReview(context: any, o: {
+  route: Route; isolated: boolean; seat: string; request: string; notify: boolean; url?: string; timeoutMinutes?: number;
+}): Promise<Review> {
+  const rv: Review = { id: crypto.randomUUID().slice(0, 8), seat: o.seat, request: o.request, route: o.route, isolated: o.isolated,
+    marks: new Map(), titles: new Map(), deadline: Date.now() + (o.timeoutMinutes ?? DEFAULT_MINUTES) * 60_000,
+    failures: 0, busy: false, finished: false, pick: o.seat ? undefined : await pickerList() };
+  let injected = "";
+  for (let i = 0; i < 30 && !injected; i++) {
+    try {
+      const ready = await evalIn(context, o.route, "document.readyState");
+      if (ready === "interactive" || ready === "complete") injected = await inject(context, rv);
+    } catch { /* page still starting */ }
+    if (!injected) await sleep(1000);
+  }
+  if (!injected) throw new Error("the page never became ready for the review bar (30s)");
+  if (o.notify) {
+    const host = (() => { try { return new URL(String(o.url ?? "")).host; } catch { return ""; } })();
+    const ask = `Review${host ? " " + host : ""}: ${o.request} — mark issues with the bar at the bottom, then tap Send ✓ there [[from:${o.seat}]]`;
+    await context.sendSocketMessage("browser_request_user_action", { request: ask, tabTarget: o.route.tabTarget } as any, o.route);
+  }
+  reviews.set(rv.id, rv);
+  rv.timer = setInterval(() => { void poll(context, rv); }, POLL_MS);
+  rv.timer.unref?.();
+  return rv;
 }
 
 export const requestReview: Tool = {
@@ -213,27 +275,7 @@ export const requestReview: Tool = {
         }
       }
 
-      const rv: Review = { id: crypto.randomUUID().slice(0, 8), seat: p.agent, request: p.request, route, isolated,
-        marks: new Map(), titles: new Map(), deadline: Date.now() + (p.timeoutMinutes ?? DEFAULT_MINUTES) * 60_000,
-        failures: 0, busy: false, finished: false };
-
-      let injected = "";
-      for (let i = 0; i < 30 && !injected; i++) {
-        try {
-          const ready = await evalIn(context, route, "document.readyState");
-          if (ready === "interactive" || ready === "complete") injected = await inject(context, rv);
-        } catch { /* page still starting */ }
-        if (!injected) await sleep(1000);
-      }
-      if (!injected) throw new Error("the page never became ready for the review bar (30s)");
-
-      const host = (() => { try { return new URL(String(p.url ?? "")).host; } catch { return ""; } })();
-      const ask = `Review${host ? " " + host : ""}: ${p.request} — mark issues with the bar at the bottom, then tap Send ✓ there [[from:${p.agent}]]`;
-      await context.sendSocketMessage("browser_request_user_action", { request: ask, tabTarget: route.tabTarget } as any, route);
-
-      reviews.set(rv.id, rv);
-      rv.timer = setInterval(() => { void poll(context, rv); }, POLL_MS);
-      rv.timer.unref?.();
+      const rv = await startReview(context, { route, isolated, seat: p.agent, request: p.request, notify: true, url: p.url, timeoutMinutes: p.timeoutMinutes });
 
       return jsonResponse({
         reviewId: rv.id, extensionId: route.extensionId, tabTarget: route.tabTarget, isolated, notified: true,
