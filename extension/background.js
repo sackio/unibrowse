@@ -4706,6 +4706,15 @@ class BackgroundController {
         }
         break;
 
+      case 'slipway_open':
+        try {
+          const r = await slipwayOpen(message.payload?.url, !!message.payload?.review);
+          sendResponse({ success: true, ...r });
+        } catch (error) {
+          sendResponse({ success: false, error: describeError(error) });
+        }
+        break;
+
       case 'get_destinations':
         // ⭐ Proxied through the SERVER's /destinations, which is itself a
         // proxy of the broker's. One list feeds both the picker and the
@@ -9517,6 +9526,60 @@ chrome.runtime.onInstalled.addListener((details) => {
   console.log('[Background] chrome.runtime.onInstalled', details.reason);
   autoConnectAttempted = false;
   autoConnect();
+});
+
+// ⭐ OPEN IN SLIPWAY. Ben, #unibrowse 2026-12-15 09:46 ET: "if I'm looking at a URL in my
+// browser I have some ability to open it in slipway in review mode or not ... if I click a
+// URL I have the option to open it in slipway in review mode or not". Page + link context
+// menus; the popup has the same two buttons. The server (POST /slipway/open, LAN-only) opens
+// a tab in his own Slipway profile and raises the app; review:true puts the review bar on it.
+async function slipwayOpen(url, review) {
+  if (!/^https?:\/\//.test(url || '')) throw new Error('only http(s) pages can be opened in Slipway');
+  const base = controller.serverConfig?.httpUrl;
+  if (!base) throw new Error('Not connected to a unibrowse server yet.');
+  const resp = await fetch(`${base.replace(/\/$/, '')}/slipway/open`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, review: !!review }),
+  });
+  let body = {};
+  try { body = await resp.json(); } catch { /* non-JSON error page */ }
+  if (!resp.ok || body.ok === false) throw new Error(body.error || `server returned HTTP ${resp.status}`);
+  return body;
+}
+
+const SLIPWAY_MENUS = [
+  { id: 'slipway-page', title: 'Open in Slipway', contexts: ['page'], review: false, from: 'page' },
+  { id: 'slipway-page-review', title: 'Open in Slipway (review)', contexts: ['page'], review: true, from: 'page' },
+  { id: 'slipway-link', title: 'Open link in Slipway', contexts: ['link'], review: false, from: 'link' },
+  { id: 'slipway-link-review', title: 'Open link in Slipway (review)', contexts: ['link'], review: true, from: 'link' },
+];
+function registerSlipwayMenus() {
+  try {
+    chrome.contextMenus.removeAll(() => {
+      for (const m of SLIPWAY_MENUS) {
+        chrome.contextMenus.create({ id: m.id, title: m.title, contexts: m.contexts,
+          documentUrlPatterns: m.from === 'page' ? ['http://*/*', 'https://*/*'] : undefined,
+          targetUrlPatterns: m.from === 'link' ? ['http://*/*', 'https://*/*'] : undefined },
+          () => void chrome.runtime.lastError);
+      }
+    });
+  } catch (e) { console.warn('[Background] context menus unavailable', e); }
+}
+registerSlipwayMenus();
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const m = SLIPWAY_MENUS.find((x) => x.id === info.menuItemId);
+  if (!m) return;
+  const url = m.from === 'link' ? info.linkUrl : (info.pageUrl || tab?.url);
+  let title = 'Opened in Slipway', msg;
+  try {
+    const r = await slipwayOpen(url, m.review);
+    msg = r.message || url;
+  } catch (e) {
+    title = 'Slipway: not opened'; msg = describeError(e);
+  }
+  try {
+    chrome.notifications.create({ type: 'basic', iconUrl: 'icon-48.png', title, message: String(msg).slice(0, 300) });
+  } catch { /* notifications are a courtesy */ }
 });
 
 // Always-on keepalive alarm — created at SW module load, NEVER cleared.

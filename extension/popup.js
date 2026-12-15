@@ -24,6 +24,8 @@ class PopupController {
       sendAgentTarget: document.getElementById('send-agent-target'),
       sendAgentFormat: document.getElementById('send-agent-format'),
       sendPageBtn: document.getElementById('send-page-btn'),
+      slipwayOpenBtn: document.getElementById('slipway-open-btn'),
+      slipwayReviewBtn: document.getElementById('slipway-review-btn'),
       sendSelectionBtn: document.getElementById('send-selection-btn'),
       sendAgentStatus: document.getElementById('send-agent-status'),
       shareRecordingSelect: document.getElementById('share-recording-select'),
@@ -75,6 +77,8 @@ class PopupController {
     });
 
     this.elements.sendPageBtn.addEventListener('click', () => this.sendToAgent('page'));
+    this.elements.slipwayOpenBtn.addEventListener('click', () => this.openInSlipway(false));
+    this.elements.slipwayReviewBtn.addEventListener('click', () => this.openInSlipway(true));
     this.elements.sendSelectionBtn.addEventListener('click', () => this.sendToAgent('selection'));
     this.elements.shareRecordingBtn.addEventListener('click', () => this.shareRecording());
     this.elements.sendAgentFormat.addEventListener('change', () => this._syncSendButtonsForFormat());
@@ -291,6 +295,23 @@ class PopupController {
     const hrs = Math.round(mins / 60);
     if (hrs < 48) return `Last active ${hrs}h ago.`;
     return `Last active ${Math.round(hrs / 24)}d ago.`;
+  }
+
+  /** Open the active tab's URL on Ben's phone in Slipway (POST /slipway/open via background). */
+  async openInSlipway(review) {
+    const btns = [this.elements.slipwayOpenBtn, this.elements.slipwayReviewBtn];
+    btns.forEach(b => { b.disabled = true; });
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !/^https?:/.test(tab.url || '')) throw new Error('this tab has no http(s) page to open');
+      const r = await chrome.runtime.sendMessage({ type: 'slipway_open', payload: { url: tab.url, review } });
+      if (!r || !r.success) throw new Error(r?.error || 'no answer from the background');
+      this._sendStatus(true, r.message || 'Opened on your phone.');
+    } catch (e) {
+      this._sendStatus(false, `Slipway: ${e.message}`);
+    } finally {
+      btns.forEach(b => { b.disabled = false; });
+    }
   }
 
   async loadDestinations() {

@@ -581,6 +581,42 @@ async function main() {
     }
   });
 
+  /**
+   * "Open in Slipway" from a desktop browser (extension page/link menu and popup). Ben, #unibrowse
+   * 2026-12-15 09:46 ET (ts 1797345998.401639). His own browsing, so a tab in his own Slipway
+   * profile — NOT an isolated container — then the app is raised. review:true puts the review
+   * bar on it with no requesting seat, so Send asks him where the marks go.
+   * Body: {url, review?: boolean}. LAN-only, like /slipway/review.
+   */
+  app.post("/slipway/open", requireLan, async (req: any, res: any) => {
+    try {
+      const phone = globalContext.listExtensions().find((c: any) => c.meta?.profileName === "slipway-phone")?.extensionId;
+      if (!phone) return res.status(503).json({ ok: false, error: "Slipway is not connected to the unibrowse server: open the Slipway app on your phone and try again" });
+      const url = String(req.body?.url ?? "");
+      if (!/^https?:\/\//i.test(url)) return res.status(400).json({ ok: false, error: "url must be an http(s) URL" });
+      const route0 = { extensionId: phone };
+      const t: any = await globalContext.sendSocketMessage("browser_create_tab" as any, { url, shared: true } as any, route0);
+      const tabTarget = t?.label ?? t?.tabId ?? t?.id;
+      if (tabTarget == null) throw new Error(`Slipway did not report the new tab (${JSON.stringify(t)?.slice(0, 160)})`);
+      // ⭐ raise:true is honored by Slipway 0.11.34+; an older APK selects the tab but leaves the app where it is.
+      const sw: any = await globalContext.sendSocketMessage("browser_switch_tab" as any, { tabTarget, raise: true } as any, route0).catch(() => null);
+      const raised = sw?.raised === true;
+      let reviewId: string | undefined;
+      if (req.body?.review) {
+        const rv = await review.startReview(globalContext, {
+          route: { extensionId: phone, tabTarget }, isolated: false, seat: "",
+          request: `Ben's own review of ${url}`, notify: false, url,
+        });
+        reviewId = rv.id;
+      }
+      const where = raised ? "Open on your phone" : "Opened in Slipway (open the app on your phone to see it)";
+      res.json({ ok: true, tabTarget, raised, reviewId,
+        message: `${where}${reviewId ? ", review bar on" : ""}: ${url}` });
+    } catch (e: any) {
+      res.status(500).json({ ok: false, error: e?.message || String(e) });
+    }
+  });
+
   app.get("/destinations", async (_req: any, res: any) => {
     try {
       const destinations = await fetchDestinations();

@@ -157,6 +157,7 @@ async function finalize(context: any, rv: Review, why: "sent" | "timeout" | "los
   const sent = await sendBrokerMessage({ to: rv.seat, from: "slipway", subject: `review: ${all.length} marks`, content });
   if (why !== "lost") {
     await evalIn(context, rv.route, `window.__pbReview&&__pbReview.done(${JSON.stringify(sent.ok ? "Sent ✓ to " + rv.seat : "Send failed")})`).catch(() => {});
+    watchAfterSend(context, rv);
     void (async () => {
       let msg: string;
       try {
@@ -177,6 +178,42 @@ async function finalize(context: any, rv: Review, why: "sent" | "timeout" | "los
     })();
   }
   return { ok: sent.ok, content };
+}
+
+/**
+ * After Send the bar offers "Keep reviewing" and "✕ Close" instead of a static "Sent" (Ben,
+ * #unibrowse 2026-12-15 09:46 ET: "right now it just says sent and it stays that way").
+ * Close ends it and closes the tab (or the isolated container); Keep reviewing clears the sent
+ * marks and starts a new review on the same tab, sending to the same seat. Watched for 30 min.
+ */
+function watchAfterSend(context: any, rv: Review) {
+  const until = Date.now() + 30 * 60_000;
+  let fails = 0, busy = false;
+  const t = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (Date.now() > until) { clearInterval(t); return; }
+      const st = await evalIn(context, rv.route, "window.__pbReview?__pbReview.state():null");
+      fails = 0;
+      if (!st || typeof st !== "object") { clearInterval(t); return; } // navigated away: nothing to act on
+      if (st.after === "close") {
+        clearInterval(t);
+        if (rv.isolated) await context.sendSocketMessage("browser_close_container" as any, {} as any, { extensionId: rv.route.extensionId });
+        else await context.sendSocketMessage("browser_close_tab" as any, { tabTarget: rv.route.tabTarget } as any, rv.route);
+      } else if (st.after === "keep") {
+        clearInterval(t);
+        await evalIn(context, rv.route, `__pbReview.reset(${JSON.stringify(rv.seat)})`);
+        await startReview(context, { route: rv.route, isolated: rv.isolated, seat: rv.seat, request: rv.request,
+          notify: false, url: String(st.url || ""), fullPage: rv.fullPage });
+      }
+    } catch {
+      if (++fails >= 20) clearInterval(t);
+    } finally {
+      busy = false;
+    }
+  }, 2000);
+  t.unref?.();
 }
 
 async function poll(context: any, rv: Review) {
