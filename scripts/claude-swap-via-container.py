@@ -12,11 +12,20 @@ sys.path.insert(0,'/mnt/nas/data/code/drover/drover/flows')
 import handoff; sm=handoff.sm
 host,acct,prof=sys.argv[1],sys.argv[2],sys.argv[3]
 D='/mnt/nas/data/code/drover/drover/flows/drover'
-out=subprocess.run(['host-login-swap','begin',host],capture_output=True,text=True,timeout=400).stdout
-sess=(re.search(r'THROWAWAY_SESSION=(\S+)',out) or [None,None])[1]; url=(re.search(r'OAUTH_URL=(\S+)',out) or [None,None])[1]
-print("begin sess=",sess,"url?",bool(url))
-if not (sess and url): print(out[-800:]); sys.exit(2)
-def abort(msg): print("ABORT",msg); subprocess.run(['host-login-swap','abort',host,sess]); sys.exit(3)
+# host "-" = SIGN-IN ONLY (12-16): re-sign a signed-out claudeai-<acct> profile through the container's
+# magic-link flow, touching no host. `drover handoff finish` carries the session back to the profile.
+SIGNIN_ONLY = host=='-'
+if SIGNIN_ONLY:
+    sess,url='-','https://claude.ai/login'
+else:
+    out=subprocess.run(['host-login-swap','begin',host],capture_output=True,text=True,timeout=400).stdout
+    sess=(re.search(r'THROWAWAY_SESSION=(\S+)',out) or [None,None])[1]; url=(re.search(r'OAUTH_URL=(\S+)',out) or [None,None])[1]
+    print("begin sess=",sess,"url?",bool(url))
+    if not (sess and url): print(out[-800:]); sys.exit(2)
+def abort(msg):
+    print("ABORT",msg)
+    if not SIGNIN_ONLY: subprocess.run(['host-login-swap','abort',host,sess])
+    sys.exit(3)
 r=subprocess.run([D,'handoff','start',prof,'--seat','unibrowse','--url','https://claude.ai/new','--no-notify'],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
 if r.returncode: print(r.stderr[-400:]); abort("handoff start failed (profile locked?)")
 cid=handoff._read_state('/mnt/nas/data/.secrets/drover-profiles/'+prof)['container']
@@ -28,7 +37,11 @@ try:
     want={'ben':'ben@sack.io','admin':'admin@laurasack.com','pushbuild':'bsack@pushbuild.com','agents':'agents@sack.io',
           'agents2':'agents2@sack.io','agents3':'agents3@sack.io','condor':'condor@sack.io'}.get(acct)  # = claude-login-auto EMAIL[]
     if not want: abort('unknown account '+acct)
-    if who!=want: abort("container not "+want)
+    # 12-16: claudeai-agents3 was found signed OUT (keepwarm LOGGED OUT, /login?from=logout) and
+    # server1/server3 -> agents3 aborted here. A signed-out profile is not a wrong account: the
+    # authorize URL lands on the login page and reauth_signin() below signs in as `want` (it types
+    # only `want`). Only a DIFFERENT signed-in account, or an unreadable one, aborts.
+    if who!=want and who!='none': abort("container not "+want+" (is "+("err" if str(who).startswith(('err','ERR')) else "another account")+")")
     ev("location.href=%s"%json.dumps(url)); time.sleep(10)
     # 12-13: /oauth/authorize bounces to /login?reauth=1 however fresh the session is, and a
     # session made by "Sign in here instead" reaches the consent page but Authorize then says
@@ -108,8 +121,12 @@ try:
         print("reauth after submit:", re.sub(r'\b\d{6}\b','<6d>',str(ev("location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,300)"))))
         if '/oauth/authorize' not in str(ev("location.pathname")):
             ev("location.href=%s"%json.dumps(url)); time.sleep(10)
-    if 'reauth' in str(ev("location.search")):
+    if 'reauth' in str(ev("location.search")) or (who=='none' and '/login' in str(ev("location.pathname"))):
         reauth_signin()
+    if SIGNIN_ONLY:
+        time.sleep(4); who2=ev("(()=>{try{const x=new XMLHttpRequest();x.open('GET','/api/account',false);x.send();return JSON.parse(x.responseText).email_address||'none'}catch(e){return 'err '+e}})()")
+        print("signin-only: account now", "OK" if who2==want else "NOT "+("none" if who2=='none' else "the wanted account"))
+        sys.exit(0 if who2==want else 4)
     print("page", ev("location.host+location.pathname+' | '+document.body.innerText.replace(/\\s+/g,' ').slice(0,160)"))
     okacct=ev("document.body.innerText.includes(%s)"%json.dumps(want)); print("consent shows account:",okacct)
     # A synthetic .click() on Authorize is ignored by claude.ai (12-11: page stayed on /oauth/authorize).
