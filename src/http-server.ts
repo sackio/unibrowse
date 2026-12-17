@@ -586,7 +586,8 @@ async function main() {
    * 2026-12-15 09:46 ET (ts 1797345998.401639). His own browsing, so a tab in his own Slipway
    * profile — NOT an isolated container — then the app is raised. review:true puts the review
    * bar on it with no requesting seat, so Send asks him where the marks go.
-   * Body: {url, review?: boolean}. LAN-only, like /slipway/review.
+   * Body: {url, review?: boolean, seat?: string, request?: string}. LAN-only, like /slipway/review.
+   * seat set ⇒ Send routes the marks straight to that seat/thread (no picker).
    */
   app.post("/slipway/open", requireLan, async (req: any, res: any) => {
     try {
@@ -603,9 +604,13 @@ async function main() {
       const raised = sw?.raised === true;
       let reviewId: string | undefined;
       if (req.body?.review) {
+        // seat (optional): the thread that owns this page, so Send routes there with no picker.
+        // Used by thread-business-36's review queue (business/p53l). Not checked against the board here.
+        const seat = String(req.body?.seat ?? "").trim();
+        if (seat && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$/.test(seat)) return res.status(400).json({ ok: false, error: "seat must be a seat or thread id" });
         const rv = await review.startReview(globalContext, {
-          route: { extensionId: phone, tabTarget }, isolated: false, seat: "",
-          request: `Ben's own review of ${url}`, notify: false, url,
+          route: { extensionId: phone, tabTarget }, isolated: false, seat,
+          request: String(req.body?.request ?? "").slice(0, 300) || `Ben's own review of ${url}`, notify: false, url,
         });
         reviewId = rv.id;
       }
